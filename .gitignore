@@ -1,0 +1,39 @@
+# ─── Python / backend ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+*.log
+
+# ─── Node / frontend ────────────────────────────────────────────────
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ─── Secrets & local config ─────────────────────────────────────────
+secrets.yml
+.env.local
+*.pem
+*.key
+
+# ─── Editors / OS ───────────────────────────────────────────────────
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ─── Docker / data volumes ──────────────────────────────────────────
+infra/**/data/
+pgdata/
+miniodata/

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Источники и ключи</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#ffffff;--surface2:#f4f5f8;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.15);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.1);--on-accent:#fff;
+  --ok:#16b364;--ok-soft:rgba(22,179,100,.12);--warn:#e0992f;--warn-soft:rgba(224,153,47,.14);
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 8px 24px rgba(20,24,70,.07);--ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--surface2:#1c1f29;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);--on-accent:#fff;
+  --ok:#3ad17e;--ok-soft:rgba(58,209,126,.16);--warn:#f0b65a;--warn-soft:rgba(240,182,90,.16);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;display:flex;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;font-weight:600}
+
+/* ---- sidebar ---- */
+.side{width:248px;flex-shrink:0;border-right:1px solid var(--line);background:var(--surface);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.snav{padding:14px 12px;flex:1;overflow:auto}
+.sg{display:flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:16px 12px 8px}
+.sg::after{content:"";flex:1;height:1px;background:var(--line)}
+.ni{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .25s var(--ease)}
+.ni:hover{background:var(--surface2);color:var(--ink)}
+.ni:hover svg{transform:translateX(2px)}
+.ni.on{background:var(--accent);color:#fff;box-shadow:0 8px 18px var(--accent-soft)}.ni.on svg{stroke:#fff}
+.ni.on::before{content:"";position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--accent)}
+.themeseg{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.themeseg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.themeseg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.themeseg button:hover{color:var(--ink)}
+.themeseg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .themeseg button.act{background:var(--accent);color:#fff}
+.sfoot{padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.sfoot .av{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px}
+.sfoot .nm{font-size:13.5px;font-weight:500}.sfoot .rl{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+
+/* ---- main layout ---- */
+.main{flex:1;min-width:0;padding:26px 32px 60px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.top .crumb{font-family:'Geist Mono';font-size:11.5px;color:var(--faint);letter-spacing:.06em}
+.top h1{font-size:30px;margin-top:6px}
+.tactions{display:flex;gap:10px;align-items:center}
+.tbtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink);flex-shrink:0}
+.tbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tbtn .moon{display:none}
+:root[data-theme="dark"] .tbtn .moon{display:block}
+:root[data-theme="dark"] .tbtn .sun{display:none}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.burger span{width:16px;height:1.6px;background:var(--ink)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.panel{margin-bottom:18px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}
+.ph .tt{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600}
+.ph .tt .ic{width:30px;height:30px;border-radius:8px;background:var(--accent-soft);display:grid;place-items:center}
+.ph .tt .ic svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:2}
+.ph .sub{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:3px}
+
+/* ---- platform grid ---- */
+.plat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}
+.plat-grid > *{background:var(--surface)}
+.plat-card{padding:20px;display:flex;flex-direction:column;gap:14px;transition:background .2s var(--ease)}
+.plat-card:hover{background:var(--surface2)}
+.plat-top{display:flex;align-items:center;gap:12px}
+.plat-logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:15px;flex-shrink:0;letter-spacing:-.01em}
+.plat-logo.hh{background:#d6001c;color:#fff}
+.plat-logo.sj{background:#f27a1a;color:#fff}
+.plat-logo.ro{background:#16b364;color:#fff}
+.plat-logo.li{background:#0a66c2;color:#fff}
+.plat-logo.hb{background:#c0392b;color:#fff}
+.plat-logo.tg{background:#2aabee;color:#fff}
+.plat-info{min-width:0;flex:1}
+.plat-name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.tag{font-family:'Geist Mono';font-size:10px;font-weight:500;padding:2px 8px;border-radius:99px;letter-spacing:.03em}
+.tag.api{background:var(--ok-soft);color:var(--ok)}
+.tag.parse{background:var(--warn-soft);color:var(--warn)}
+.plat-status{display:flex;align-items:center;gap:7px;font-family:'Geist Mono';font-size:12px;margin-top:3px}
+.status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.status-dot.ok{background:var(--ok)}
+.status-dot.off{background:var(--faint)}
+.plat-meta{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);line-height:1.6}
+.plat-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.limit-badge{font-family:'Geist Mono';font-size:11px;font-weight:500;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.warn-inline{font-family:'Geist Mono';font-size:11px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:6px 10px;line-height:1.5}
+
+/* ---- buttons ---- */
+.btn{display:inline-flex;align-items:center;gap:7px;font-family:Geist,sans-serif;font-size:13px;font-weight:500;cursor:pointer;border-radius:8px;padding:7px 14px;border:1px solid transparent;transition:.22s var(--ease);white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{box-shadow:0 6px 18px var(--accent-soft);opacity:.92}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--line2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{font-size:12px;padding:5px 11px;border-radius:7px}
+.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* ---- AI providers ---- */
+.ai-row{display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);transition:background .2s var(--ease)}
+.ai-row:last-of-type{border-bottom:none}
+.ai-row:hover{background:var(--surface2)}
+.ai-logo{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;font-weight:700;font-size:13px}
+.ai-logo.oai{background:#10a37f;color:#fff}
+.ai-logo.ant{background:#d97706;color:#fff}
+.ai-info{flex:1;min-width:0}
+.ai-name{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ai-sub{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:2px}
+.ai-key{font-family:'Geist Mono';font-size:12px;color:var(--faint);letter-spacing:.04em}
+.ai-acts{display:flex;gap:8px;flex-shrink:0}
+
+/* ---- modal overlay ---- */
+.modal-bg{position:fixed;inset:0;background:rgba(10,11,18,.54);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}
+.modal-bg.show{opacity:1;pointer-events:auto}
+.modal{background:var(--surface);border:1px solid var(--line2);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.22);width:460px;max-width:calc(100vw - 32px);transform:translateY(16px) scale(.97);transition:transform .35s var(--ease);overflow:hidden}
+.modal-bg.show .modal{transform:translateY(0) scale(1)}
+.modal-head{padding:22px 24px 18px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:18px;font-weight:600}
+.modal-head p{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:4px}
+.modal-body{padding:22px 24px}
+.steps{display:flex;flex-direction:column;gap:0;margin-bottom:20px}
+.step{display:flex;gap:14px;padding-bottom:18px;position:relative}
+.step:last-child{padding-bottom:0}
+.step:not(:last-child)::after{content:"";position:absolute;left:14px;top:28px;width:1px;bottom:0;background:var(--line2)}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:'Geist Mono';font-size:12px;font-weight:600;flex-shrink:0;position:relative;z-index:1}
+.step-txt{padding-top:4px}
+.step-txt .sl{font-size:13.5px;font-weight:500}
+.step-txt .ss{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:2px}
+.ext-link{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-family:'Geist Mono';font-size:12px;font-weight:500;margin-top:6px;transition:opacity .2s}
+.ext-link:hover{opacity:.75}
+.ext-link svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8}
+.field-wrap{margin-bottom:14px}
+.field-label{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.field-input{width:100%;background:var(--surface2);border:1px solid var(--line2);border-radius:10px;padding:11px 14px;font-family:'Geist Mono';font-size:13px;color:var(--ink);outline:none;transition:border-color .2s var(--ease)}
+.field-input:focus{border-color:var(--accent)}
+.modal-foot{display:flex;gap:10px;padding:0 24px 22px;justify-content:flex-end}
+.add-btn-wrap{padding:14px 20px;border-top:1px solid var(--line)}
+
+@media(max-width:1040px){.plat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){
+  .side{position:fixed;left:-260px;transition:left .3s var(--ease)}.side.open{left:0;box-shadow:var(--shadow)}
+  .main{padding:20px 18px 50px}.burger{display:flex}
+  .plat-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<aside class="side" id="side">
+  <a class="brand" href="#"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+  <nav class="snav">
+    <div class="sg">Поиск</div>
+    <a class="ni" href="dashboard.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Дашборд</a>
+    <a class="ni" href="search.html">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>Вакансии</a>
+    <a class="ni" href="chat.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+    <div class="sg">Работа</div>
+    <a class="ni" href="autopilot.html">
+      <svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+    <a class="ni" href="applications.html">
+      <svg viewBox="0 0 24 24"><path d="M9 12h6M9 16h4M5 3h14a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z" stroke-linecap="round" stroke-linejoin="round"/></svg>Отклики</a>
+    <a class="ni" href="interview.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" stroke-linecap="round"/><circle cx="18" cy="6" r="2.5"/><path d="M18 9v5M16 12h4" stroke-linecap="round"/></svg>Интервью</a>
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resume.html">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>Резюме</a>
+    <a class="ni on" href="sources.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4M12 11l-6.3 6.3M12 11l6.3 6.3" stroke-linecap="round"/></svg>Источники</a>
+    <a class="ni" href="analytics.html">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round" stroke-linejoin="round"/></svg>Уведомления</a>
+    <a class="ni" href="settings.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg>Настройки</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av">ИА</span><div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div>
+        <div class="crumb">Профиль / Источники</div>
+        <h1>Источники и ключи</h1>
+      </div>
+    </div>
+    <div class="tactions">
+      <button class="tbtn" id="themeBtn" title="Сменить тему">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="btn btn-ghost btn-sm">
+        <svg viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9M20 20v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Синхронизировать все
+      </button>
+    </div>
+  </div>
+
+  <!-- Section 1: Connected platforms -->
+  <div class="card panel">
+    <div class="ph">
+      <div>
+        <div class="tt">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4M12 11l-6.3 6.3M12 11l6.3 6.3" stroke-linecap="round"/></svg></span>
+          Подключённые площадки
+        </div>
+        <div class="sub">4 из 6 доступных платформ · синхронизация в реальном времени</div>
+      </div>
+    </div>
+    <div class="plat-grid">
+
+      <!-- hh.ru - connected -->
+      <div class="plat-card">
+        <div class="plat-top">
+          <div class="plat-logo hh">H</div>
+          <div class="plat-info">
+            <div class="plat-name">hh.ru <span class="tag api">API</span></div>
+            <div class="plat-status"><span class="status-dot ok"></span><span style="color:var(--ok)">Подключено</span></div>
+          </div>
+        </div>
+        <div class="plat-meta">
+          Официальный API · Последняя синхр. 3 мин назад
+        </div>
+        <div class="plat-actions">
+          <span class="limit-badge">28 / 30 в день</span>
+          <button class="btn btn-ghost btn-sm">Отключить</button>
+          <button class="btn btn-ghost btn-sm">Тест</button>
+        </div>
+      </div>
+
+      <!-- SuperJob - connected -->
+      <div class="plat-card">
+        <div class="plat-top">
+          <div class="plat-logo sj">SJ</div>
+          <div class="plat-info">
+            <div class="plat-name">SuperJob <span class="tag api">API</span></div>
+            <div class="plat-status"><span class="status-dot ok"></span><span style="color:var(--ok)">Подключено</span></div>
+          </div>
+        </div>
+        <div class="plat-meta">
+          Официальный API · Последняя синхр. 1 ч назад
+        </div>
+        <div class="plat-actions">
+          <span class="limit-badge">8 / 20 в день</span>
+          <button class="btn btn-ghost btn-sm">Отключить</button>
+          <button class="btn btn-ghost btn-sm">Тест</button>
+        </div>
+      </div>
+
+      <!-- RemoteOK - not connected -->
+      <div class="plat-card">
+        <div class="plat-top">
+          <div class="plat-logo ro">R</div>
+          <div class="plat-info">
+            <div class="plat-name">RemoteOK <span class="tag api">API</span></div>
+            <div class="plat-status"><span class="status-dot off"></span><span style="color:var(--faint)">Не подключено</span></div>
+          </div>
+        </div>
+        <div class="plat-meta">
+          Вакансии с global remote-рынка. Только чтение через публичный API.
+        </div>
+        <div class="plat-actions">
+          <button class="btn btn-primary btn-sm" id="connectRemoteOK">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            Подключить
+          </button>
+        </div>
+      </div>
+
+      <!-- LinkedIn - not connected, tier warning -->
+      <div class="plat-card">
+        <div class="plat-top">
+          <div class="plat-logo li">in</div>
+          <div class="plat-info">
+            <div class="plat-name">LinkedIn <span class="tag parse">Парсинг</span></div>
+            <div class="plat-status"><span class="status-dot off"></span><span style="color:var(--faint)">Не подключено</span></div>
+          </div>
+        </div>
+        <div class="warn-inline">На свой риск · по умолчанию выключен · Tier 3</div>
+        <div class="plat-actions">
+          <button class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            Подключить
+          </button>
+        </div>
+      </div>
+
+      <!-- Habr Career - not connected, tier warning -->
+      <div class="plat-card">
+        <div class="plat-top">
+          <div class="plat-logo hb">Хб</div>
+          <div class="plat-info">
+            <div class="plat-name">Habr Career <span class="tag parse">Парсинг</span></div>
+            <div class="plat-status"><span class="status-dot off"></span><span style="color:var(--faint)">Не подключено</span></div>
+          </div>
+        </div>
+        <div class="warn-inline">На свой риск · по умолчанию выключен · Tier 3</div>
+        <div class="plat-actions">
+          <button class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            Подключить
+          </button>
+        </div>
+      </div>
+
+      <!-- Telegram - not connected -->
+      <div class="plat-card">
+        <div class="plat-top">
+          <div class="plat-logo tg">tg</div>
+          <div class="plat-info">
+            <div class="plat-name">Telegram <span class="tag api">API</span></div>
+            <div class="plat-status"><span class="status-dot off"></span><span style="color:var(--faint)">Не подключено</span></div>
+          </div>
+        </div>
+        <div class="plat-meta">
+          Вакансии из IT-каналов. Подключается через Bot API.
+        </div>
+        <div class="plat-actions">
+          <button class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            Подключить
+          </button>
+        </div>
+      </div>
+
+    </div><!-- /plat-grid -->
+  </div><!-- /platforms card -->
+
+  <!-- Section 2: AI providers -->
+  <div class="card panel">
+    <div class="ph">
+      <div>
+        <div class="tt">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          AI-провайдеры
+        </div>
+        <div class="sub">Ключи для генерации сопроводительных писем и AI-анализа</div>
+      </div>
+    </div>
+
+    <div class="ai-row">
+      <div class="ai-logo oai">OA</div>
+      <div class="ai-info">
+        <div class="ai-name">
+          OpenAI
+          <span class="tag api" style="font-size:10px">Активен</span>
+        </div>
+        <div class="ai-sub">Модель: gpt-4o-mini &nbsp;·&nbsp; <span class="ai-key">sk-••••••••1234</span></div>
+      </div>
+      <div class="ai-acts">
+        <button class="btn btn-ghost btn-sm">Тест</button>
+        <button class="btn btn-ghost btn-sm">Изменить</button>
+      </div>
+    </div>
+
+    <div class="ai-row">
+      <div class="ai-logo ant">An</div>
+      <div class="ai-info">
+        <div class="ai-name">
+          Anthropic
+          <span class="tag" style="background:var(--surface2);color:var(--muted);font-size:10px">Настроен</span>
+        </div>
+        <div class="ai-sub">Модель: claude-haiku-4-5 &nbsp;·&nbsp; <span class="ai-key">sk-ant-••••••••5678</span></div>
+      </div>
+      <div class="ai-acts">
+        <button class="btn btn-ghost btn-sm">Тест</button>
+        <button class="btn btn-ghost btn-sm">Изменить</button>
+      </div>
+    </div>
+
+    <div class="add-btn-wrap">
+      <button class="btn btn-ghost btn-sm">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+        Добавить провайдера
+      </button>
+    </div>
+  </div><!-- /ai providers card -->
+
+</main>
+
+<!-- Modal: RemoteOK connect -->
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Подключение RemoteOK</h3>
+      <p>Публичный API · Только чтение вакансий</p>
+    </div>
+    <div class="modal-body">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-txt">
+            <div class="sl">Получи API-ключ</div>
+            <div class="ss">Зарегистрируйся или войди на платформе</div>
+            <a class="ext-link" href="#" onclick="return false;">
+              Получить ключ на remoteok.com
+              <svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-txt">
+            <div class="sl">Вставь ключ ниже</div>
+            <div class="ss">Ключ сохраняется только локально</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-txt">
+            <div class="sl">Тест подключения</div>
+            <div class="ss">Автоматически проверит доступ к API</div>
+          </div>
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field-label">API-ключ</div>
+        <input class="field-input" type="password" placeholder="ro_live_••••••••••••••••" id="roKey" autocomplete="off">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="modalCancel">Отмена</button>
+      <button class="btn btn-primary" id="modalConnect">
+        Подключить и протестировать
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Theme
+const seg = document.getElementById('themeSeg');
+const themeBtn = document.getElementById('themeBtn');
+function syncSeg(){
+  const t = document.documentElement.dataset.theme;
+  seg.querySelectorAll('button').forEach(x => x.classList.toggle('act', x.dataset.t === t));
+}
+seg.querySelectorAll('button').forEach(x => x.addEventListener('click', () => {
+  const n = x.dataset.t;
+  document.documentElement.dataset.theme = n;
+  try{localStorage.setItem('jp-theme', n)}catch(e){}
+  syncSeg();
+}));
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.dataset.theme;
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try{localStorage.setItem('jp-theme', next)}catch(e){}
+    syncSeg();
+  });
+}
+syncSeg();
+
+// Burger
+const bg = document.getElementById('burger'), side = document.getElementById('side');
+bg && bg.addEventListener('click', () => side.classList.toggle('open'));
+
+// Modal
+const modalBg = document.getElementById('modalBg');
+const connectBtn = document.getElementById('connectRemoteOK');
+const cancelBtn = document.getElementById('modalCancel');
+const connectConfirmBtn = document.getElementById('modalConnect');
+
+connectBtn && connectBtn.addEventListener('click', () => {
+  modalBg.classList.add('show');
+  document.getElementById('roKey').focus();
+});
+cancelBtn && cancelBtn.addEventListener('click', () => modalBg.classList.remove('show'));
+modalBg && modalBg.addEventListener('click', e => {
+  if (e.target === modalBg) modalBg.classList.remove('show');
+});
+connectConfirmBtn && connectConfirmBtn.addEventListener('click', () => {
+  const key = document.getElementById('roKey').value.trim();
+  if (!key) { document.getElementById('roKey').style.borderColor = 'var(--warn)'; return; }
+  connectConfirmBtn.textContent = 'Подключение...';
+  connectConfirmBtn.disabled = true;
+  setTimeout(() => {
+    modalBg.classList.remove('show');
+    connectConfirmBtn.textContent = 'Подключить и протестировать';
+    connectConfirmBtn.disabled = false;
+    document.getElementById('roKey').value = '';
+    document.getElementById('roKey').style.borderColor = '';
+    connectBtn.textContent = 'Подключено';
+    connectBtn.className = 'btn btn-ghost btn-sm';
+    connectBtn.disabled = true;
+  }, 1800);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') modalBg.classList.remove('show');
+});
+
+// Animate bars on load
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.bar i').forEach(el => {
+    const w = el.style.width; el.style.width = '0';
+    requestAnimationFrame(() => { el.style.width = w; });
+  });
+});
+</script>
+</body>
+</html>

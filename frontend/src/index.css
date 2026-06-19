@@ -1,0 +1,27 @@
+@import './styles/tokens.css';
+@import 'tailwindcss';
+@import './styles/components.css';
+
+/* Map design tokens into the Tailwind theme so utilities (bg-surface,
+   text-ink, rounded-card, shadow-card...) resolve to the same source-of-truth
+   variables used by the ported primitives (TZ §22). */
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-surface3: var(--surface3);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent2);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+
+  --radius-card: 16px;
+  --radius-btn: 10px;
+
+  --font-sans: Geist, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', monospace;
+}

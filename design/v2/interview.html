@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Подготовка к интервью</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#ffffff;--surface2:#f4f5f8;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.15);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.1);--on-accent:#fff;
+  --ok:#16b364;--ok-soft:rgba(22,179,100,.12);--warn:#e0992f;--warn-soft:rgba(224,153,47,.14);
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 8px 24px rgba(20,24,70,.07);
+  --ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--surface2:#1c1f29;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);--on-accent:#fff;
+  --ok:#3ad17e;--ok-soft:rgba(58,209,126,.16);--warn:#f0b65a;--warn-soft:rgba(240,182,90,.16);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;display:flex;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;font-weight:600}
+
+/* ---- SIDEBAR ---- */
+.side{width:248px;flex-shrink:0;border-right:1px solid var(--line);background:var(--surface);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.snav{padding:14px 12px;flex:1;overflow:auto}
+.sg{display:flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:16px 12px 8px}
+.sg::after{content:"";flex:1;height:1px;background:var(--line)}
+.ni{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .25s var(--ease)}
+.ni:hover{background:var(--surface2);color:var(--ink)}
+.ni:hover svg{transform:translateX(2px)}
+.ni.on{background:var(--accent);color:#fff;box-shadow:0 8px 18px var(--accent-soft)}.ni.on svg{stroke:#fff}
+.ni.on::before{content:"";position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--accent)}
+.themeseg{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.themeseg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.themeseg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.themeseg button:hover{color:var(--ink)}
+.themeseg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .themeseg button.act{background:var(--accent);color:#fff}
+.sfoot{padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.sfoot .av{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px}
+.sfoot .nm{font-size:13.5px;font-weight:500}.sfoot .rl{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.burger span{width:16px;height:1.6px;background:var(--ink)}
+
+/* ---- MAIN ---- */
+.main{flex:1;min-width:0;padding:26px 28px 48px;overflow-y:auto}
+.page-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.page-top .crumb{font-family:'Geist Mono';font-size:11.5px;color:var(--faint);letter-spacing:.06em}
+.page-top h1{font-size:28px;margin-top:5px}
+.tactions{display:flex;gap:8px;align-items:center}
+.tbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.tbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tbtn .moon{display:none}
+:root[data-theme="dark"] .tbtn .moon{display:block}:root[data-theme="dark"] .tbtn .sun{display:none}
+
+/* ---- SESSION CARD (full width) ---- */
+.session-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px 22px;margin-bottom:22px}
+.sc-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sc-badge{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin-bottom:5px}
+.sc-title{font-size:17px;font-weight:600}
+.sc-meta{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:3px}
+.sc-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mode-pills{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:99px;padding:3px}
+.mode-pill{padding:5px 13px;border-radius:99px;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--muted);border:none;background:transparent;font-family:inherit;transition:.2s var(--ease)}
+.mode-pill.act{background:var(--accent);color:#fff;box-shadow:0 2px 8px var(--accent-soft)}
+.ghost-btn{padding:8px 14px;border:1px solid var(--line2);border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;transition:.2s var(--ease)}
+.ghost-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sc-progress{margin-top:14px}
+.sc-prog-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;margin-bottom:7px}
+.sc-prog-row .pr-label{color:var(--muted)}
+.sc-prog-row .pr-val{font-family:'Geist Mono';font-size:12px;color:var(--accent);font-weight:500}
+.prog-bar{height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+.prog-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);width:35%;transition:width 1s var(--ease);animation:barGrow 1s var(--ease)}
+@keyframes barGrow{from{width:0}}
+
+/* ---- COLUMNS ---- */
+.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}
+
+/* ---- QUESTION TABS ---- */
+.q-tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:16px}
+.q-tab{padding:9px 16px;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.2s var(--ease);background:none;border-top:none;border-left:none;border-right:none;font-family:inherit}
+.q-tab.act{color:var(--accent);border-bottom-color:var(--accent)}
+.q-tab:hover:not(.act){color:var(--ink)}
+
+/* ---- QUESTION CARDS ---- */
+.q-list{display:flex;flex-direction:column;gap:10px}
+.q-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);overflow:hidden;transition:border-color .2s var(--ease)}
+.q-card.answered-ok{border-left:3px solid var(--ok)}
+.q-card.answered-warn{border-left:3px solid var(--warn)}
+.q-card.current{border-left:3px solid var(--accent);box-shadow:0 0 0 2px var(--accent-soft),var(--shadow);animation:currentPulse 2.4s ease-in-out infinite}
+@keyframes currentPulse{0%,100%{box-shadow:0 0 0 2px var(--accent-soft),var(--shadow)}50%{box-shadow:0 0 0 4px var(--accent-soft),var(--shadow)}}
+.q-card.locked{opacity:.45;pointer-events:none}
+.q-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px}
+.q-num{font-family:'Geist Mono';font-size:11px;color:var(--faint);flex-shrink:0}
+.q-text{font-size:14px;font-weight:500;flex:1;line-height:1.4}
+.q-badge{font-family:'Geist Mono';font-size:11px;font-weight:500;padding:3px 9px;border-radius:99px;flex-shrink:0;white-space:nowrap}
+.q-badge.ok{background:var(--ok-soft);color:var(--ok)}
+.q-badge.warn{background:var(--warn-soft);color:var(--warn)}
+.q-badge.curr{background:var(--accent-soft);color:var(--accent)}
+.q-badge.locked{background:var(--surface2);color:var(--faint)}
+.q-card-icon{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;flex-shrink:0}
+.q-card-icon.ok{background:var(--ok-soft)}
+.q-card-icon.ok svg{stroke:var(--ok)}
+.q-card-icon.warn{background:var(--warn-soft)}
+.q-card-icon.warn svg{stroke:var(--warn)}
+.q-card-icon svg{width:13px;height:13px;fill:none;stroke-width:2;stroke:currentColor}
+
+/* current question expanded */
+.q-current-body{padding:0 15px 15px;border-top:1px solid var(--line)}
+.q-curr-label{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin:12px 0 7px}
+.answer-textarea{width:100%;resize:none;border:1px solid var(--line2);border-radius:10px;padding:11px 13px;font:inherit;font-size:13.5px;background:var(--surface2);color:var(--ink);outline:none;transition:border-color .2s var(--ease);line-height:1.6;min-height:90px}
+.answer-textarea:focus{border-color:var(--accent)}
+.answer-textarea::placeholder{color:var(--faint)}
+.q-actions{display:flex;gap:8px;margin-top:10px}
+.btn-prim{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border:none;border-radius:9px;padding:9px 16px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:box-shadow .2s var(--ease),transform .15s var(--ease)}
+.btn-prim:hover{box-shadow:0 6px 16px var(--accent-soft);transform:translateY(-1px)}
+.btn-prim svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2}
+.btn-ghost{display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--muted);border:1px solid var(--line2);border-radius:9px;padding:9px 14px;font:inherit;font-size:13.5px;cursor:pointer;transition:.2s var(--ease)}
+.btn-ghost:hover{border-color:var(--line2);color:var(--ink)}
+
+/* ---- RIGHT COLUMN ---- */
+.feedback-panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.fp-header{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.fp-header .fp-title{font-size:15px;font-weight:600}
+.fp-header .fp-q{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+.fp-body{padding:16px 18px}
+.fp-q-text{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);background:var(--surface2);border-radius:8px;padding:8px 10px;margin-bottom:14px;line-height:1.5}
+.feedback-section{margin-bottom:14px}
+.fs-label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;margin-bottom:8px}
+.fs-label svg{width:14px;height:14px;fill:none;stroke-width:2;stroke:currentColor}
+.fs-label.ok{color:var(--ok)}
+.fs-label.warn{color:var(--warn)}
+.fb-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.fb-list li{display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.5;color:var(--muted)}
+.fb-list li::before{content:"";width:5px;height:5px;border-radius:50%;margin-top:8px;flex-shrink:0}
+.fb-list.ok li::before{background:var(--ok)}
+.fb-list.warn li::before{background:var(--warn)}
+
+/* collapsible model answer */
+.collapsible{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.coll-toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;cursor:pointer;font-size:13.5px;font-weight:500;background:var(--surface2);user-select:none;border:none;width:100%;text-align:left;font-family:inherit;color:var(--ink)}
+.coll-toggle svg{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2;transition:transform .25s var(--ease);flex-shrink:0}
+.coll-toggle.open svg{transform:rotate(180deg)}
+.coll-body{max-height:0;overflow:hidden;transition:max-height .35s var(--ease)}
+.coll-body.open{max-height:300px}
+.coll-content{padding:12px 13px;font-size:13px;line-height:1.65;color:var(--muted);border-top:1px solid var(--line)}
+
+/* followup card */
+.followup-card{background:var(--accent-soft);border:1px solid rgba(47,107,255,.18);border-radius:10px;padding:12px}
+.fq-label{font-family:'Geist Mono';font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin-bottom:7px}
+.fq-text{font-size:13px;line-height:1.55;color:var(--ink);margin-bottom:10px}
+.fq-reply{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:500;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:6px 13px;cursor:pointer;transition:.2s var(--ease)}
+.fq-reply:hover{box-shadow:0 4px 12px var(--accent-soft)}
+.fq-reply svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2}
+
+/* progress summary card */
+.progress-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.pc-header{padding:14px 18px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.pc-body{padding:16px 18px}
+
+/* ring chart */
+.ring-wrap{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.ring-svg{flex-shrink:0}
+.ring-legend{display:flex;flex-direction:column;gap:6px;flex:1}
+.rl-item{display:flex;align-items:center;gap:7px;font-size:12.5px}
+.rl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rl-label{color:var(--muted)}
+.rl-val{font-family:'Geist Mono';font-size:11.5px;margin-left:auto;color:var(--ink);font-weight:500}
+
+/* avg score */
+.avg-score-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.avg-score-lbl{font-size:13px;color:var(--muted)}
+.avg-score-val{font-family:'Geist Mono';font-size:22px;font-weight:600;color:var(--ink);letter-spacing:-.03em}
+.avg-score-sub{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+
+/* weak topics */
+.weak-section{margin-bottom:14px}
+.ws-label{font-size:12px;font-weight:600;color:var(--warn);margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.ws-label svg{width:13px;height:13px;stroke:var(--warn);fill:none;stroke-width:2}
+.weak-chips{display:flex;flex-wrap:wrap;gap:5px}
+.weak-chip{font-family:'Geist Mono';font-size:11px;padding:4px 10px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+
+.study-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:10px;border:1px solid var(--line2);border-radius:9px;font:inherit;font-size:13px;font-weight:500;background:var(--surface2);color:var(--ink);cursor:pointer;transition:.2s var(--ease)}
+.study-btn:hover{border-color:var(--accent);color:var(--accent)}
+.study-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* ---- ИТОГ OVERLAY ---- */
+.summary-overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+.summary-overlay.show{display:flex}
+.summary-modal{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.2);max-width:520px;width:100%;max-height:80vh;overflow-y:auto;padding:28px}
+.sm-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+.sm-title{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.sm-close{width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);background:var(--surface2);cursor:pointer;display:grid;place-items:center;color:var(--muted);transition:.2s var(--ease);flex-shrink:0}
+.sm-close:hover{color:var(--ink)}
+.sm-close svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.sm-score{text-align:center;margin-bottom:24px}
+.sm-score-val{font-family:'Geist Mono';font-size:56px;font-weight:600;letter-spacing:-.04em;color:var(--accent);line-height:1}
+.sm-score-lbl{font-size:13.5px;color:var(--muted);margin-top:6px}
+.sm-section{margin-bottom:18px}
+.sm-sec-title{font-size:14px;font-weight:600;margin-bottom:8px}
+.sm-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.sm-list li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;color:var(--muted);line-height:1.5}
+.sm-list li svg{width:14px;height:14px;fill:none;stroke-width:2;stroke:currentColor;flex-shrink:0;margin-top:3px}
+.sm-list.ok li svg{stroke:var(--ok)}
+.sm-list.bad li svg{stroke:var(--warn)}
+.sm-resources{display:flex;flex-direction:column;gap:7px}
+.sm-resource{display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;background:var(--surface2);cursor:pointer;transition:.2s var(--ease)}
+.sm-resource:hover{border-color:var(--accent);color:var(--accent)}
+.sm-resource svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+.sm-resource .sr-title{flex:1;font-weight:500}
+.sm-resource .sr-ext{width:13px;height:13px;stroke:var(--faint);flex-shrink:0}
+
+@media(max-width:1040px){.cols{grid-template-columns:1fr}}
+@media(max-width:860px){
+  .side{position:fixed;left:-260px;transition:left .3s var(--ease)}.side.open{left:0;box-shadow:var(--shadow)}
+  .burger{display:flex}.main{padding:18px 16px 40px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="side" id="side">
+  <a class="brand" href="../applications-iso.html">
+    <span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    JobPilot
+  </a>
+  <nav class="snav">
+    <div class="sg">Поиск</div>
+    <a class="ni" href="dashboard.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Дашборд
+    </a>
+    <a class="ni" href="search.html">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>
+      Вакансии
+    </a>
+    <a class="ni" href="chat.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+      AI-ассистент
+    </a>
+
+    <div class="sg">Работа</div>
+    <a class="ni" href="autopilot.html">
+      <svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Авто-отклики
+    </a>
+    <a class="ni" href="applications.html">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>
+      Отклики
+    </a>
+    <a class="ni on" href="interview.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke-linecap="round"/><path d="M17 7l3-3M17 13l3 3" stroke-linecap="round"/></svg>
+      Интервью
+    </a>
+
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resume.html">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg>
+      Резюме
+    </a>
+    <a class="ni" href="sources.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke-linecap="round"/></svg>
+      Источники
+    </a>
+    <a class="ni" href="analytics.html">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>
+      Аналитика
+    </a>
+
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round"/></svg>
+      Уведомления
+    </a>
+    <a class="ni" href="settings.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round"/></svg>
+      Настройки
+    </a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot">
+    <span class="av">ИА</span>
+    <div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="page-top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div>
+        <div class="crumb">Работа / Интервью</div>
+        <h1>Подготовка к интервью</h1>
+      </div>
+    </div>
+    <div class="tactions">
+      <button class="tbtn" id="themeBtn" title="Сменить тему">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- SESSION CARD -->
+  <div class="session-card">
+    <div class="sc-top">
+      <div>
+        <div class="sc-badge">Активная сессия</div>
+        <div class="sc-title">Senior Python Developer · Ozon</div>
+        <div class="sc-meta">начата 3 дня назад · 7 из 20 вопросов</div>
+      </div>
+      <div class="sc-right">
+        <div class="mode-pills">
+          <button class="mode-pill act" onclick="setMode(this)">По списку</button>
+          <button class="mode-pill" onclick="setMode(this)">Диалог</button>
+        </div>
+        <button class="ghost-btn" onclick="showSummary()">Завершить и получить итог</button>
+      </div>
+    </div>
+    <div class="sc-progress">
+      <div class="sc-prog-row">
+        <span class="pr-label">Прогресс сессии</span>
+        <span class="pr-val">7 из 20 · 35%</span>
+      </div>
+      <div class="prog-bar"><i id="progressBar"></i></div>
+    </div>
+  </div>
+
+  <!-- TWO COLUMNS -->
+  <div class="cols">
+
+    <!-- LEFT: questions -->
+    <div>
+      <div class="q-tabs">
+        <button class="q-tab act" onclick="switchTab(this)">Технические</button>
+        <button class="q-tab" onclick="switchTab(this)">Поведенческие</button>
+        <button class="q-tab" onclick="switchTab(this)">По опыту</button>
+      </div>
+      <div class="q-list">
+
+        <!-- Q1: answered ok -->
+        <div class="q-card answered-ok">
+          <div class="q-card-head">
+            <span class="q-num">#1</span>
+            <span class="q-text">Что такое GIL в Python и как он влияет на многопоточность?</span>
+            <div class="q-card-icon ok"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <span class="q-badge ok">Хорошо</span>
+          </div>
+        </div>
+
+        <!-- Q2: answered ok -->
+        <div class="q-card answered-ok">
+          <div class="q-card-head">
+            <span class="q-num">#2</span>
+            <span class="q-text">Как работает async/await в Python?</span>
+            <div class="q-card-icon ok"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <span class="q-badge ok">Отлично</span>
+          </div>
+        </div>
+
+        <!-- Q3: answered warn -->
+        <div class="q-card answered-warn">
+          <div class="q-card-head">
+            <span class="q-num">#3</span>
+            <span class="q-text">Объясни SOLID-принципы на примере из своего опыта.</span>
+            <div class="q-card-icon warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+            <span class="q-badge warn">Можно улучшить</span>
+          </div>
+        </div>
+
+        <!-- Q4: CURRENT (expanded) -->
+        <div class="q-card current" id="currentQ">
+          <div class="q-card-head" style="cursor:default">
+            <span class="q-num">#4</span>
+            <span class="q-text">Как бы ты проектировал систему авто-масштабирования под нагрузку?</span>
+            <span class="q-badge curr">Текущий</span>
+          </div>
+          <div class="q-current-body">
+            <div class="q-curr-label">Твой ответ</div>
+            <textarea class="answer-textarea" id="answerInput" placeholder="Начни отвечать..." rows="4">Я бы использовал горизонтальное масштабирование через Kubernetes HPA с кастомными метриками из Prometheus. На уровне базы данных - read replicas и connection pooling через PgBouncer. Для очередей задач...</textarea>
+            <div class="q-actions">
+              <button class="btn-prim" onclick="submitAnswer()">
+                <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                Отправить ответ
+              </button>
+              <button class="btn-ghost" onclick="skipQuestion()">Пропустить</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Q5-8: locked -->
+        <div class="q-card locked">
+          <div class="q-card-head">
+            <span class="q-num">#5</span>
+            <span class="q-text">Разница между процессами и потоками в контексте Python.</span>
+            <span class="q-badge locked">Заблокирован</span>
+          </div>
+        </div>
+        <div class="q-card locked">
+          <div class="q-card-head">
+            <span class="q-num">#6</span>
+            <span class="q-text">Как работает декоратор и приведи пример кастомного.</span>
+            <span class="q-badge locked">Заблокирован</span>
+          </div>
+        </div>
+        <div class="q-card locked">
+          <div class="q-card-head">
+            <span class="q-num">#7</span>
+            <span class="q-text">Объясни разницу между shallow copy и deep copy.</span>
+            <span class="q-badge locked">Заблокирован</span>
+          </div>
+        </div>
+        <div class="q-card locked">
+          <div class="q-card-head">
+            <span class="q-num">#8</span>
+            <span class="q-text">Как работает менеджер контекста (context manager)?</span>
+            <span class="q-badge locked">Заблокирован</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: feedback + progress -->
+    <div>
+
+      <!-- Feedback panel -->
+      <div class="feedback-panel">
+        <div class="fp-header">
+          <div>
+            <div class="fp-title">Разбор ответа #3</div>
+            <div class="fp-q">AI-обратная связь</div>
+          </div>
+        </div>
+        <div class="fp-body">
+          <div class="fp-q-text">Объясни SOLID-принципы на примере из своего опыта.</div>
+
+          <div class="feedback-section">
+            <div class="fs-label ok">
+              <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Что хорошо
+            </div>
+            <ul class="fb-list ok">
+              <li>Чётко объяснил принцип единственной ответственности с примером из реального проекта</li>
+              <li>Упомянул Open/Closed в контексте расширения функционала без правки кода</li>
+            </ul>
+          </div>
+
+          <div class="feedback-section">
+            <div class="fs-label warn">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Что улучшить
+            </div>
+            <ul class="fb-list warn">
+              <li>Dependency Inversion остался без конкретного примера - стоит показать связку через абстракцию</li>
+            </ul>
+          </div>
+
+          <div class="collapsible">
+            <button class="coll-toggle" id="collToggle" onclick="toggleColl()">
+              Эталонный ответ
+              <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="coll-body" id="collBody">
+              <div class="coll-content">
+                SOLID - это пять принципов ООП. S (SRP): каждый класс делает одно. O (OCP): открыт для расширения, закрыт для модификации - добавляем через наследование. L (LSP): наследники заменяют базовый класс. I (ISP): много мелких интерфейсов лучше одного большого. D (DIP): зависимости через абстракции, а не конкретные классы. Пример DIP: UserService принимает UserRepository как интерфейс, конкретную реализацию (Postgres, Redis) - через DI-контейнер.
+              </div>
+            </div>
+          </div>
+
+          <div class="followup-card">
+            <div class="fq-label">Уточняющий вопрос от AI</div>
+            <div class="fq-text">Как бы ты применил Dependency Inversion при работе с несколькими провайдерами хранилища (например, PostgreSQL и Redis) в одном сервисе?</div>
+            <button class="fq-reply" onclick="replyFollowup()">
+              <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4" stroke-linecap="round"/></svg>
+              Ответить
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress summary card -->
+      <div class="progress-card">
+        <div class="pc-header">Прогресс сессии</div>
+        <div class="pc-body">
+
+          <!-- Ring chart -->
+          <div class="ring-wrap">
+            <svg class="ring-svg" width="80" height="80" viewBox="0 0 80 80">
+              <!-- background ring -->
+              <circle cx="40" cy="40" r="32" fill="none" stroke="var(--surface2)" stroke-width="10"/>
+              <!-- Technical: accent -->
+              <circle cx="40" cy="40" r="32" fill="none" stroke="var(--accent)" stroke-width="10"
+                stroke-dasharray="100 101" stroke-dashoffset="-26" stroke-linecap="round"/>
+              <!-- Behavioral: ok -->
+              <circle cx="40" cy="40" r="32" fill="none" stroke="var(--ok)" stroke-width="10"
+                stroke-dasharray="50 151" stroke-dashoffset="-126" stroke-linecap="round"/>
+              <!-- Experience: warn -->
+              <circle cx="40" cy="40" r="32" fill="none" stroke="var(--warn)" stroke-width="10"
+                stroke-dasharray="51 150" stroke-dashoffset="-176" stroke-linecap="round"/>
+            </svg>
+            <div class="ring-legend">
+              <div class="rl-item"><div class="rl-dot" style="background:var(--accent)"></div><span class="rl-label">Технические</span><span class="rl-val">5</span></div>
+              <div class="rl-item"><div class="rl-dot" style="background:var(--ok)"></div><span class="rl-label">Поведенческие</span><span class="rl-val">2</span></div>
+              <div class="rl-item"><div class="rl-dot" style="background:var(--warn)"></div><span class="rl-label">По опыту</span><span class="rl-val">0</span></div>
+            </div>
+          </div>
+
+          <div class="avg-score-row">
+            <div>
+              <div class="avg-score-lbl">Средний скор</div>
+              <div class="avg-score-sub">по 7 ответам</div>
+            </div>
+            <div style="text-align:right">
+              <div class="avg-score-val">78<span style="font-size:16px;color:var(--faint)">/100</span></div>
+            </div>
+          </div>
+
+          <div class="weak-section">
+            <div class="ws-label">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Слабые темы
+            </div>
+            <div class="weak-chips">
+              <span class="weak-chip">Concurrency</span>
+              <span class="weak-chip">System Design</span>
+            </div>
+          </div>
+
+          <button class="study-btn" onclick="showSummary()">
+            <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            Изучить эти темы
+          </button>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- SUMMARY OVERLAY -->
+<div class="summary-overlay" id="summaryOverlay" onclick="closeSummaryOnBg(event)">
+  <div class="summary-modal" id="summaryModal">
+    <div class="sm-header">
+      <div>
+        <div style="font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);margin-bottom:4px">Итог сессии</div>
+        <div class="sm-title">Senior Python Developer · Ozon</div>
+      </div>
+      <button class="sm-close" onclick="closeSummary()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <div class="sm-score">
+      <div class="sm-score-val">78</div>
+      <div class="sm-score-lbl">из 100 · средний балл за сессию</div>
+    </div>
+
+    <div class="sm-section">
+      <div class="sm-sec-title" style="color:var(--ok)">Сильные стороны</div>
+      <ul class="sm-list ok">
+        <li><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Отличное знание async/await и event loop модели</li>
+        <li><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Глубокое понимание GIL и многопоточности</li>
+        <li><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Практичные примеры из реального опыта</li>
+      </ul>
+    </div>
+
+    <div class="sm-section">
+      <div class="sm-sec-title" style="color:var(--warn)">Области для улучшения</div>
+      <ul class="sm-list bad">
+        <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Concurrency - не хватает примеров с asyncio.gather и семафорами</li>
+        <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>System Design - нужны паттерны масштабирования на конкретных числах</li>
+      </ul>
+    </div>
+
+    <div class="sm-section">
+      <div class="sm-sec-title">Рекомендуемые материалы</div>
+      <div class="sm-resources">
+        <div class="sm-resource">
+          <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span class="sr-title">Python Asyncio - Real Python Guide</span>
+          <svg class="sr-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </div>
+        <div class="sm-resource">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span class="sr-title">Designing Data-Intensive Applications - Kleppmann</span>
+          <svg class="sr-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </div>
+        <div class="sm-resource">
+          <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          <span class="sr-title">System Design Interview - Alex Xu (YouTube)</span>
+          <svg class="sr-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Theme sync
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;if(seg)seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+if(seg)seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+
+const themeBtn=document.getElementById('themeBtn');
+if(themeBtn)themeBtn.addEventListener('click',()=>{
+  const n=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg();
+});
+
+// Burger
+const bg=document.getElementById('burger'),side=document.getElementById('side');
+if(bg)bg.addEventListener('click',()=>side.classList.toggle('open'));
+
+// Mode tabs
+function setMode(el){document.querySelectorAll('.mode-pill').forEach(x=>x.classList.remove('act'));el.classList.add('act')}
+
+// Question tabs
+function switchTab(el){document.querySelectorAll('.q-tab').forEach(x=>x.classList.remove('act'));el.classList.add('act')}
+
+// Collapsible model answer
+function toggleColl(){
+  const b=document.getElementById('collBody');
+  const t=document.getElementById('collToggle');
+  b.classList.toggle('open');
+  t.classList.toggle('open');
+}
+
+// Submit answer (demo)
+function submitAnswer(){
+  const val=document.getElementById('answerInput').value.trim();
+  if(!val)return;
+  const card=document.getElementById('currentQ');
+  card.classList.remove('current');
+  card.classList.add('answered-ok');
+  card.innerHTML=`<div class="q-card-head"><span class="q-num">#4</span><span class="q-text">Как бы ты проектировал систему авто-масштабирования под нагрузку?</span><div class="q-card-icon ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><span class="q-badge ok">Отправлен</span></div>`;
+  document.getElementById('progressBar').style.width='40%';
+  // unlock next
+  const locked=document.querySelectorAll('.q-card.locked');
+  if(locked.length>0){locked[0].style.opacity='1';locked[0].style.pointerEvents='auto';}
+}
+
+// Skip
+function skipQuestion(){
+  const card=document.getElementById('currentQ');
+  card.classList.remove('current');
+  card.classList.add('locked');
+  card.innerHTML=`<div class="q-card-head"><span class="q-num">#4</span><span class="q-text">Как бы ты проектировал систему авто-масштабирования под нагрузку?</span><span class="q-badge locked">Пропущен</span></div>`;
+}
+
+// Reply followup (focus textarea)
+function replyFollowup(){document.getElementById('answerInput')&&document.getElementById('answerInput').focus()}
+
+// Summary modal
+function showSummary(){document.getElementById('summaryOverlay').classList.add('show')}
+function closeSummary(){document.getElementById('summaryOverlay').classList.remove('show')}
+function closeSummaryOnBg(e){if(e.target===document.getElementById('summaryOverlay'))closeSummary()}
+</script>
+</body>
+</html>

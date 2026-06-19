@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - аналитика</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--surface:#141418;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--text:#f3f2ec;--muted:#8f8f88;--dim:#5f5f5b;--lime:#cdfb45;--ink:#0b0b0c;--ok:#7fe0a0;--bad:#ff8b8b;--ease:cubic-bezier(.32,.72,0,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Geist,system-ui;background:var(--bg);color:var(--text);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+.disp{font-family:'Bricolage Grotesque';font-weight:700;letter-spacing:-.02em}.mono{font-family:'Geist Mono'}
+::selection{background:var(--lime);color:var(--ink)}
+.side{width:236px;flex-shrink:0;padding:18px;position:sticky;top:0;height:100vh}
+.side-in{height:100%;border:1px solid var(--line);border-radius:24px;background:var(--surface);padding:20px 14px;display:flex;flex-direction:column}
+.brand{font-family:'Bricolage Grotesque';font-weight:800;font-size:18px;display:flex;align-items:center;gap:9px;padding:6px 10px 24px}
+.brand .mk{width:21px;height:21px;border-radius:7px;background:var(--lime);display:grid;place-items:center}.brand .mk svg{width:12px;height:12px}
+.ng{font-family:'Geist Mono';font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding:14px 12px 8px}
+.ni{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--muted);font-size:14px;font-weight:500;transition:.3s var(--ease);cursor:pointer}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.ni:hover{background:rgba(255,255,255,.04);color:var(--text)}.ni.on{background:rgba(205,251,69,.1);color:var(--lime)}
+.side-f{margin-top:auto;display:flex;align-items:center;gap:11px;padding:12px;border-radius:14px;border:1px solid var(--line)}
+.side-f .av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--lime),#8fd02e);color:var(--ink);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:700;font-size:13px}
+.side-f .nm{font-size:13px;font-weight:600}.side-f .rl{font-family:'Geist Mono';font-size:10.5px;color:var(--dim)}
+.main{flex:1;padding:26px 34px;max-width:1280px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:14px}
+.top h1{font-size:30px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:var(--surface)}
+.seg button{background:none;border:none;color:var(--muted);font-family:'Geist Mono';font-size:12.5px;padding:8px 16px;border-radius:999px;cursor:pointer;transition:.3s var(--ease)}
+.seg button.on{background:var(--lime);color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:6px;animation:rise .6s var(--ease) both}
+.kpi .core{border:1px solid var(--line);border-radius:15px;padding:18px;background:rgba(255,255,255,.012);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.kpi .l{font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.kpi .v{font-family:'Bricolage Grotesque';font-weight:700;font-size:32px;margin-top:10px}
+.kpi .d{font-family:'Geist Mono';font-size:11.5px;margin-top:7px}.up{color:var(--ok)}.dn{color:var(--bad)}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:1060px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.side{display:none}}
+.card{border:1px solid var(--line);border-radius:24px;background:var(--surface);padding:8px;animation:rise .6s var(--ease) both}
+.card .core{border:1px solid var(--line);border-radius:18px;padding:22px;background:rgba(255,255,255,.012);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.card h2{font-family:'Bricolage Grotesque';font-weight:600;font-size:17px}
+.card .sub{font-family:'Geist Mono';font-size:12px;color:var(--dim);margin:4px 0 18px}
+.legend{display:flex;gap:18px;margin-top:14px;font-family:'Geist Mono';font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:7px}.d2{width:10px;height:10px;border-radius:3px}
+.pf{display:flex;align-items:center;gap:14px;margin-bottom:15px}
+.pf .pn{width:88px;font-size:13.5px;font-weight:500}
+.pf .pt{flex:1;height:30px;border-radius:9px;background:rgba(255,255,255,.05);overflow:hidden}
+.pf .pfl{height:100%;border-radius:9px;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;font-family:'Geist Mono';font-size:12px;color:var(--ink);background:linear-gradient(90deg,#9fd92e,var(--lime));animation:gr 1.2s var(--ease) both}
+@keyframes gr{from{width:0!important}}
+.donut{display:flex;align-items:center;gap:22px}
+.dl{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.dl:last-child{border:none}.dl b{font-family:'Geist Mono'}
+.fr{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.fr .fl{width:90px;font-family:'Geist Mono';font-size:12px;color:var(--muted)}
+.fr .fb{height:32px;border-radius:9px;background:linear-gradient(90deg,#9fd92e,var(--lime));display:flex;align-items:center;padding:0 12px;font-family:'Geist Mono';font-size:13px;color:var(--ink);animation:gr 1.1s var(--ease) both}
+</style>
+</head>
+<body>
+<aside class="side"><div class="side-in">
+  <div class="brand"><span class="mk"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13l6 6L20 5" stroke="#0b0b0c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</div>
+  <div class="ng">Поиск</div>
+  <a class="ni" href="autopilot.html"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+  <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+  <a class="ni" href="settings.html"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>Резюме</a>
+  <a class="ni"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v3l-1 4h16l-1-4V9a7 7 0 0 0-7-7Z"/><path d="M9 18a3 3 0 0 0 6 0" stroke-linecap="round"/></svg>Интервью</a>
+  <div class="ng">Аналитика</div>
+  <a class="ni on"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-5M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Дашборд</a>
+  <a class="ni"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/></svg>Воронка</a>
+  <div class="ng">Система</div>
+  <a class="ni"><svg viewBox="0 0 24 24"><path d="M15 7a4 4 0 1 0-4 4M11 11l-6 6v3h3l6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>Ключи</a>
+  <a class="ni" href="admin.html"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Админка</a>
+  <div class="side-f"><div class="av">ИК</div><div><div class="nm">Ибрагим К.</div><div class="rl">seeker</div></div></div>
+</div></aside>
+
+<main class="main">
+  <div class="top"><h1 class="disp">Аналитика</h1>
+    <div class="seg"><button>Неделя</button><button class="on">Месяц</button><button>Квартал</button></div></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="core"><div class="l">Откликов</div><div class="v mono">214</div><div class="d up mono">+18%</div></div></div>
+    <div class="kpi" style="animation-delay:.05s"><div class="core"><div class="l">Response-rate</div><div class="v mono">42%</div><div class="d up mono">+6 п.п.</div></div></div>
+    <div class="kpi" style="animation-delay:.1s"><div class="core"><div class="l">Лидов</div><div class="v mono">38</div><div class="d up mono">+9 новых</div></div></div>
+    <div class="kpi" style="animation-delay:.15s"><div class="core"><div class="l">Ср. матч-скор</div><div class="v mono">81</div><div class="d dn mono">−2</div></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="core">
+      <h2>Динамика откликов и ответов</h2><div class="sub">последние 30 дней</div>
+      <svg id="line" viewBox="0 0 600 210" width="100%" height="210"></svg>
+      <div class="legend"><span><i class="d2" style="background:#cdfb45"></i>отправлено</span><span><i class="d2" style="background:#7fe0a0"></i>ответы</span></div>
+    </div></div>
+    <div class="card"><div class="core">
+      <h2>Источники лидов</h2><div class="sub">по платформам</div>
+      <div class="donut">
+        <svg id="donut" viewBox="0 0 120 120" width="128" height="128"></svg>
+        <div style="flex:1">
+          <div class="dl"><span><i class="d2" style="background:#cdfb45;display:inline-block;margin-right:8px"></i>hh.ru</span><b>54%</b></div>
+          <div class="dl"><span><i class="d2" style="background:#7fe0a0;display:inline-block;margin-right:8px"></i>SuperJob</span><b>27%</b></div>
+          <div class="dl"><span><i class="d2" style="background:#5b6cff;display:inline-block;margin-right:8px"></i>Хабр</span><b>13%</b></div>
+          <div class="dl"><span><i class="d2" style="background:#3a3a40;display:inline-block;margin-right:8px"></i>прочее</span><b>6%</b></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="core">
+      <h2>Эффективность платформ</h2><div class="sub">response-rate по источнику</div>
+      <div style="margin-top:6px">
+        <div class="pf"><span class="pn">hh.ru</span><div class="pt"><div class="pfl" style="width:58%">58%</div></div></div>
+        <div class="pf"><span class="pn">SuperJob</span><div class="pt"><div class="pfl" style="width:40%">40%</div></div></div>
+        <div class="pf"><span class="pn">Хабр</span><div class="pt"><div class="pfl" style="width:33%">33%</div></div></div>
+        <div class="pf"><span class="pn">Avito</span><div class="pt"><div class="pfl" style="width:22%">22%</div></div></div>
+      </div>
+    </div></div>
+    <div class="card"><div class="core">
+      <h2>Воронка</h2><div class="sub">конверсия по этапам</div>
+      <div style="margin-top:8px">
+        <div class="fr"><span class="fl">отправлено</span><div class="fb" style="width:100%">214</div></div>
+        <div class="fr"><span class="fl">просмотрено</span><div class="fb" style="width:74%;animation-delay:.1s">158</div></div>
+        <div class="fr"><span class="fl">ответы</span><div class="fb" style="width:42%;animation-delay:.2s">91</div></div>
+        <div class="fr"><span class="fl">приглашения</span><div class="fb" style="width:18%;animation-delay:.3s">38</div></div>
+        <div class="fr"><span class="fl">офферы</span><div class="fb" style="width:7%;animation-delay:.4s">5</div></div>
+      </div>
+    </div></div>
+  </div>
+</main>
+
+<script>
+const sent=[8,12,9,14,18,15,20,17,22,19,25,21,28,24,30,27,33,29,35,31,38,34,40,37,42,39,45,41,48,44];
+const repl=[2,4,3,5,7,5,8,6,9,7,11,8,12,10,13,11,15,12,16,13,18,15,19,16,21,18,22,19,24,21];
+const W=600,H=210,pad=18,max=50;
+const P=d=>d.map((v,i)=>{const x=pad+i*(W-pad*2)/(d.length-1),y=H-pad-(v/max)*(H-pad*2);return(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}).join(' ');
+const A=d=>P(d)+` L${W-pad} ${H-pad} L${pad} ${H-pad} Z`;
+document.getElementById('line').innerHTML=`<defs>
+<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdfb45" stop-opacity=".28"/><stop offset="1" stop-color="#cdfb45" stop-opacity="0"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0a0" stop-opacity=".22"/><stop offset="1" stop-color="#7fe0a0" stop-opacity="0"/></linearGradient></defs>
+<path d="${A(sent)}" fill="url(#g1)"/><path d="${A(repl)}" fill="url(#g2)"/>
+<path d="${P(sent)}" fill="none" stroke="#cdfb45" stroke-width="2.5" stroke-linecap="round" class="ln"/>
+<path d="${P(repl)}" fill="none" stroke="#7fe0a0" stroke-width="2.5" stroke-linecap="round" class="ln"/>`;
+document.querySelectorAll('.ln').forEach(p=>{const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.animate([{strokeDashoffset:L},{strokeDashoffset:0}],{duration:1500,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'})});
+const data=[54,27,13,6],col=['#cdfb45','#7fe0a0','#5b6cff','#3a3a40'];let off=0;const R=46,C=2*Math.PI*R;
+let h=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="13"/>`;
+data.forEach((v,i)=>{const len=C*v/100;h+=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${col[i]}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)" style="opacity:0;animation:da .8s ${i*.13}s forwards"/>`;off+=len});
+h+=`<text x="60" y="56" text-anchor="middle" fill="#f3f2ec" font-family="Bricolage Grotesque" font-size="21" font-weight="700">38</text><text x="60" y="73" text-anchor="middle" fill="#8f8f88" font-family="Geist Mono" font-size="8.5">лидов</text>`;
+document.getElementById('donut').innerHTML=h;
+const s=document.createElement('style');s.textContent='@keyframes da{to{opacity:1}}';document.head.appendChild(s);
+</script>
+</body>
+</html>

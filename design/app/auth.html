@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Вход</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+body{display:block;min-height:100dvh}
+.auth-wrap{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh}
+/* left brand panel */
+.auth-brand{position:relative;overflow:hidden;padding:48px;display:flex;flex-direction:column;
+  justify-content:space-between;background:var(--surface);border-right:1px solid var(--line)}
+.auth-brand .glow{position:absolute;inset:0;pointer-events:none;z-index:0;background:
+  radial-gradient(50% 45% at 25% 20%,rgba(47,107,255,.14),transparent 70%),
+  radial-gradient(45% 45% at 85% 80%,rgba(34,195,230,.1),transparent 70%)}
+.auth-brand>*{position:relative;z-index:1}
+.ab-logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px}
+.ab-logo .mk{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.ab-logo .mk svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2.4}
+.ab-mid h2{font-size:clamp(28px,3vw,40px);line-height:1.1;max-width:420px}
+.ab-mid p{margin-top:18px;font-size:16px;color:var(--muted);max-width:380px;line-height:1.55}
+.ab-points{margin-top:28px;display:flex;flex-direction:column;gap:14px}
+.ab-pt{display:flex;align-items:center;gap:12px;font-size:14.5px;color:var(--ink)}
+.ab-pt .ck{width:24px;height:24px;border-radius:7px;background:var(--ok-soft);display:grid;place-items:center;flex-shrink:0}
+.ab-pt .ck svg{width:13px;height:13px;stroke:var(--ok);fill:none;stroke-width:2.6}
+.ab-foot{font-family:'Geist Mono';font-size:12px;color:var(--faint)}
+/* right form panel */
+.auth-form-panel{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:var(--bg)}
+.auth-card{width:100%;max-width:400px}
+.auth-switch{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:26px}
+.auth-switch button{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:500;border-radius:9px;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.auth-switch button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .auth-switch button.act{background:var(--accent);color:#fff}
+.auth-h{font-size:24px;margin-bottom:6px}
+.auth-sub{font-size:14px;color:var(--muted);margin-bottom:24px}
+.form{display:flex;flex-direction:column;gap:16px}
+.form-row{display:flex;align-items:center;justify-content:space-between;font-size:13.5px}
+.checkbox{display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--muted)}
+.checkbox input{position:absolute;opacity:0}
+.cbox{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line2);display:grid;place-items:center;transition:.2s var(--ease);flex-shrink:0}
+.cbox svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:3;opacity:0;transition:opacity .2s}
+.checkbox input:checked + .cbox{background:var(--accent);border-color:var(--accent)}
+.checkbox input:checked + .cbox svg{opacity:1}
+.checkbox a{color:var(--accent);font-weight:500}
+.link{color:var(--accent);font-weight:500}
+.form .btn{justify-content:center;margin-top:4px}
+.alert{display:flex;gap:11px;padding:13px 15px;border-radius:11px;font-size:13.5px;line-height:1.45}
+.alert svg{width:18px;height:18px;fill:none;stroke-width:2;flex-shrink:0;margin-top:1px}
+.alert-warn{background:var(--warn-soft);color:var(--warn)}.alert-warn svg{stroke:var(--warn)}
+.alert-err{background:var(--danger-soft);color:var(--danger)}.alert-err svg{stroke:var(--danger)}
+.hidden{display:none}
+/* pending screen */
+.pending{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pending .ic{width:64px;height:64px;border-radius:18px;background:var(--warn-soft);display:grid;place-items:center}
+.pending .ic svg{width:30px;height:30px;stroke:var(--warn);fill:none;stroke-width:1.8}
+.pending h3{font-size:21px}.pending p{font-size:14.5px;color:var(--muted);max-width:320px;line-height:1.55}
+.top-theme{position:fixed;top:18px;right:18px;z-index:5}
+@media(max-width:880px){.auth-wrap{grid-template-columns:1fr}.auth-brand{display:none}}
+</style>
+</head>
+<body>
+<button class="tbtn top-theme" id="themeBtn" aria-label="Сменить тему">
+  <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+  <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+
+<div class="auth-wrap">
+  <!-- LEFT: brand -->
+  <aside class="auth-brand">
+    <div class="glow"></div>
+    <a class="ab-logo" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+    <div class="ab-mid">
+      <h2>Автопилот поиска работы для IT</h2>
+      <p>Подключаешь свои ключи, загружаешь резюме, а дальше система ищет вакансии и шлёт отклики за тебя.</p>
+      <div class="ab-points">
+        <div class="ab-pt"><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Авто-отклики через официальный API площадок</div>
+        <div class="ab-pt"><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Свой AI-ключ: OpenAI, Claude, DeepSeek</div>
+        <div class="ab-pt"><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Open-source, без подписок и биллинга</div>
+      </div>
+    </div>
+    <div class="ab-foot">© 2026 JobPilot · MIT License</div>
+  </aside>
+
+  <!-- RIGHT: form -->
+  <main class="auth-form-panel">
+    <div class="auth-card">
+      <!-- LOGIN / REGISTER toggle -->
+      <div class="auth-switch" id="authSwitch">
+        <button class="act" data-mode="login">Вход</button>
+        <button data-mode="register">Регистрация</button>
+      </div>
+
+      <!-- LOGIN form -->
+      <div id="loginView">
+        <h1 class="auth-h">С возвращением</h1>
+        <p class="auth-sub">Войдите, чтобы продолжить автопилот.</p>
+        <form class="form" onsubmit="return false">
+          <div class="input-wrap">
+            <label class="input-label" for="le">Email</label>
+            <input class="input" id="le" type="email" placeholder="you@example.com" autocomplete="email">
+          </div>
+          <div class="input-wrap">
+            <label class="input-label" for="lp">Пароль</label>
+            <input class="input" id="lp" type="password" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <div class="form-row">
+            <label class="checkbox"><input type="checkbox" checked><span class="cbox"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Запомнить меня</label>
+            <a class="link" href="#">Забыли пароль?</a>
+          </div>
+          <a class="btn btn-primary btn-lg" href="dashboard.html">Войти<span class="btn-icon-wrap"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+        </form>
+      </div>
+
+      <!-- REGISTER form -->
+      <div id="registerView" class="hidden">
+        <h1 class="auth-h">Создать аккаунт</h1>
+        <p class="auth-sub">Регистрация проходит модерацию - это быстро.</p>
+        <form class="form" onsubmit="return false">
+          <div class="input-wrap">
+            <label class="input-label" for="re">Email</label>
+            <input class="input" id="re" type="email" placeholder="you@example.com" autocomplete="email">
+          </div>
+          <div class="input-wrap">
+            <label class="input-label" for="rp">Пароль</label>
+            <input class="input" id="rp" type="password" placeholder="минимум 8 символов" autocomplete="new-password">
+          </div>
+          <div class="input-wrap">
+            <label class="input-label" for="rp2">Повторите пароль</label>
+            <input class="input" id="rp2" type="password" placeholder="••••••••" autocomplete="new-password">
+          </div>
+          <label class="checkbox" style="align-items:flex-start;font-size:13px;line-height:1.5">
+            <input type="checkbox"><span class="cbox" style="margin-top:1px"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span>Согласен с <a href="policy.html">политикой обработки ПДн</a> (152-ФЗ, ред. v3 от 12.06.2026)</span>
+          </label>
+          <button class="btn btn-primary btn-lg" id="doRegister">Создать аккаунт<span class="btn-icon-wrap"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+        </form>
+      </div>
+
+      <!-- PENDING (после регистрации) -->
+      <div id="pendingView" class="hidden">
+        <div class="pending">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <h3>Аккаунт на модерации</h3>
+          <p>Заявка отправлена. Суперадмин одобрит её в ближайшее время - придёт уведомление на email.</p>
+          <button class="btn btn-secondary" id="backToLogin">Вернуться ко входу</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const tb=document.getElementById('themeBtn');
+tb.addEventListener('click',()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}});
+
+const sw=document.getElementById('authSwitch'),
+      loginV=document.getElementById('loginView'),
+      regV=document.getElementById('registerView'),
+      pendV=document.getElementById('pendingView');
+function show(mode){
+  sw.classList.remove('hidden');
+  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('act',b.dataset.mode===mode));
+  loginV.classList.toggle('hidden',mode!=='login');
+  regV.classList.toggle('hidden',mode!=='register');
+  pendV.classList.add('hidden');
+}
+sw.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.mode)));
+// demo: register → pending
+document.getElementById('doRegister').addEventListener('click',()=>{
+  sw.classList.add('hidden');loginV.classList.add('hidden');regV.classList.add('hidden');
+  pendV.classList.remove('hidden');
+});
+document.getElementById('backToLogin').addEventListener('click',()=>show('login'));
+</script>
+</body>
+</html>

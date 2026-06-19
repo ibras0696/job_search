@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Мои отклики</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#ffffff;--surface2:#f4f5f8;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.15);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.1);--on-accent:#fff;
+  --ok:#16b364;--ok-soft:rgba(22,179,100,.12);--warn:#e0992f;--warn-soft:rgba(224,153,47,.14);
+  --danger:#e03f3f;--danger-soft:rgba(224,63,63,.12);
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 8px 24px rgba(20,24,70,.07);
+  --shadow-lg:0 2px 4px rgba(20,24,60,.06),0 16px 48px rgba(20,24,70,.10);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.32,.72,0,1)}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--surface2:#1c1f29;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);--on-accent:#fff;
+  --ok:#3ad17e;--ok-soft:rgba(58,209,126,.16);--warn:#f0b65a;--warn-soft:rgba(240,182,90,.16);
+  --danger:#f06060;--danger-soft:rgba(240,96,96,.16);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.6),0 20px 60px rgba(0,0,0,.6)}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;display:flex;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;font-weight:600}
+
+/* ---- SIDEBAR ---- */
+.side{width:248px;flex-shrink:0;border-right:1px solid var(--line);background:var(--surface);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.snav{padding:14px 12px;flex:1;overflow:auto}
+.sg{display:flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:16px 12px 8px}
+.sg::after{content:"";flex:1;height:1px;background:var(--line)}
+.ni{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;transition:transform .25s var(--ease)}
+.ni:hover{background:var(--surface2);color:var(--ink)}
+.ni:hover svg{transform:translateX(2px)}
+.ni.on{background:var(--accent);color:#fff;box-shadow:0 8px 18px var(--accent-soft)}
+.ni.on svg{stroke:#fff}
+.ni.on::before{content:"";position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--accent)}
+.themeseg{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.themeseg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.themeseg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.themeseg button:hover{color:var(--ink)}
+.themeseg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .themeseg button.act{background:var(--accent);color:#fff}
+.sfoot{padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.sfoot .av{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px;flex-shrink:0}
+.sfoot .nm{font-size:13.5px;font-weight:500}
+.sfoot .rl{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.burger span{width:16px;height:1.6px;background:var(--ink)}
+
+/* ---- MAIN ---- */
+.main{flex:1;min-width:0;padding:26px 32px 80px;position:relative}
+
+/* ---- PAGE HEADER ---- */
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.top .crumb{font-family:'Geist Mono';font-size:11.5px;color:var(--faint);letter-spacing:.06em}
+.top h1{font-size:30px;margin-top:6px}
+.tactions{display:flex;gap:10px;align-items:center}
+
+/* ---- VIEW TOGGLE ---- */
+.view-toggle{display:flex;padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:10px;gap:2px}
+.view-toggle button{display:flex;align-items:center;gap:7px;padding:7px 14px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:500;border-radius:8px;cursor:pointer;transition:background .22s var(--ease),color .22s var(--ease),box-shadow .22s var(--ease)}
+.view-toggle button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.view-toggle button.act{background:var(--accent);color:#fff;box-shadow:0 4px 12px var(--accent-soft)}
+
+/* ---- FILTER BAR ---- */
+.filter-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.chip-filter{font-family:'Geist Mono';font-size:12px;font-weight:500;padding:6px 14px;border-radius:99px;border:1px solid var(--line2);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s var(--ease)}
+.chip-filter:hover{border-color:var(--accent);color:var(--accent)}
+.chip-filter.act{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ghost-btn{display:flex;align-items:center;gap:7px;font-family:'Geist Mono';font-size:12px;font-weight:500;padding:6px 14px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s var(--ease)}
+.ghost-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ghost-btn:hover{border-color:var(--accent);color:var(--accent)}
+.filter-spacer{flex:1}
+
+/* ---- KPI STRIP ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;transition:box-shadow .25s var(--ease),transform .25s var(--ease)}
+.kpi:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.kpi .kl{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint)}
+.kpi .kv{font-size:28px;font-weight:700;letter-spacing:-.03em;margin-top:8px;line-height:1}
+.kpi .km{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:5px}
+.kpi .km b{color:var(--ok)}
+
+/* ---- TABLE CARD ---- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+
+/* table grid - 7 columns */
+.qhead,.q{display:grid;grid-template-columns:2fr 90px 70px 120px 130px 80px 80px;gap:12px;align-items:center}
+.qhead{padding:11px 20px;border-bottom:1px solid var(--line);font-family:'Geist Mono';font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint)}
+.q{padding:14px 20px;border-bottom:1px solid var(--line);transition:background .18s var(--ease)}
+.q:last-child{border-bottom:none}
+.q:hover{background:var(--surface2)}
+
+/* table cells */
+.q .vac{display:flex;align-items:center;gap:11px;min-width:0}
+.q .lg{width:36px;height:36px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-weight:600;font-size:13px;flex-shrink:0;color:var(--ink)}
+.q .nm{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q .meta{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* score */
+.ai-score{font-family:'Geist Mono';font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px}
+.ai-score .ring{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0}
+.score-high{background:var(--ok-soft);color:var(--ok)}
+.score-mid{background:var(--accent-soft);color:var(--accent)}
+.score-low{background:var(--warn-soft);color:var(--warn)}
+
+/* status chips */
+.chip{font-family:'Geist Mono';font-size:11px;font-weight:500;padding:4px 9px;border-radius:99px;white-space:nowrap;display:inline-block}
+.chip-green{background:var(--ok-soft);color:var(--ok)}
+.chip-blue{background:var(--accent-soft);color:var(--accent)}
+.chip-amber{background:var(--warn-soft);color:var(--warn)}
+.chip-muted{background:var(--surface2);color:var(--muted)}
+.chip-red{background:var(--danger-soft);color:var(--danger)}
+
+/* follow-up cell */
+.fu{font-family:'Geist Mono';font-size:11.5px;color:var(--muted)}
+.fu .fu-chip{display:inline-block;font-size:10.5px;padding:3px 8px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+.fu .fu-na{color:var(--faint)}
+
+/* date, action */
+.date-cell{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+.open-btn{display:inline-flex;align-items:center;gap:5px;font-family:'Geist Mono';font-size:11px;font-weight:500;padding:5px 10px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s var(--ease)}
+.open-btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8}
+.open-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* ---- LOAD MORE ---- */
+.load-more{display:flex;justify-content:center;padding:20px}
+.load-btn{font-family:'Geist Mono';font-size:12.5px;font-weight:500;padding:10px 28px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;width:100%;max-width:360px;transition:all .22s var(--ease)}
+.load-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---- KANBAN ---- */
+.kanban-wrap{display:none;overflow-x:auto;padding-bottom:8px;gap:14px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.kanban-wrap.visible{display:flex}
+.kb-col{flex-shrink:0;width:230px;scroll-snap-align:start}
+.kb-col-head{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px 12px 0 0;border-bottom:none}
+.kb-col-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.kb-col-label{font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:500;flex:1}
+.kb-col-count{font-family:'Geist Mono';font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface2);color:var(--ink)}
+.kb-cards{background:var(--surface2);border:1px solid var(--line);border-radius:0 0 12px 12px;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.kb-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 13px;cursor:pointer;transition:box-shadow .22s var(--ease),transform .22s var(--ease)}
+.kb-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.kb-card .kbc-title{font-size:13px;font-weight:500;line-height:1.3;margin-bottom:3px}
+.kb-card .kbc-company{font-family:'Geist Mono';font-size:11px;color:var(--muted)}
+.kb-card .kbc-footer{display:flex;align-items:center;justify-content:space-between;margin-top:9px}
+.kb-card .kbc-score{font-family:'Geist Mono';font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px}
+.kb-card .kbc-days{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+
+/* ---- SIDE DETAIL PANEL ---- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:100;opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}
+.overlay.open{opacity:1;pointer-events:all}
+:root[data-theme="dark"] .overlay{background:rgba(0,0,0,.5)}
+
+.side-panel{position:fixed;top:0;right:0;height:100vh;width:400px;background:var(--surface);border-left:1px solid var(--line);z-index:101;overflow-y:auto;transform:translateX(100%);transition:transform .4s var(--ease-spring);box-shadow:-4px 0 40px rgba(0,0,0,.08);display:flex;flex-direction:column}
+.side-panel.open{transform:translateX(0)}
+:root[data-theme="dark"] .side-panel{box-shadow:-4px 0 40px rgba(0,0,0,.4)}
+
+.sp-header{padding:22px 24px 18px;border-bottom:1px solid var(--line);flex-shrink:0}
+.sp-close{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sp-close button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;transition:all .18s var(--ease)}
+.sp-close button:hover{border-color:var(--ink);color:var(--ink)}
+.sp-close button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.sp-eyebrow{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint)}
+.sp-title{font-size:19px;font-weight:600;letter-spacing:-.02em;margin-top:6px;line-height:1.25}
+.sp-score-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.sp-score-ring{width:52px;height:52px;border-radius:50%;border:2px solid var(--ok);display:grid;place-items:center;flex-shrink:0;position:relative}
+.sp-score-ring .inner-ring{position:absolute;inset:5px;border-radius:50%;background:var(--ok-soft);display:grid;place-items:center;font-family:'Geist Mono';font-size:15px;font-weight:700;color:var(--ok)}
+.sp-score-label{font-family:'Geist Mono';font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+
+/* timeline */
+.sp-section{padding:20px 24px;border-bottom:1px solid var(--line)}
+.sp-section-title{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin-bottom:14px}
+.timeline{display:flex;align-items:center;gap:0}
+.tl-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative}
+.tl-step:not(:last-child)::after{content:"";position:absolute;top:12px;left:50%;width:100%;height:2px;background:var(--line);z-index:0}
+.tl-step.done:not(:last-child)::after{background:var(--ok)}
+.tl-dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:10px;z-index:1;flex-shrink:0;transition:border-color .3s var(--ease),background .3s var(--ease)}
+.tl-dot svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2}
+.tl-step.done .tl-dot{border-color:var(--ok);background:var(--ok);color:#fff}
+.tl-step.done .tl-dot svg{stroke:#fff}
+.tl-label{font-family:'Geist Mono';font-size:9.5px;color:var(--muted);margin-top:7px;text-align:center;white-space:nowrap}
+.tl-step.done .tl-label{color:var(--ok)}
+
+/* cover letter collapsible */
+.collapsible{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.coll-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;font-size:13.5px;font-weight:500;transition:background .18s var(--ease)}
+.coll-head:hover{background:var(--surface2)}
+.coll-head .ch-right{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.coll-head .ch-right svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .25s var(--ease)}
+.coll-head.open .ch-right svg{transform:rotate(180deg)}
+.coll-body{max-height:0;overflow:hidden;transition:max-height .35s var(--ease)}
+.coll-body.open{max-height:300px}
+.coll-inner{padding:12px 14px;font-size:13px;line-height:1.65;color:var(--muted);border-top:1px solid var(--line)}
+
+/* message thread */
+.msg{display:flex;flex-direction:column;gap:10px}
+.msg-bubble{padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.6;max-width:90%}
+.msg-in{background:var(--surface2);border-radius:4px 12px 12px 12px;align-self:flex-start}
+.msg-out{background:var(--accent);color:#fff;border-radius:12px 4px 12px 12px;align-self:flex-end}
+.msg-meta{font-family:'Geist Mono';font-size:10px;color:var(--faint);margin-top:3px}
+.msg-meta-out{text-align:right;color:rgba(255,255,255,.55)}
+.msg-wrap{display:flex;flex-direction:column}
+.msg-wrap.out{align-items:flex-end}
+
+/* follow-up status */
+.fu-status{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--ok-soft);border:1px solid var(--ok);border-radius:10px;font-size:13px;color:var(--ok)}
+.fu-status svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+
+/* panel actions */
+.sp-actions{padding:20px 24px;display:flex;gap:10px;flex-wrap:wrap;flex-shrink:0;margin-top:auto;border-top:1px solid var(--line)}
+.sp-actions .btn-pri{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13.5px;font-weight:600;padding:11px 18px;border-radius:10px;border:none;background:var(--accent);color:#fff;cursor:pointer;transition:all .22s var(--ease)}
+.sp-actions .btn-pri:hover{box-shadow:0 8px 20px var(--accent-soft);transform:translateY(-1px)}
+.sp-actions .btn-pri svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2}
+.sp-actions .btn-ghost{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:500;padding:11px 18px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer;transition:all .22s var(--ease)}
+.sp-actions .btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+
+/* ---- SCROLL FADE-UP ---- */
+.fade-up{opacity:0;transform:translateY(18px);transition:opacity .65s var(--ease),transform .65s var(--ease)}
+.fade-up.in{opacity:1;transform:translateY(0)}
+
+/* ---- RESPONSIVE ---- */
+@media(max-width:1200px){
+  .qhead,.q{grid-template-columns:2fr 90px 120px 110px 80px 80px}
+  .qhead span:nth-child(2),.q .source-col{display:none}
+}
+@media(max-width:1040px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .qhead,.q{grid-template-columns:2fr 120px 110px 80px}
+  .qhead span:nth-child(5),.q .fu-col{display:none}
+}
+@media(max-width:860px){
+  .side{position:fixed;left:-260px;transition:left .3s var(--ease)}.side.open{left:0;box-shadow:var(--shadow)}
+  .main{padding:20px 18px 60px}.burger{display:flex}
+  .qhead{display:none}.q{grid-template-columns:1fr auto}
+  .q .ai-score,.q .date-cell,.q .fu-col,.q .source-col{display:none}
+  .kpis{grid-template-columns:1fr 1fr}
+  .side-panel{width:100%;max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========================= SIDEBAR ========================= -->
+<aside class="side" id="side">
+  <a class="brand" href="dashboard.html">
+    <span class="mk">
+      <svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    JobPilot
+  </a>
+  <nav class="snav">
+    <div class="sg">Поиск</div>
+    <a class="ni" href="dashboard.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Дашборд
+    </a>
+    <a class="ni" href="search.html">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>
+      Вакансии
+    </a>
+    <a class="ni" href="chat.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+      AI-ассистент
+    </a>
+
+    <div class="sg">Работа</div>
+    <a class="ni" href="autopilot.html">
+      <svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Авто-отклики
+    </a>
+    <a class="ni on" href="applications.html">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 13v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Отклики
+    </a>
+    <a class="ni" href="interview.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 16l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Интервью
+    </a>
+
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resume.html">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>
+      Резюме
+    </a>
+    <a class="ni" href="sources.html">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 10.5l6-3M9 13.5l6 3" stroke-linecap="round"/></svg>
+      Источники
+    </a>
+    <a class="ni" href="analytics.html">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>
+      Аналитика
+    </a>
+
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html">
+      <svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 4 2 5 2 5H4s2-1 2-5"/><path d="M10 21a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Уведомления
+    </a>
+    <a class="ni" href="settings.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke-linecap="round"/></svg>
+      Настройки
+    </a>
+  </nav>
+
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+      Светлая
+    </button>
+    <button data-t="dark">
+      <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Тёмная
+    </button>
+  </div>
+
+  <div class="sfoot">
+    <span class="av">ИА</span>
+    <div>
+      <div class="nm">Ибрагим А.</div>
+      <div class="rl">Backend Engineer</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ========================= MAIN ========================= -->
+<main class="main">
+
+  <!-- Burger for mobile -->
+  <button class="burger" id="burger" aria-label="Меню" style="display:none;position:absolute;top:20px;left:18px">
+    <span></span><span></span><span></span>
+  </button>
+
+  <!-- Page Header -->
+  <div class="top fade-up">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger2" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div>
+        <div class="crumb">Работа · Отклики</div>
+        <h1>Мои отклики</h1>
+      </div>
+    </div>
+    <div class="tactions">
+      <!-- View toggle -->
+      <div class="view-toggle">
+        <button class="act" id="btn-table">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18" stroke-linecap="round"/></svg>
+          Таблица
+        </button>
+        <button id="btn-kanban">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+          Канбан
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar fade-up" style="transition-delay:.05s">
+    <button class="chip-filter act" onclick="setFilter(this)">Все</button>
+    <button class="chip-filter" onclick="setFilter(this)">Ожидают</button>
+    <button class="chip-filter" onclick="setFilter(this)">Ответили</button>
+    <button class="chip-filter" onclick="setFilter(this)">Интервью</button>
+    <span class="filter-spacer"></span>
+    <button class="ghost-btn">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Период
+    </button>
+    <button class="ghost-btn">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+      Настроить follow-up
+    </button>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpis fade-up" style="transition-delay:.10s">
+    <div class="kpi">
+      <div class="kl">Всего откликов</div>
+      <div class="kv">347</div>
+      <div class="km"><b>+23</b> за неделю</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">Ожидают ответа</div>
+      <div class="kv">198</div>
+      <div class="km">57% от всех</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">Активные диалоги</div>
+      <div class="kv">23</div>
+      <div class="km"><b>+5</b> на этой неделе</div>
+    </div>
+    <div class="kpi">
+      <div class="kl">Приглашений</div>
+      <div class="kv">9</div>
+      <div class="km">2.6% конверсия</div>
+    </div>
+  </div>
+
+  <!-- ===== TABLE VIEW ===== -->
+  <div class="card fade-up" id="table-view" style="transition-delay:.15s">
+    <div class="qhead">
+      <span>Вакансия</span>
+      <span class="source-col">Площадка</span>
+      <span>AI-скор</span>
+      <span>Статус</span>
+      <span class="fu-col">Follow-up</span>
+      <span>Дата</span>
+      <span></span>
+    </div>
+
+    <!-- Row 1 - Ozon -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#ff6b35;color:#fff">O</div>
+        <div>
+          <div class="nm">Senior Python Developer</div>
+          <div class="meta">Ozon</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">hh.ru</span></span>
+      <div class="ai-score"><span class="ring score-high">94</span></div>
+      <div><span class="chip chip-green">Приглашение</span></div>
+      <div class="fu-col"><span class="fu-na" style="font-family:'Geist Mono';font-size:11.5px;color:var(--faint)">N/A</span></div>
+      <div class="date-cell">3 дня назад</div>
+      <div><button class="open-btn" onclick="openPanel()"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 2 - T-Bank -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#ffdd00;color:#000">Т</div>
+        <div>
+          <div class="nm">Backend Engineer</div>
+          <div class="meta">Т-Банк</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">hh.ru</span></span>
+      <div class="ai-score"><span class="ring score-high">88</span></div>
+      <div><span class="chip chip-blue">Ответили</span></div>
+      <div class="fu-col"><span class="chip" style="background:var(--warn-soft);color:var(--warn);font-family:'Geist Mono';font-size:10.5px;padding:3px 8px;border-radius:99px">предложено письмо</span></div>
+      <div class="date-cell">5 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 3 - Sber -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#21a038;color:#fff">С</div>
+        <div>
+          <div class="nm">Team Lead, Платформа</div>
+          <div class="meta">Сбер</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">hh.ru</span></span>
+      <div class="ai-score"><span class="ring score-mid">81</span></div>
+      <div><span class="chip chip-muted">Просмотрен</span></div>
+      <div class="fu-col" style="font-family:'Geist Mono';font-size:11.5px;color:var(--muted)">через 2 дня</div>
+      <div class="date-cell">8 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 4 - Yandex -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#fc3f1d;color:#fff">Я</div>
+        <div>
+          <div class="nm">SW Engineer, Search</div>
+          <div class="meta">Яндекс</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">hh.ru</span></span>
+      <div class="ai-score"><span class="ring score-mid">79</span></div>
+      <div><span class="chip chip-muted">Отправлен</span></div>
+      <div class="fu-col" style="font-family:'Geist Mono';font-size:11.5px;color:var(--muted)">через 5 дней</div>
+      <div class="date-cell">10 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 5 - Avito -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#00acff;color:#fff">A</div>
+        <div>
+          <div class="nm">Python Developer</div>
+          <div class="meta">Avito</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">SJ</span></span>
+      <div class="ai-score"><span class="ring score-mid">76</span></div>
+      <div><span class="chip chip-muted">Отправлен</span></div>
+      <div class="fu-col" style="font-family:'Geist Mono';font-size:11.5px;color:var(--muted)">запланирован</div>
+      <div class="date-cell">12 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 6 - VK -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#4986cc;color:#fff">V</div>
+        <div>
+          <div class="nm">Full-Stack Engineer</div>
+          <div class="meta">VK</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">hh.ru</span></span>
+      <div class="ai-score"><span class="ring score-low" style="background:var(--danger-soft);color:var(--danger)">68</span></div>
+      <div><span class="chip chip-red">Отказ</span></div>
+      <div class="fu-col"><span class="fu-na" style="font-family:'Geist Mono';font-size:11.5px;color:var(--faint)">N/A</span></div>
+      <div class="date-cell">14 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 7 - MTS -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#e30611;color:#fff">M</div>
+        <div>
+          <div class="nm">Go Developer</div>
+          <div class="meta">MTS</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">SJ</span></span>
+      <div class="ai-score"><span class="ring score-high">85</span></div>
+      <div><span class="chip chip-blue">Ответили</span></div>
+      <div class="fu-col"><span class="fu-na" style="font-family:'Geist Mono';font-size:11.5px;color:var(--faint)"></span></div>
+      <div class="date-cell">6 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Row 8 - WB -->
+    <div class="q">
+      <div class="vac">
+        <div class="lg" style="background:#a435f0;color:#fff">W</div>
+        <div>
+          <div class="nm">Data Engineer</div>
+          <div class="meta">Wildberries</div>
+        </div>
+      </div>
+      <span class="source-col"><span class="chip chip-muted">hh.ru</span></span>
+      <div class="ai-score"><span class="ring score-low">62</span></div>
+      <div><span class="chip chip-muted">Отправлен</span></div>
+      <div class="fu-col" style="font-family:'Geist Mono';font-size:11.5px;color:var(--muted)">через 4 дня</div>
+      <div class="date-cell">9 дней назад</div>
+      <div><button class="open-btn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Открыть</button></div>
+    </div>
+
+    <!-- Load more -->
+    <div class="load-more">
+      <button class="load-btn">Загрузить ещё</button>
+    </div>
+  </div>
+
+  <!-- ===== KANBAN VIEW ===== -->
+  <div class="kanban-wrap fade-up" id="kanban-view" style="transition-delay:.15s">
+    <!-- Col: Отправлен -->
+    <div class="kb-col">
+      <div class="kb-col-head">
+        <span class="kb-col-dot" style="background:#9aa0b4"></span>
+        <span class="kb-col-label">Отправлен</span>
+        <span class="kb-col-count">198</span>
+      </div>
+      <div class="kb-cards">
+        <div class="kb-card">
+          <div class="kbc-title">SW Engineer, Search</div>
+          <div class="kbc-company">Яндекс</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--accent-soft);color:var(--accent)">79</span>
+            <span class="kbc-days">10 дн. назад</span>
+          </div>
+        </div>
+        <div class="kb-card">
+          <div class="kbc-title">Python Developer</div>
+          <div class="kbc-company">Avito</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--accent-soft);color:var(--accent)">76</span>
+            <span class="kbc-days">12 дн. назад</span>
+          </div>
+        </div>
+        <div class="kb-card">
+          <div class="kbc-title">Data Engineer</div>
+          <div class="kbc-company">Wildberries</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--warn-soft);color:var(--warn)">62</span>
+            <span class="kbc-days">9 дн. назад</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col: Просмотрен -->
+    <div class="kb-col">
+      <div class="kb-col-head">
+        <span class="kb-col-dot" style="background:#e0992f"></span>
+        <span class="kb-col-label">Просмотрен</span>
+        <span class="kb-col-count">67</span>
+      </div>
+      <div class="kb-cards">
+        <div class="kb-card">
+          <div class="kbc-title">Team Lead, Платформа</div>
+          <div class="kbc-company">Сбер</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--accent-soft);color:var(--accent)">81</span>
+            <span class="kbc-days">8 дн. назад</span>
+          </div>
+        </div>
+        <div class="kb-card">
+          <div class="kbc-title">iOS Developer</div>
+          <div class="kbc-company">Tinkoff</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--accent-soft);color:var(--accent)">74</span>
+            <span class="kbc-days">11 дн. назад</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col: Ответили -->
+    <div class="kb-col">
+      <div class="kb-col-head">
+        <span class="kb-col-dot" style="background:#2f6bff"></span>
+        <span class="kb-col-label">Ответили</span>
+        <span class="kb-col-count">23</span>
+      </div>
+      <div class="kb-cards">
+        <div class="kb-card">
+          <div class="kbc-title">Backend Engineer</div>
+          <div class="kbc-company">Т-Банк</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--ok-soft);color:var(--ok)">88</span>
+            <span class="kbc-days">5 дн. назад</span>
+          </div>
+        </div>
+        <div class="kb-card">
+          <div class="kbc-title">Go Developer</div>
+          <div class="kbc-company">MTS</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--ok-soft);color:var(--ok)">85</span>
+            <span class="kbc-days">6 дн. назад</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col: Интервью -->
+    <div class="kb-col">
+      <div class="kb-col-head">
+        <span class="kb-col-dot" style="background:#22c3e6"></span>
+        <span class="kb-col-label">Интервью</span>
+        <span class="kb-col-count">9</span>
+      </div>
+      <div class="kb-cards">
+        <div class="kb-card">
+          <div class="kbc-title">SRE Engineer</div>
+          <div class="kbc-company">Lamoda</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--ok-soft);color:var(--ok)">87</span>
+            <span class="kbc-days">3 дн. назад</span>
+          </div>
+        </div>
+        <div class="kb-card">
+          <div class="kbc-title">Staff Engineer</div>
+          <div class="kbc-company">Delivery Club</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--ok-soft);color:var(--ok)">91</span>
+            <span class="kbc-days">2 дн. назад</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col: Оффер -->
+    <div class="kb-col">
+      <div class="kb-col-head">
+        <span class="kb-col-dot" style="background:#16b364"></span>
+        <span class="kb-col-label">Оффер</span>
+        <span class="kb-col-count">2</span>
+      </div>
+      <div class="kb-cards">
+        <div class="kb-card">
+          <div class="kbc-title">Senior Python Developer</div>
+          <div class="kbc-company">Ozon</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--ok-soft);color:var(--ok)">94</span>
+            <span class="kbc-days">3 дн. назад</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col: Отказ -->
+    <div class="kb-col">
+      <div class="kb-col-head">
+        <span class="kb-col-dot" style="background:#e03f3f"></span>
+        <span class="kb-col-label">Отказ</span>
+        <span class="kb-col-count">48</span>
+      </div>
+      <div class="kb-cards">
+        <div class="kb-card">
+          <div class="kbc-title">Full-Stack Engineer</div>
+          <div class="kbc-company">VK</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--danger-soft);color:var(--danger)">68</span>
+            <span class="kbc-days">14 дн. назад</span>
+          </div>
+        </div>
+        <div class="kb-card">
+          <div class="kbc-title">DevOps Engineer</div>
+          <div class="kbc-company">Mail.ru</div>
+          <div class="kbc-footer">
+            <span class="kbc-score" style="background:var(--danger-soft);color:var(--danger)">61</span>
+            <span class="kbc-days">18 дн. назад</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ========================= SIDE PANEL ========================= -->
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+<div class="side-panel" id="sidePanel">
+  <!-- Header -->
+  <div class="sp-header">
+    <div class="sp-close">
+      <span class="sp-eyebrow">Детали отклика</span>
+      <button onclick="closePanel()" aria-label="Закрыть">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="sp-title">Senior Python Developer at Ozon</div>
+    <div class="sp-score-row">
+      <div class="sp-score-ring">
+        <div class="inner-ring">94</div>
+      </div>
+      <div>
+        <div class="sp-score-label">AI Match Score</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:3px">Высокое совпадение с профилем</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="sp-section">
+    <div class="sp-section-title">Статус отклика</div>
+    <div class="timeline">
+      <div class="tl-step done">
+        <div class="tl-dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tl-label">Отправлен</div>
+      </div>
+      <div class="tl-step done">
+        <div class="tl-dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tl-label">Просмотрен</div>
+      </div>
+      <div class="tl-step done">
+        <div class="tl-dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tl-label">Ответили</div>
+      </div>
+      <div class="tl-step done">
+        <div class="tl-dot"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="tl-label">Приглашение</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cover Letter -->
+  <div class="sp-section">
+    <div class="sp-section-title">Сопроводительное письмо</div>
+    <div class="collapsible">
+      <div class="coll-head" id="collHead" onclick="toggleColl()">
+        <span>Письмо AI-генерация</span>
+        <span class="ch-right">
+          <span class="chip chip-green" style="font-size:10px;padding:2px 8px">отправлено</span>
+          <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+      <div class="coll-body" id="collBody">
+        <div class="coll-inner">
+          Добрый день! Меня зовут Ибрагим, я Backend Engineer с 5 годами опыта в Python и FastAPI.
+          Ваша вакансия Senior Python Developer идеально совпадает с моим стеком. За последний год я
+          выстроил высоконагруженный сервис обработки заказов (100k rps) на FastAPI + PostgreSQL.
+          Готов обсудить детали на интервью.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Message thread -->
+  <div class="sp-section">
+    <div class="sp-section-title">Переписка</div>
+    <div class="msg">
+      <div class="msg-wrap">
+        <div class="msg-bubble msg-in">
+          Добрый день! Ваше резюме привлекло наше внимание. Можем ли мы назначить техническое интервью на следующей неделе?
+        </div>
+        <div class="msg-meta">Рекрутер Ozon · 2 дня назад</div>
+      </div>
+      <div class="msg-wrap out">
+        <div class="msg-bubble msg-out">
+          Добрый день! Да, с удовольствием. Доступен во вторник и четверг, с 10 до 18 по МСК.
+        </div>
+        <div class="msg-meta msg-meta-out">Вы · 2 дня назад</div>
+      </div>
+      <div class="msg-wrap">
+        <div class="msg-bubble msg-in">
+          Отлично, назначаем на среду 25 июня в 14:00. Ссылку на Zoom пришлем за час до встречи.
+        </div>
+        <div class="msg-meta">Рекрутер Ozon · вчера</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follow-up status -->
+  <div class="sp-section" style="border-bottom:none">
+    <div class="sp-section-title">Follow-up</div>
+    <div class="fu-status">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 13v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Приглашение получено - follow-up не нужен
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="sp-actions">
+    <button class="btn-pri">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 16l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Подготовиться к интервью
+    </button>
+    <button class="btn-ghost" onclick="closePanel()">Закрыть</button>
+  </div>
+</div>
+
+<!-- ========================= SCRIPTS ========================= -->
+<script>
+/* ---- Theme toggle ---- */
+const seg = document.getElementById('themeSeg');
+function syncSeg() {
+  const t = document.documentElement.dataset.theme;
+  seg.querySelectorAll('button').forEach(x => x.classList.toggle('act', x.dataset.t === t));
+}
+seg.querySelectorAll('button').forEach(x =>
+  x.addEventListener('click', () => {
+    const n = x.dataset.t;
+    document.documentElement.dataset.theme = n;
+    try { localStorage.setItem('jp-theme', n); } catch(e) {}
+    syncSeg();
+  })
+);
+syncSeg();
+
+/* ---- Burger ---- */
+const side = document.getElementById('side');
+['burger','burger2'].forEach(id => {
+  const b = document.getElementById(id);
+  if (b) b.addEventListener('click', () => side.classList.toggle('open'));
+});
+
+/* ---- View toggle (Table / Kanban) ---- */
+const btnTable = document.getElementById('btn-table');
+const btnKanban = document.getElementById('btn-kanban');
+const tableView = document.getElementById('table-view');
+const kanbanView = document.getElementById('kanban-view');
+
+btnTable.addEventListener('click', () => {
+  btnTable.classList.add('act');
+  btnKanban.classList.remove('act');
+  tableView.style.display = '';
+  kanbanView.classList.remove('visible');
+});
+
+btnKanban.addEventListener('click', () => {
+  btnKanban.classList.add('act');
+  btnTable.classList.remove('act');
+  tableView.style.display = 'none';
+  kanbanView.classList.add('visible');
+  // trigger fade-up for kanban if not already in
+  requestAnimationFrame(() => kanbanView.classList.add('in'));
+});
+
+/* ---- Filter chips ---- */
+function setFilter(el) {
+  document.querySelectorAll('.chip-filter').forEach(c => c.classList.remove('act'));
+  el.classList.add('act');
+}
+
+/* ---- Side Panel ---- */
+const overlay = document.getElementById('overlay');
+const sidePanel = document.getElementById('sidePanel');
+
+function openPanel() {
+  overlay.classList.add('open');
+  sidePanel.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closePanel() {
+  overlay.classList.remove('open');
+  sidePanel.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ---- Cover letter collapsible ---- */
+const collHead = document.getElementById('collHead');
+const collBody = document.getElementById('collBody');
+function toggleColl() {
+  const isOpen = collBody.classList.toggle('open');
+  collHead.classList.toggle('open', isOpen);
+}
+
+/* ---- IntersectionObserver fade-up ---- */
+const fadeEls = document.querySelectorAll('.fade-up');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { threshold: 0.05 });
+fadeEls.forEach(el => io.observe(el));
+
+/* ---- Score bar animated width ---- */
+document.querySelectorAll('.score .b i').forEach(bar => {
+  const w = bar.style.width;
+  bar.style.width = '0';
+  setTimeout(() => { bar.style.transition = 'width 1s cubic-bezier(.22,1,.36,1)'; bar.style.width = w; }, 200);
+});
+</script>
+</body>
+</html>

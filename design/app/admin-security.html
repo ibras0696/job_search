@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Безопасность</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.side .brand .badge-adm{margin-left:auto;font-family:'Geist Mono';font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:2px 7px;border-radius:5px}
+.sec-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+.audit-row td{font-family:'Geist Mono';font-size:12.5px}
+.act-tag{font-family:'Geist Mono';font-size:11px;padding:2px 8px;border-radius:6px;background:var(--surface2);color:var(--muted)}
+.act-tag.danger{background:var(--danger-soft);color:var(--danger)}
+.act-tag.ok{background:var(--ok-soft);color:var(--ok)}
+.act-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.cid{color:var(--faint)}
+.login-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.login-row:last-child{border-bottom:none}
+.login-row .li{width:34px;height:34px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;flex-shrink:0}
+.login-row .li svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.login-row .le{font-size:13.5px;font-weight:500}
+.login-row .lm{font-family:'Geist Mono';font-size:11px;color:var(--faint);margin-top:2px}
+.login-row .lt{margin-left:auto;font-family:'Geist Mono';font-size:11px;color:var(--muted)}
+.susp{padding:15px 18px;display:flex;gap:12px;align-items:flex-start}
+.susp+.susp{border-top:1px solid var(--line)}
+.susp .si{width:34px;height:34px;border-radius:9px;background:var(--danger-soft);display:grid;place-items:center;flex-shrink:0}
+.susp .si svg{width:17px;height:17px;stroke:var(--danger);fill:none;stroke-width:2}
+.susp .st{font-size:13.5px;font-weight:500}
+.susp .sd{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:3px}
+.bl-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.bl-row:last-child{border-bottom:none}
+.bl-row .av{width:32px;height:32px;border-radius:9px;font-size:11px;background:var(--danger-soft);color:var(--danger)}
+.bl-row .be{font-size:13px;font-weight:500}.bl-row .bm{font-family:'Geist Mono';font-size:10.5px;color:var(--faint)}
+@media(max-width:1040px){.sec-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot<span class="badge-adm">admin</span></a>
+  <nav class="snav">
+    <div class="sg">Управление</div>
+    <a class="ni" href="admin-moderation.html"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z" stroke-linejoin="round"/></svg>Модерация<span class="nbadge">5</span></a>
+    <a class="ni" href="admin.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <a class="ni" href="admin-tables.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16" stroke-linecap="round"/></svg>Таблицы данных</a>
+    <a class="ni on"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z" stroke-linejoin="round"/></svg>Безопасность</a>
+    <a class="ni" href="admin-user.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.5 3-6 6-6s6 2.5 6 6" stroke-linecap="round"/><path d="M17 11l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>Пользователи</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av" style="background:var(--warn-soft);color:var(--warn)">SA</span><div><div class="nm">Суперадмин</div><div class="rl">root@jobpilot</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Безопасность</div><h1>Аудит и безопасность</h1><div class="sub">94 128 событий · 2 подозрительных за сутки</div></div>
+    </div>
+    <div class="tactions">
+      <button class="btn btn-secondary"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>Экспорт CSV</button>
+    </div>
+  </div>
+
+  <div class="sec-grid">
+    <!-- LEFT: audit log -->
+    <div class="card">
+      <div class="card-head"><h3>Журнал аудита</h3>
+        <select class="input" style="width:auto"><option>Все действия</option><option>auth</option><option>moderation</option><option>credentials</option></select>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Время</th><th>Actor</th><th>Действие</th><th>Объект</th><th>IP</th><th>corr-id</th></tr></thead>
+          <tbody>
+            <tr class="audit-row"><td>09:14:02</td><td>davea5201</td><td><span class="act-tag ok">auth.login</span></td><td>User:ИА</td><td>91.108.x.x</td><td class="cid">a4f9…21</td></tr>
+            <tr class="audit-row"><td>08:52:11</td><td>root</td><td><span class="act-tag warn">user.block</span></td><td>User:tt</td><td>10.0.x.x</td><td class="cid">b711…04</td></tr>
+            <tr class="audit-row"><td>08:30:44</td><td>davea5201</td><td><span class="act-tag">ai.score_batch</span></td><td>24 vacancies</td><td>91.108.x.x</td><td class="cid">c0a2…9f</td></tr>
+            <tr class="audit-row"><td>08:00:09</td><td>root</td><td><span class="act-tag ok">moderation.approve</span></td><td>Req:4818</td><td>10.0.x.x</td><td class="cid">d3e8…77</td></tr>
+            <tr class="audit-row"><td>07:42:30</td><td>e.kuznetsova</td><td><span class="act-tag">credentials.test</span></td><td>Cred:hh</td><td>178.22.x.x</td><td class="cid">e9b1…32</td></tr>
+            <tr class="audit-row"><td>06:31:15</td><td>test12834</td><td><span class="act-tag danger">auth.fail ×8</span></td><td>-</td><td>45.13.x.x</td><td class="cid">f221…aa</td></tr>
+            <tr class="audit-row"><td>06:30:02</td><td>system</td><td><span class="act-tag">compliance.export</span></td><td>User:di</td><td>internal</td><td class="cid">0c7d…12</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RIGHT: logins + suspicious + blacklist -->
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="card">
+        <div class="card-head"><h3>Последние входы</h3></div>
+        <div class="card-body" style="padding-top:8px">
+          <div class="login-row"><span class="li"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3" stroke-linecap="round"/></svg></span><div><div class="le">davea5201@zohomail.com</div><div class="lm">Chrome · macOS · Москва</div></div><span class="lt">09:14</span></div>
+          <div class="login-row"><span class="li"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></span><div><div class="le">d.ivanov@mail.ru</div><div class="lm">Safari · iOS · СПб</div></div><span class="lt">07:02</span></div>
+          <div class="login-row"><span class="li"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3" stroke-linecap="round"/></svg></span><div><div class="le">root@jobpilot.io</div><div class="lm">Firefox · Linux · VPN</div></div><span class="lt">08:00</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Подозрительная активность</h3><span class="badge badge-red"><span class="dot"></span>2</span></div>
+        <div class="susp"><span class="si"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke-linecap="round"/></svg></span><div><div class="st">8 неудачных входов подряд</div><div class="sd">test12834@tempmail.io · 45.13.x.x · 06:31</div></div></div>
+        <div class="susp"><span class="si"><svg viewBox="0 0 24 24"><path d="M12 2C8 2 5 5 5 9c0 5 7 13 7 13s7-8 7-13c0-4-3-7-7-7Z" stroke-linejoin="round"/></svg></span><div><div class="st">Вход из новой гео-зоны</div><div class="sd">e.kuznetsova · сменилась страна за 2ч</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Чёрный список</h3><button class="btn btn-ghost btn-sm">Управление</button></div>
+        <div class="card-body" style="padding-top:8px">
+          <div class="bl-row"><span class="av">tt</span><div style="flex:1"><div class="be">test12834@tempmail.io</div><div class="bm">забанен 18.06 · брутфорс</div></div><button class="btn btn-ghost btn-sm">Снять</button></div>
+          <div class="bl-row"><span class="av">sp</span><div style="flex:1"><div class="be">spam.bot@mailinator.com</div><div class="bm">забанен 12.06 · спам-регистрации</div></div><button class="btn btn-ghost btn-sm">Снять</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+</script>
+</body>
+</html>

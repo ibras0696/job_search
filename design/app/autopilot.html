@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Авто-отклики</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.ap-layout{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start}
+/* hero status banner */
+.ap-banner{display:flex;align-items:center;gap:16px;padding:18px 22px;margin-bottom:18px;
+  background:linear-gradient(100deg,var(--accent-soft),transparent);border-color:var(--accent-soft)}
+.ap-banner .ap-ic{width:48px;height:48px;border-radius:13px;background:var(--accent);display:grid;place-items:center;flex-shrink:0;position:relative}
+.ap-banner .ap-ic svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2}
+.ap-banner .ap-ic::after{content:"";position:absolute;inset:-4px;border-radius:17px;border:2px solid var(--accent);opacity:.4;animation:apulse 2s ease-in-out infinite}
+@keyframes apulse{50%{transform:scale(1.1);opacity:0}}
+.ap-banner .ap-t{font-size:16px;font-weight:600}
+.ap-banner .ap-d{font-family:'Geist Mono';font-size:12.5px;color:var(--muted);margin-top:3px}
+.ap-banner .sp{flex:1}
+/* config cards */
+.cfg{padding:22px 24px;margin-bottom:18px}
+.cfg h2{font-size:15.5px;margin-bottom:4px;display:flex;align-items:center;gap:9px}
+.cfg h2 svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:2}
+.cfg .desc{font-size:13px;color:var(--muted);margin-bottom:18px}
+.form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stack-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.schip{font-size:12.5px;padding:5px 10px;border-radius:7px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);cursor:pointer;transition:.2s var(--ease)}
+.schip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.src-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.src-opt{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer;padding:9px 13px;border:1.5px solid var(--line2);border-radius:10px;transition:.2s}
+.src-opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.src-opt input{position:absolute;opacity:0}
+.src-opt .cbox{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--line2);display:grid;place-items:center;flex-shrink:0}
+.src-opt .cbox svg{width:10px;height:10px;stroke:#fff;fill:none;stroke-width:3;opacity:0}
+.src-opt.on .cbox{background:var(--accent);border-color:var(--accent)}
+.src-opt.on .cbox svg{opacity:1}
+.src-opt .lock{font-family:'Geist Mono';font-size:10px;color:var(--faint)}
+/* limit slider */
+.limit-row{display:flex;align-items:center;gap:16px;margin-top:6px}
+.limit-val{font-family:'Geist Mono';font-size:28px;font-weight:600;width:54px;text-align:center;flex-shrink:0}
+.limit-row input[type=range]{flex:1;accent-color:var(--accent);height:6px}
+.limit-hint{font-size:12px;color:var(--muted);margin-top:10px;display:flex;align-items:center;gap:7px}
+.limit-hint svg{width:14px;height:14px;stroke:var(--warn);fill:none;stroke-width:2;flex-shrink:0}
+.set-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.set-row:first-of-type{border-top:none}
+.set-row .lbl{font-size:14px;font-weight:500}
+.set-row .hint{font-size:12.5px;color:var(--muted);margin-top:2px}
+.set-row .ctl{margin-left:auto;flex-shrink:0}
+.tone-seg{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tone-seg button{padding:7px 13px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:8px}
+.tone-seg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .tone-seg button.act{background:var(--accent);color:#fff}
+/* right column */
+.right-col{position:sticky;top:26px;display:flex;flex-direction:column;gap:18px}
+.preview-card{padding:20px}
+.preview-card h3{font-size:14.5px;margin-bottom:14px}
+.cand{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid var(--line)}
+.cand:last-child{border-bottom:none}
+.cand .clogo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;font-weight:700;font-size:10px;color:#fff}
+.cand .cn{font-size:13px;font-weight:500;line-height:1.3}
+.cand .cc{font-size:11.5px;color:var(--muted)}
+.cand .cs{margin-left:auto}
+.log-card{padding:0}
+.log-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.log-head h3{font-size:14.5px}
+.log{padding:6px 20px 14px}
+.log-item{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.log-item:last-child{border-bottom:none}
+.log-item .lic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.log-item .lic svg{width:14px;height:14px;fill:none;stroke-width:2}
+.lic.ok{background:var(--ok-soft)}.lic.ok svg{stroke:var(--ok)}
+.lic.q{background:var(--accent-soft)}.lic.q svg{stroke:var(--accent)}
+.lic.er{background:var(--danger-soft)}.lic.er svg{stroke:var(--danger)}
+.log-item .lt{font-family:'Geist Mono';font-size:10.5px;color:var(--faint);margin-left:auto;flex-shrink:0}
+.limit-banner{display:flex;gap:11px;padding:13px 15px;border-radius:11px;font-size:13px;line-height:1.45;background:var(--warn-soft);color:var(--warn);margin-top:14px}
+.limit-banner svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0;margin-top:1px}
+@media(max-width:1040px){.ap-layout{grid-template-columns:1fr}.right-col{position:static}}
+@media(max-width:560px){.form-grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+  <nav class="snav">
+    <div class="sg">Работа</div>
+    <a class="ni" href="dashboard.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Дешборд</a>
+    <a class="ni" href="search.html"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>Поиск вакансий</a>
+    <a class="ni on"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики<span class="nbadge">12</span></a>
+    <a class="ni" href="funnel.html"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Воронка</a>
+    <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+    <a class="ni" href="interview.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/><path d="M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" stroke-linejoin="round"/></svg>Интервью</a>
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resumes.html"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>Резюме</a>
+    <a class="ni" href="sources.html"><svg viewBox="0 0 24 24"><path d="M21 12.2A9 9 0 1 0 12 21" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/><path d="M19 16v6M16 19h6" stroke-linecap="round"/></svg>Источники</a>
+    <a class="ni" href="analytics.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>Уведомления<span class="nbadge">3</span></a>
+    <a class="ni" href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H1a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 2.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H7a1.6 1.6 0 0 0 1-1.5V1a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V7a1.6 1.6 0 0 0 1.5 1H23a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Настройки</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av">ИА</span><div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Работа</div><h1>Авто-отклики</h1><div class="sub">автопилот настроен и работает</div></div>
+    </div>
+  </div>
+
+  <!-- status banner -->
+  <div class="card ap-banner">
+    <span class="ap-ic"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div><div class="ap-t">Автопилот активен</div><div class="ap-d">12 из 30 откликов сегодня · следующая пачка через 18 мин</div></div>
+    <span class="sp"></span>
+    <span style="font-size:13px;color:var(--muted)">Пауза</span>
+    <label class="toggle"><input type="checkbox" checked id="apToggle"><span class="toggle-track"></span></label>
+  </div>
+
+  <div class="ap-layout">
+    <!-- LEFT: config -->
+    <div>
+      <!-- filter -->
+      <div class="card cfg">
+        <h2><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round"/></svg>Фильтр вакансий</h2>
+        <div class="desc">Автопилот откликается только на вакансии под эти критерии.</div>
+        <div class="form-grid2">
+          <div class="input-wrap"><label class="input-label">Роль</label><input class="input" value="Backend Engineer"></div>
+          <div class="input-wrap"><label class="input-label">Зарплата от, ₽</label><input class="input" value="200000"></div>
+        </div>
+        <div class="input-wrap" style="margin-top:14px"><label class="input-label">Стек</label>
+          <div class="stack-chips">
+            <span class="schip on">Python</span><span class="schip on">FastAPI</span><span class="schip on">PostgreSQL</span>
+            <span class="schip">Go</span><span class="schip">Docker</span><span class="schip">Celery</span>
+          </div>
+        </div>
+        <div class="set-row" style="margin-top:8px"><div><div class="lbl">Только удалёнка</div></div><label class="toggle ctl"><input type="checkbox" checked><span class="toggle-track"></span></label></div>
+      </div>
+
+      <!-- sources (can_apply only) -->
+      <div class="card cfg">
+        <h2><svg viewBox="0 0 24 24"><path d="M21 12.2A9 9 0 1 0 12 21" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/></svg>Площадки для откликов</h2>
+        <div class="desc">Доступны только источники с официальным API (can_apply).</div>
+        <div class="src-row">
+          <label class="src-opt on"><input type="checkbox" checked><span class="cbox"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>hh.ru</label>
+          <label class="src-opt on"><input type="checkbox" checked><span class="cbox"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>SuperJob</label>
+          <span class="src-opt" style="opacity:.55;cursor:not-allowed"><span class="cbox"></span>Avito <span class="lock">read-only</span></span>
+        </div>
+      </div>
+
+      <!-- limits -->
+      <div class="card cfg">
+        <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>Лимиты и анти-бан</h2>
+        <div class="desc">Чтобы не словить блокировку площадки.</div>
+        <label class="input-label">Откликов в сутки</label>
+        <div class="limit-row"><span class="limit-val" id="limVal">30</span><input type="range" min="5" max="100" value="30" id="limRange"></div>
+        <div class="limit-hint"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke-linecap="round" stroke-linejoin="round"/></svg>hh.ru рекомендует не более 100/день. Безопасный диапазон 30-50.</div>
+        <div class="set-row" style="margin-top:14px"><div><div class="lbl">Джиттер-задержка</div><div class="hint">Случайная пауза между откликами (имитация человека)</div></div><span class="badge badge-faint ctl">40-90 сек</span></div>
+      </div>
+
+      <!-- cover letter tone -->
+      <div class="card cfg">
+        <h2><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6" stroke-linecap="round" stroke-linejoin="round"/></svg>Тон сопроводительного</h2>
+        <div class="desc">AI пишет письмо под каждую вакансию в выбранном тоне.</div>
+        <div class="tone-seg" id="toneSeg">
+          <button class="act">Деловой</button><button>Дружелюбный</button><button>Краткий</button>
+        </div>
+      </div>
+
+      <!-- follow-up -->
+      <div class="card cfg">
+        <h2><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто follow-up</h2>
+        <div class="desc">Вежливое напоминание, если работодатель не ответил.</div>
+        <div class="set-row"><div><div class="lbl">Включить напоминания</div></div><label class="toggle ctl"><input type="checkbox" checked id="fuToggle"><span class="toggle-track"></span></label></div>
+        <div class="set-row"><div><div class="lbl">Через сколько дней без ответа</div></div><select class="input ctl" style="width:auto"><option>5 дней</option><option>7 дней</option><option>3 дня</option></select></div>
+        <div class="set-row"><div><div class="lbl">Максимум напоминаний</div></div><select class="input ctl" style="width:auto"><option>2</option><option>1</option><option>3</option></select></div>
+        <div class="set-row"><div><div class="lbl">Режим</div><div class="hint">suggest - класть черновик; auto - отправлять самому</div></div>
+          <div class="tone-seg ctl" id="fuMode"><button class="act">suggest</button><button>auto</button></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="btn btn-ghost">Сбросить</button>
+        <button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Сохранить настройки</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: candidates preview + log -->
+    <aside class="right-col">
+      <div class="card preview-card">
+        <h3>Кандидаты под фильтр <span class="badge badge-blue">8</span></h3>
+        <div class="cand"><span class="clogo" style="background:#5b3df5">YD</span><div><div class="cn">Senior Python Dev</div><div class="cc">Яндекс</div></div><span class="cs score score-high">94%</span></div>
+        <div class="cand"><span class="clogo" style="background:#0a7c3f">AV</span><div><div class="cn">Backend Engineer</div><div class="cc">Avito</div></div><span class="cs score score-high">88%</span></div>
+        <div class="cand"><span class="clogo" style="background:#ff6a00">TN</span><div><div class="cn">Python Engineer</div><div class="cc">Tinkoff</div></div><span class="cs score score-high">82%</span></div>
+        <div class="cand"><span class="clogo" style="background:#d6001c">OZ</span><div><div class="cn">Python Developer</div><div class="cc">Ozon</div></div><span class="cs score score-mid">71%</span></div>
+      </div>
+
+      <div class="card log-card">
+        <div class="log-head"><h3>Лог отправок</h3><span class="badge badge-faint">сегодня</span></div>
+        <div class="log">
+          <div class="log-item"><span class="lic ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div>Отправлен в Тинькофф</div><span class="lt">14:32</span></div>
+          <div class="log-item"><span class="lic ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div>Отправлен в Ozon</div><span class="lt">14:21</span></div>
+          <div class="log-item"><span class="lic q"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div>В очереди: Авито</div><span class="lt">через 18м</span></div>
+          <div class="log-item"><span class="lic er"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg></span><div>Пропущен дубль</div><span class="lt">14:05</span></div>
+        </div>
+        <div style="padding:0 20px 18px">
+          <div class="limit-banner"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>Осталось 18 откликов до дневного лимита. Дальше автопилот встанет на паузу до завтра.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+// stack chips
+document.querySelectorAll('.schip').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('on')));
+// source opts
+document.querySelectorAll('.src-opt input').forEach(i=>i.addEventListener('change',()=>i.closest('.src-opt').classList.toggle('on',i.checked)));
+// limit slider
+const lr=document.getElementById('limRange'),lv=document.getElementById('limVal');
+lr.addEventListener('input',()=>lv.textContent=lr.value);
+// segmented controls
+document.querySelectorAll('#toneSeg button,#fuMode button').forEach(b=>b.addEventListener('click',()=>{[...b.parentElement.children].forEach(x=>x.classList.remove('act'));b.classList.add('act')}));
+</script>
+</body>
+</html>

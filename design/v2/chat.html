@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - AI-ассистент</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#ffffff;--surface2:#f4f5f8;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.15);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.1);--on-accent:#fff;
+  --ok:#16b364;--ok-soft:rgba(22,179,100,.12);--warn:#e0992f;--warn-soft:rgba(224,153,47,.14);
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 8px 24px rgba(20,24,70,.07);
+  --ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--surface2:#1c1f29;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);--on-accent:#fff;
+  --ok:#3ad17e;--ok-soft:rgba(58,209,126,.16);--warn:#f0b65a;--warn-soft:rgba(240,182,90,.16);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;display:flex;min-height:100vh;overflow:hidden}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;font-weight:600}
+
+/* ---- SIDEBAR ---- */
+.side{width:248px;flex-shrink:0;border-right:1px solid var(--line);background:var(--surface);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.snav{padding:14px 12px;flex:1;overflow:auto}
+.sg{display:flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:16px 12px 8px}
+.sg::after{content:"";flex:1;height:1px;background:var(--line)}
+.ni{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;transition:transform .25s var(--ease)}
+.ni:hover{background:var(--surface2);color:var(--ink)}
+.ni:hover svg{transform:translateX(2px)}
+.ni.on{background:var(--accent);color:#fff;box-shadow:0 8px 18px var(--accent-soft)}.ni.on svg{stroke:#fff}
+.ni.on::before{content:"";position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--accent)}
+.themeseg{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.themeseg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.themeseg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.themeseg button:hover{color:var(--ink)}
+.themeseg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .themeseg button.act{background:var(--accent);color:#fff}
+.sfoot{padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.sfoot .av{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px}
+.sfoot .nm{font-size:13.5px;font-weight:500}.sfoot .rl{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.burger span{width:16px;height:1.6px;background:var(--ink)}
+
+/* ---- MAIN LAYOUT ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* page header */
+.page-top{padding:18px 24px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-top .crumb{font-family:'Geist Mono';font-size:11.5px;color:var(--faint);letter-spacing:.06em}
+.page-top h1{font-size:22px;margin-top:3px}
+.tactions{display:flex;gap:8px}
+.tbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.tbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tbtn .moon{display:none}
+:root[data-theme="dark"] .tbtn .moon{display:block}:root[data-theme="dark"] .tbtn .sun{display:none}
+
+/* ---- THREE PANEL LAYOUT ---- */
+.chat-layout{flex:1;display:grid;grid-template-columns:220px 1fr 240px;min-height:0;overflow:hidden}
+
+/* ---- LEFT PANEL ---- */
+.left-panel{border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.new-chat-btn{margin:14px 12px 10px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:11px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:box-shadow .25s var(--ease),transform .18s var(--ease)}
+.new-chat-btn:hover{box-shadow:0 6px 18px var(--accent-soft);transform:translateY(-1px)}
+.new-chat-btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2}
+.lp-sec{padding:10px 14px 6px;font-family:'Geist Mono';font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint)}
+.session-list{flex:1;overflow-y:auto;padding:2px 8px}
+.sess-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;cursor:pointer;transition:background .18s var(--ease)}
+.sess-item:hover{background:var(--surface2)}
+.sess-item svg{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:1.8;flex-shrink:0}
+.sess-item .si-body{min-width:0;flex:1}
+.sess-item .si-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess-item .si-time{font-family:'Geist Mono';font-size:10.5px;color:var(--faint);margin-top:1px}
+.ctx-block{border-top:1px solid var(--line);padding:12px}
+.ctx-label{font-family:'Geist Mono';font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);margin-bottom:8px}
+.ctx-row{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:6px}
+.ctx-row svg{width:13px;height:13px;stroke:var(--accent);fill:none;stroke-width:1.8;flex-shrink:0}
+.ctx-row .ctx-val{font-weight:500;color:var(--ink)}
+.ctx-checks{margin-top:8px}
+.ctx-check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:5px;cursor:pointer}
+.ctx-check input{accent-color:var(--accent);width:13px;height:13px}
+
+/* ---- CENTER PANEL ---- */
+.center-panel{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.chat-bar{display:flex;align-items:center;gap:10px;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0}
+.chat-bar .cb-title{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:9px}
+.chat-bar .online-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse-ok 1.8s infinite;flex-shrink:0}
+@keyframes pulse-ok{0%{box-shadow:0 0 0 0 rgba(22,179,100,.4)}70%{box-shadow:0 0 0 6px rgba(22,179,100,0)}100%{box-shadow:0 0 0 0 rgba(22,179,100,0)}}
+.chat-bar .online-lbl{font-family:'Geist Mono';font-size:11px;color:var(--ok)}
+.messages{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px;max-width:82%}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-bubble{border-radius:14px;padding:12px 15px;font-size:14px;line-height:1.6;position:relative}
+.msg.ai .msg-bubble{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:4px 14px 14px 14px}
+.msg.user .msg-bubble{background:var(--accent);color:#fff;border-radius:14px 4px 14px 14px}
+.msg-avatar{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;font-size:12px;font-weight:600}
+.msg.ai .msg-avatar{background:var(--accent-soft);color:var(--accent)}
+.msg.user .msg-avatar{background:rgba(255,255,255,.2);color:#fff}
+.msg.ai .msg-avatar svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:1.8}
+
+/* tool call indicator */
+.tool-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line2);border-radius:99px;padding:4px 10px;font-family:'Geist Mono';font-size:11px;color:var(--muted);margin:5px 0}
+.tool-chip.running{border-color:var(--accent);color:var(--accent)}
+.tool-chip.running::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse-ok 1.2s infinite;flex-shrink:0}
+.tool-chip.done{border-color:var(--ok);color:var(--ok)}
+.tool-chip.done::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);flex-shrink:0}
+.tool-chips-row{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+
+/* mini vacancy cards */
+.vacancy-cards{display:flex;flex-direction:column;gap:7px;margin:10px 0}
+.vc{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vc .vc-left{min-width:0}
+.vc .vc-co{font-size:12.5px;font-weight:600;color:var(--ink)}
+.vc .vc-title{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc .vc-sal{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:2px}
+.ai-score{font-family:'Geist Mono';font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--ok-soft);color:var(--ok);flex-shrink:0}
+
+/* cover letter card */
+.cover-card{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.cover-card .cv-label{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-bottom:8px}
+.cover-card .cv-text{font-size:13px;line-height:1.6;color:var(--muted)}
+.cover-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.ca-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:6px 11px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;color:var(--ink);transition:.2s var(--ease);font-family:inherit}
+.ca-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ca-btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ca-btn.pri:hover{box-shadow:0 4px 12px var(--accent-soft)}
+.ca-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* inline confirm/cancel */
+.inline-actions{display:flex;gap:8px;margin-top:10px}
+.ia-btn{padding:7px 14px;border-radius:8px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);transition:.2s var(--ease)}
+.ia-btn.conf{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ia-btn.conf:hover{box-shadow:0 4px 12px var(--accent-soft)}
+.ia-btn:hover{border-color:var(--accent-soft)}
+
+/* input area */
+.input-area{padding:14px 18px;background:var(--surface);border-top:1px solid var(--line);flex-shrink:0}
+.input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-textarea{flex:1;resize:none;border:1px solid var(--line2);border-radius:12px;padding:11px 14px;font:inherit;font-size:14px;background:var(--surface2);color:var(--ink);outline:none;transition:border-color .2s var(--ease);line-height:1.5;max-height:120px;min-height:44px}
+.chat-textarea:focus{border-color:var(--accent)}
+.chat-textarea::placeholder{color:var(--faint)}
+.send-btn{width:44px;height:44px;border-radius:10px;background:var(--accent);border:none;cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:box-shadow .2s var(--ease),transform .15s var(--ease)}
+.send-btn:hover{box-shadow:0 6px 16px var(--accent-soft);transform:translateY(-1px)}
+.send-btn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2}
+.suggestion-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.sug-chip{font-family:'Geist Mono';font-size:11.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line2);background:var(--surface2);color:var(--muted);cursor:pointer;transition:.18s var(--ease);white-space:nowrap}
+.sug-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* ---- RIGHT PANEL ---- */
+.right-panel{border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--surface);overflow:hidden}
+.rp-sec{padding:14px 14px 8px;font-family:'Geist Mono';font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);border-bottom:1px solid var(--line)}
+.rp-body{flex:1;overflow-y:auto;padding:12px}
+
+/* timeline */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:10px;position:relative;padding-bottom:16px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item:not(:last-child) .tl-line{position:absolute;left:11px;top:24px;bottom:0;width:1px;background:var(--line)}
+.tl-dot{width:22px;height:22px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--line2);display:grid;place-items:center;flex-shrink:0;z-index:1}
+.tl-dot.done{background:var(--ok-soft);border-color:var(--ok)}
+.tl-dot svg{width:11px;height:11px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.tl-dot.done svg{stroke:var(--ok)}
+.tl-body .tl-name{font-size:12.5px;font-weight:500;margin-top:2px}
+.tl-body .tl-meta{font-family:'Geist Mono';font-size:10.5px;color:var(--faint);margin-top:1px}
+
+/* insight card */
+.insight-card{background:var(--accent-soft);border:1px solid rgba(47,107,255,.18);border-radius:12px;padding:12px;margin:10px 0}
+.ic-header{display:flex;align-items:center;gap:7px;font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:7px}
+.ic-header svg{width:13px;height:13px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.ic-text{font-size:12.5px;line-height:1.55;color:var(--ink)}
+
+/* quick actions */
+.qa-btns{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.qa-btn{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:9px;border:1px solid var(--line2);background:var(--surface2);font:inherit;font-size:12.5px;font-weight:500;color:var(--ink);cursor:pointer;transition:.18s var(--ease)}
+.qa-btn:hover{border-color:var(--accent);color:var(--accent)}
+.qa-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+@media(max-width:900px){
+  .side{position:fixed;left:-260px;transition:left .3s var(--ease)}.side.open{left:0;box-shadow:var(--shadow)}
+  .burger{display:flex}
+  .chat-layout{grid-template-columns:1fr}
+  .left-panel,.right-panel{display:none}
+  body{overflow:auto}
+  .main{height:auto}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="side" id="side">
+  <a class="brand" href="../applications-iso.html">
+    <span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    JobPilot
+  </a>
+  <nav class="snav">
+    <div class="sg">Поиск</div>
+    <a class="ni" href="dashboard.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Дашборд
+    </a>
+    <a class="ni" href="search.html">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>
+      Вакансии
+    </a>
+    <a class="ni on" href="chat.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+      AI-ассистент
+    </a>
+
+    <div class="sg">Работа</div>
+    <a class="ni" href="autopilot.html">
+      <svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Авто-отклики
+    </a>
+    <a class="ni" href="applications.html">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>
+      Отклики
+    </a>
+    <a class="ni" href="interview.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="4"/><path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke-linecap="round"/><path d="M17 7l3-3M17 13l3 3" stroke-linecap="round"/></svg>
+      Интервью
+    </a>
+
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resume.html">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg>
+      Резюме
+    </a>
+    <a class="ni" href="sources.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke-linecap="round"/></svg>
+      Источники
+    </a>
+    <a class="ni" href="analytics.html">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>
+      Аналитика
+    </a>
+
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round"/></svg>
+      Уведомления
+    </a>
+    <a class="ni" href="settings.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round"/></svg>
+      Настройки
+    </a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot">
+    <span class="av">ИА</span>
+    <div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- page header -->
+  <div class="page-top">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div>
+        <div class="crumb">Поиск / AI-ассистент</div>
+        <h1>AI-ассистент</h1>
+      </div>
+    </div>
+    <div class="tactions">
+      <button class="tbtn" id="themeBtn" title="Сменить тему">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- three panels -->
+  <div class="chat-layout">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <button class="new-chat-btn" onclick="newChat()">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+        Новый чат
+      </button>
+
+      <div class="lp-sec">История</div>
+      <div class="session-list">
+        <div class="sess-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          <div class="si-body">
+            <div class="si-title">Поиск Go-вакансий</div>
+            <div class="si-time">2 ч назад</div>
+          </div>
+        </div>
+        <div class="sess-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          <div class="si-body">
+            <div class="si-title">Анализ Яндекс</div>
+            <div class="si-time">вчера</div>
+          </div>
+        </div>
+        <div class="sess-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          <div class="si-body">
+            <div class="si-title">Подготовка к Ozon</div>
+            <div class="si-time">2 дня назад</div>
+          </div>
+        </div>
+        <div class="sess-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          <div class="si-body">
+            <div class="si-title">Senior позиции</div>
+            <div class="si-time">5 дней назад</div>
+          </div>
+        </div>
+        <div class="sess-item">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          <div class="si-body">
+            <div class="si-title">Remote-вакансии</div>
+            <div class="si-time">неделю назад</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ctx-block">
+        <div class="ctx-label">Контекст сессии</div>
+        <div class="ctx-row">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6" stroke-linecap="round"/></svg>
+          <span>Активное резюме:</span>
+          <span class="ctx-val">Ибрагим А. v3</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;font-family:'Geist Mono'">Площадки:</div>
+        <div class="ctx-checks">
+          <label class="ctx-check"><input type="checkbox" checked> hh.ru</label>
+          <label class="ctx-check"><input type="checkbox" checked> SuperJob</label>
+          <label class="ctx-check"><input type="checkbox"> RemoteOK</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER PANEL -->
+    <div class="center-panel">
+      <div class="chat-bar">
+        <div class="cb-title">
+          <span class="online-dot"></span>
+          AI-ассистент · JobPilot
+        </div>
+        <span class="online-lbl" style="margin-left:auto">online</span>
+      </div>
+
+      <div class="messages" id="messages">
+
+        <!-- MSG 1: user -->
+        <div class="msg user">
+          <div class="msg-avatar">ИА</div>
+          <div class="msg-bubble">
+            Найди мне вакансии Senior Python Developer с зарплатой от 300к на удалёнке
+          </div>
+        </div>
+
+        <!-- MSG 2: AI -->
+        <div class="msg ai">
+          <div class="msg-avatar">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="msg-bubble">
+            <div>Ищу в hh.ru и SuperJob...</div>
+            <div class="tool-chips-row">
+              <span class="tool-chip done">search_vacancies(hh.ru, superjob) · готово</span>
+            </div>
+            <div>Нашёл 47 вакансий. Вот топ-3 по мэтч-скору с твоим резюме:</div>
+            <div class="vacancy-cards">
+              <div class="vc">
+                <div class="vc-left">
+                  <div class="vc-co">Ozon</div>
+                  <div class="vc-title">Senior Python Developer</div>
+                  <div class="vc-sal">300-400 000 р · удалёнка</div>
+                </div>
+                <span class="ai-score">94%</span>
+              </div>
+              <div class="vc">
+                <div class="vc-left">
+                  <div class="vc-co">Т-Банк</div>
+                  <div class="vc-title">Backend Engineer (Python)</div>
+                  <div class="vc-sal">280-360 000 р · удалёнка</div>
+                </div>
+                <span class="ai-score">89%</span>
+              </div>
+              <div class="vc">
+                <div class="vc-left">
+                  <div class="vc-co">Авито</div>
+                  <div class="vc-title">Python Developer, Payments</div>
+                  <div class="vc-sal">320-420 000 р · гибрид</div>
+                </div>
+                <span class="ai-score">82%</span>
+              </div>
+            </div>
+            <div>Открыть детально или сразу откликнуться?</div>
+          </div>
+        </div>
+
+        <!-- MSG 3: user -->
+        <div class="msg user">
+          <div class="msg-avatar">ИА</div>
+          <div class="msg-bubble">
+            Покажи детали Ozon и сгенери письмо
+          </div>
+        </div>
+
+        <!-- MSG 4: AI -->
+        <div class="msg ai">
+          <div class="msg-avatar">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="msg-bubble">
+            <div class="tool-chips-row">
+              <span class="tool-chip done">get_resume() · готово</span>
+              <span class="tool-chip done">match(ozon_id) · 94%</span>
+              <span class="tool-chip done">generate_cover(ozon_id) · готово</span>
+            </div>
+            <div>Скор мэтча с Ozon: <strong>94/100</strong>. Вот сопроводительное письмо:</div>
+            <div class="cover-card">
+              <div class="cv-label">Сопроводительное письмо · Ozon</div>
+              <div class="cv-text">
+                Добрый день! Я Senior Python-разработчик с 6 годами опыта в высоконагруженных системах. В последнем проекте я проектировал микросервисную платформу на FastAPI + asyncio, которая обрабатывает 50 000 RPS. Ваша позиция привлекает фокусом на масштабируемость и архитектуру...
+              </div>
+              <div class="cover-actions">
+                <button class="ca-btn"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>Редактировать</button>
+                <button class="ca-btn"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke-linecap="round"/></svg>Скопировать</button>
+                <button class="ca-btn pri"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Отправить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MSG 5: user -->
+        <div class="msg user">
+          <div class="msg-avatar">ИА</div>
+          <div class="msg-bubble">
+            Отправь отклик
+          </div>
+        </div>
+
+        <!-- MSG 6: AI confirm -->
+        <div class="msg ai">
+          <div class="msg-avatar">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="msg-bubble">
+            <div>Отправить отклик на <strong>Senior Python Developer</strong> в <strong>Ozon</strong>? Письмо будет приложено автоматически.</div>
+            <div class="inline-actions">
+              <button class="ia-btn conf" onclick="confirmApply()">Подтвердить</button>
+              <button class="ia-btn" onclick="cancelApply()">Отменить</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /messages -->
+
+      <div class="input-area">
+        <div class="input-row">
+          <textarea class="chat-textarea" id="chatInput" placeholder="Спроси ассистента..." rows="1" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+        <div class="suggestion-chips">
+          <span class="sug-chip" onclick="fillSugg(this)">Найти вакансии</span>
+          <span class="sug-chip" onclick="fillSugg(this)">Оценить мэтч</span>
+          <span class="sug-chip" onclick="fillSugg(this)">Написать письмо</span>
+          <span class="sug-chip" onclick="fillSugg(this)">Анализ компании</span>
+        </div>
+      </div>
+    </div><!-- /center-panel -->
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="rp-sec">Последние действия</div>
+      <div class="rp-body">
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-line"></div>
+            <div class="tl-dot done">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="tl-body">
+              <div class="tl-name">search_vacancies</div>
+              <div class="tl-meta">47 результатов · 0.8с</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-line"></div>
+            <div class="tl-dot done">
+              <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="tl-body">
+              <div class="tl-name">match(ozon_id)</div>
+              <div class="tl-meta">скор 94% · 0.3с</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot done">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke-linecap="round"/></svg>
+            </div>
+            <div class="tl-body">
+              <div class="tl-name">generate_cover</div>
+              <div class="tl-meta">Ozon · готово · 1.2с</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="ic-header">
+            <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            AI-инсайт
+          </div>
+          <div class="ic-text">
+            Go-вакансии отвечают в <strong>2.4x чаще</strong>, чем Python. Добавление Go в стек подниммет мэтч в среднем на 12 пунктов.
+          </div>
+        </div>
+
+        <div style="font-family:'Geist Mono';font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);margin:12px 0 6px">Быстрые действия</div>
+        <div class="qa-btns">
+          <button class="qa-btn">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>
+            Запустить поиск
+          </button>
+          <button class="qa-btn">
+            <svg viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/><path d="M3 9h18M9 21V9" stroke-linecap="round"/></svg>
+            Открыть воронку
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /chat-layout -->
+</main>
+
+<script>
+// Theme sync
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;if(seg)seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+if(seg)seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+
+// Theme button in top bar
+const themeBtn=document.getElementById('themeBtn');
+if(themeBtn)themeBtn.addEventListener('click',()=>{
+  const n=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=n;
+  try{localStorage.setItem('jp-theme',n)}catch(e){}
+  syncSeg();
+});
+
+// Burger
+const bg=document.getElementById('burger'),side=document.getElementById('side');
+if(bg)bg.addEventListener('click',()=>side.classList.toggle('open'));
+
+// Auto-resize textarea
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
+
+// Fill suggestion chips
+function fillSugg(el){
+  const inp=document.getElementById('chatInput');
+  inp.value=el.textContent;
+  inp.focus();
+  autoResize(inp);
+}
+
+// Send message (demo: scrolls to bottom)
+function sendMessage(){
+  const inp=document.getElementById('chatInput');
+  const val=inp.value.trim();
+  if(!val)return;
+  const msgs=document.getElementById('messages');
+  const div=document.createElement('div');
+  div.className='msg user';
+  div.innerHTML=`<div class="msg-avatar">ИА</div><div class="msg-bubble">${val.replace(/</g,'&lt;')}</div>`;
+  msgs.appendChild(div);
+  inp.value='';inp.style.height='auto';
+  msgs.scrollTop=msgs.scrollHeight;
+  setTimeout(()=>{
+    const ai=document.createElement('div');
+    ai.className='msg ai';
+    ai.innerHTML=`<div class="msg-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg></div><div class="msg-bubble">Обрабатываю запрос...</div>`;
+    msgs.appendChild(ai);
+    msgs.scrollTop=msgs.scrollHeight;
+  },600);
+}
+
+// Enter to send
+document.getElementById('chatInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+});
+
+function confirmApply(){
+  const msgs=document.getElementById('messages');
+  const div=document.createElement('div');
+  div.className='msg ai';
+  div.innerHTML=`<div class="msg-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg></div><div class="msg-bubble"><div style="color:var(--ok);font-weight:600">Отклик отправлен!</div><div style="font-size:13px;margin-top:4px;color:var(--muted)">Senior Python Developer · Ozon · письмо приложено</div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function cancelApply(){
+  const msgs=document.getElementById('messages');
+  const div=document.createElement('div');
+  div.className='msg ai';
+  div.innerHTML=`<div class="msg-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg></div><div class="msg-bubble">Отклик отменён. Что-то изменим перед отправкой?</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function newChat(){
+  const msgs=document.getElementById('messages');
+  msgs.innerHTML='<div class="msg ai"><div class="msg-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg></div><div class="msg-bubble">Привет! Чем могу помочь с поиском работы?</div></div>';
+}
+
+// Scroll messages to bottom on load
+window.addEventListener('load',()=>{const m=document.getElementById('messages');if(m)m.scrollTop=m.scrollHeight});
+</script>
+</body>
+</html>

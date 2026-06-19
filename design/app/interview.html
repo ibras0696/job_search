@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Подготовка к интервью</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.iv-layout{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
+/* question list sidebar */
+.qlist{padding:18px}
+.qlist h3{font-size:14.5px;margin-bottom:4px}
+.qlist .meta{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-bottom:14px}
+.q-prog{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-bottom:16px}
+.q-prog i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.qi{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;transition:background .2s}
+.qi:hover{background:var(--surface2)}
+.qi.act{background:var(--accent-soft)}
+.qi .qn{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;flex-shrink:0;font-family:'Geist Mono';font-size:11px;font-weight:600;border:1.5px solid var(--line2);color:var(--muted)}
+.qi.done .qn{background:var(--ok);border-color:var(--ok);color:#fff}
+.qi.act .qn{background:var(--accent);border-color:var(--accent);color:#fff}
+.qi .qx{font-size:13px;line-height:1.35;flex:1}
+.qi .qkind{font-family:'Geist Mono';font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.qkind.tech{color:var(--accent)}.qkind.beh{color:var(--accent2)}.qkind.exp{color:var(--warn)}
+/* main panel */
+.qcard{padding:26px 28px}
+.qcard .ktag{display:inline-flex;align-items:center;gap:6px;font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;padding:4px 9px;border-radius:6px;margin-bottom:14px}
+.ktag.tech{background:var(--accent-soft);color:var(--accent)}
+.qcard h2{font-size:21px;line-height:1.3}
+.q-diff{font-family:'Geist Mono';font-size:12px;color:var(--muted);margin-top:10px}
+.ans-area{margin-top:22px}
+.ans-area textarea{min-height:130px}
+.ans-actions{display:flex;gap:10px;margin-top:14px;align-items:center}
+.ans-actions .sp{flex:1}
+/* feedback */
+.fb{margin-top:22px;border:1px solid var(--accent-soft);background:linear-gradient(180deg,var(--accent-soft),transparent);border-radius:16px;padding:22px 24px}
+.fb .ai-tag{display:inline-flex;align-items:center;gap:7px;font-family:'Geist Mono';font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+.fb .ai-tag .sp{width:18px;height:18px;border-radius:6px;background:var(--accent);display:grid;place-items:center}
+.fb .ai-tag .sp svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.4}
+.fb-grade{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.fb-grade .g{font-size:30px;font-weight:600;font-family:'Geist Mono'}
+.fb-grade .gl{font-size:13px;color:var(--muted)}
+.fb-list{display:flex;flex-direction:column;gap:10px}
+.fb-row{display:flex;gap:10px;font-size:14px;line-height:1.45}
+.fb-row .fic{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+.fb-row .fic svg{width:12px;height:12px;fill:none;stroke-width:2.6}
+.fb-row.good .fic{background:var(--ok-soft)}.fb-row.good .fic svg{stroke:var(--ok)}
+.fb-row.imp .fic{background:var(--warn-soft)}.fb-row.imp .fic svg{stroke:var(--warn)}
+.fb-ref{margin-top:16px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:13.5px;color:var(--muted);line-height:1.55}
+.fb-ref b{color:var(--ink)}
+.followup{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:13.5px;padding:12px 15px;border-radius:11px;background:var(--surface2);border:1px solid var(--line)}
+.followup svg{width:16px;height:16px;stroke:var(--accent);fill:none;stroke-width:2;flex-shrink:0}
+.mode-seg{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.mode-seg button{padding:7px 13px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:500;border-radius:8px}
+.mode-seg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .mode-seg button.act{background:var(--accent);color:#fff}
+@media(max-width:980px){.iv-layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+  <nav class="snav">
+    <div class="sg">Работа</div>
+    <a class="ni" href="dashboard.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Дешборд</a>
+    <a class="ni" href="search.html"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>Поиск вакансий</a>
+    <a class="ni" href="autopilot.html"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+    <a class="ni" href="funnel.html"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Воронка</a>
+    <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+    <a class="ni on"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/><path d="M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" stroke-linejoin="round"/></svg>Интервью</a>
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resumes.html"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>Резюме</a>
+    <a class="ni" href="sources.html"><svg viewBox="0 0 24 24"><path d="M21 12.2A9 9 0 1 0 12 21" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/><path d="M19 16v6M16 19h6" stroke-linecap="round"/></svg>Источники</a>
+    <a class="ni" href="analytics.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>Уведомления<span class="nbadge">3</span></a>
+    <a class="ni" href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8M4.6 9a1.6 1.6 0 0 0-.3-1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2a2 2 0 0 1 2 2 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 10a2 2 0 1 1 0 4 1.6 1.6 0 0 0-.5 2.9 2 2 0 1 1-2.8 2.8A1.6 1.6 0 0 0 14 20a2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.5-2.9 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4a2 2 0 0 1 2-2Z" stroke-linejoin="round"/></svg>Настройки</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av">ИА</span><div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Senior Python Developer · Яндекс</div><h1>Подготовка к интервью</h1><div class="sub">8 вопросов · грейд Senior</div></div>
+    </div>
+    <div class="tactions">
+      <div class="mode-seg" id="modeSeg">
+        <button class="act">По списку</button>
+        <button>Диалог</button>
+      </div>
+      <a class="btn btn-secondary" href="#summary"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5" stroke-linecap="round"/></svg>Итог</a>
+    </div>
+  </div>
+
+  <div class="iv-layout">
+    <!-- question list -->
+    <aside class="card qlist">
+      <h3>Вопросы</h3>
+      <div class="meta">3 из 8 пройдено</div>
+      <div class="q-prog"><i style="width:37%"></i></div>
+      <div class="qi done"><span class="qn">1</span><div class="qx">Расскажите про устройство event loop в asyncio<div class="qkind tech">Технический</div></div></div>
+      <div class="qi done"><span class="qn">2</span><div class="qx">Чем GIL мешает многопоточности?<div class="qkind tech">Технический</div></div></div>
+      <div class="qi done"><span class="qn">3</span><div class="qx">Как индексировать запрос с JOIN под нагрузку?<div class="qkind tech">Технический</div></div></div>
+      <div class="qi act"><span class="qn">4</span><div class="qx">Опишите опыт построения event-driven на Kafka<div class="qkind exp">По опыту</div></div></div>
+      <div class="qi"><span class="qn">5</span><div class="qx">Как вы решали конфликт в команде?<div class="qkind beh">Поведенческий</div></div></div>
+      <div class="qi"><span class="qn">6</span><div class="qx">Гарантии доставки в распределённых системах<div class="qkind tech">Технический</div></div></div>
+      <div class="qi"><span class="qn">7</span><div class="qx">Расскажите про самый сложный баг в проде<div class="qkind exp">По опыту</div></div></div>
+      <div class="qi"><span class="qn">8</span><div class="qx">Почему хотите уйти с текущего места?<div class="qkind beh">Поведенческий</div></div></div>
+    </aside>
+
+    <!-- current question -->
+    <section>
+      <div class="card qcard">
+        <span class="ktag tech"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>По опыту · вопрос 4 из 8</span>
+        <h2>Опишите ваш опыт построения event-driven обмена на Kafka: какие гарантии доставки выбирали и почему?</h2>
+        <div class="q-diff">Сложность: высокая · вопрос подобран под требования вакансии</div>
+
+        <div class="ans-area">
+          <div class="input-wrap">
+            <label class="input-label">Ваш ответ</label>
+            <textarea class="input" placeholder="Отвечайте так, как сказали бы на интервью…">В pet-проекте я строил пайплайн обработки событий на Kafka с at-least-once доставкой. Consumer-группы обеспечивали распределение партиций, идемпотентность писал через дедуп по ключу события в Redis…</textarea>
+          </div>
+          <div class="ans-actions">
+            <span class="sp"></span>
+            <button class="btn btn-ghost btn-sm"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>Пропустить</button>
+            <button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Разобрать ответ</button>
+          </div>
+        </div>
+
+        <!-- AI feedback -->
+        <div class="fb">
+          <span class="ai-tag"><span class="sp"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Разбор ответа</span>
+          <div class="fb-grade"><span class="g" style="color:var(--ok)">8.5</span><span class="gl">сильный ответ, не хватает деталей про мониторинг</span></div>
+          <div class="fb-list">
+            <div class="fb-row good"><span class="fic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Правильно упомянули at-least-once и идемпотентность через дедуп - это ключевое.</div>
+            <div class="fb-row good"><span class="fic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Хорошо, что объяснили роль consumer-групп и партиций.</div>
+            <div class="fb-row imp"><span class="fic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></span>Добавьте про обработку DLQ и что делаете при отравленных сообщениях.</div>
+            <div class="fb-row imp"><span class="fic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg></span>Упомяните мониторинг лага консьюмера - интервьюер это ждёт.</div>
+          </div>
+          <div class="fb-ref"><b>Эталонный ориентир:</b> сильный ответ Senior описал бы выбор семантики доставки под бизнес-требование, обработку дубликатов, DLQ для отравленных сообщений и метрики consumer lag в проде.</div>
+          <div class="followup"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Уточняющий вопрос: а как вы гарантировали порядок событий для одного ключа?</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('act'));b.classList.add('act')}));
+</script>
+</body>
+</html>

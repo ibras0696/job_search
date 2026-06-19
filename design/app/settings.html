@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Настройки</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.set-wrap{max-width:720px;display:flex;flex-direction:column;gap:18px}
+.set-card{padding:24px}
+.set-card h2{font-size:16px;margin-bottom:4px;display:flex;align-items:center;gap:9px}
+.set-card h2 svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:2}
+.set-card .desc{font-size:13px;color:var(--muted);margin-bottom:18px}
+.set-row{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.set-row:first-of-type{border-top:none}
+.set-row .lbl{font-size:14px;font-weight:500}
+.set-row .hint{font-size:12.5px;color:var(--muted);margin-top:2px}
+.set-row .ctl{margin-left:auto}
+.prof-top{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.prof-top .av{width:64px;height:64px;border-radius:18px;font-size:22px}
+.prof-top .ch{font-size:13px;color:var(--accent);font-weight:500;cursor:pointer}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* theme picker */
+.theme-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+.tp{border:1.5px solid var(--line2);border-radius:13px;padding:14px;cursor:pointer;transition:.2s var(--ease);display:flex;flex-direction:column;gap:10px}
+.tp.act{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.tp .prev{height:46px;border-radius:9px;border:1px solid var(--line);overflow:hidden;display:flex}
+.tp.light .prev{background:#eef0f5}.tp.light .prev::after{content:"";width:40%;background:#fff;border-right:1px solid rgba(0,0,0,.08)}
+.tp.dark .prev{background:#0b0c11}.tp.dark .prev::after{content:"";width:40%;background:#15171f;border-right:1px solid rgba(255,255,255,.08)}
+.tp.auto .prev{background:linear-gradient(90deg,#eef0f5 50%,#0b0c11 50%)}
+.tp .tpl{font-size:13px;font-weight:500;text-align:center}
+.danger-zone{border-color:rgba(229,62,62,.25)}
+.danger-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.danger-row:first-of-type{border-top:none}
+.danger-row .lbl{font-size:14px;font-weight:500}
+.danger-row .hint{font-size:12.5px;color:var(--muted);margin-top:2px}
+.danger-row .btn{margin-left:auto}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.theme-pick{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+  <nav class="snav">
+    <div class="sg">Работа</div>
+    <a class="ni" href="dashboard.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Дешборд</a>
+    <a class="ni" href="search.html"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>Поиск вакансий</a>
+    <a class="ni" href="autopilot.html"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+    <a class="ni" href="funnel.html"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Воронка</a>
+    <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+    <a class="ni" href="interview.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/><path d="M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" stroke-linejoin="round"/></svg>Интервью</a>
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resumes.html"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>Резюме</a>
+    <a class="ni" href="sources.html"><svg viewBox="0 0 24 24"><path d="M21 12.2A9 9 0 1 0 12 21" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/><path d="M19 16v6M16 19h6" stroke-linecap="round"/></svg>Источники</a>
+    <a class="ni" href="analytics.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>Уведомления<span class="nbadge">3</span></a>
+    <a class="ni on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8M4.6 9a1.6 1.6 0 0 0-.3-1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2a2 2 0 0 1 2 2 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 10a2 2 0 1 1 0 4 1.6 1.6 0 0 0-.5 2.9 2 2 0 1 1-2.8 2.8A1.6 1.6 0 0 0 14 20a2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.5-2.9 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4a2 2 0 0 1 2-2Z" stroke-linejoin="round"/></svg>Настройки</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av">ИА</span><div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Аккаунт</div><h1>Настройки</h1></div>
+    </div>
+  </div>
+
+  <div class="set-wrap">
+    <!-- Profile -->
+    <div class="card set-card">
+      <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>Профиль</h2>
+      <div class="desc">Эти данные видит только вы и работодатели, которым отправляете отклик.</div>
+      <div class="prof-top">
+        <span class="av av-lg">ИА</span>
+        <div><div style="font-weight:600;font-size:15px">Ибрагим А.</div><div class="ch">Сменить фото</div></div>
+      </div>
+      <div class="form-grid">
+        <div class="input-wrap"><label class="input-label">Отображаемое имя</label><input class="input" value="Ибрагим А."></div>
+        <div class="input-wrap"><label class="input-label">Email</label><input class="input" type="email" value="davea5201@zohomail.com"></div>
+      </div>
+      <div style="margin-top:18px;display:flex;justify-content:flex-end"><button class="btn btn-primary">Сохранить</button></div>
+    </div>
+
+    <!-- Default AI provider -->
+    <div class="card set-card">
+      <h2><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>AI-провайдер по умолчанию</h2>
+      <div class="desc">Используется для генерации писем, разбора и скоринга. Ключи добавляются в разделе «Источники».</div>
+      <div class="input-wrap">
+        <label class="input-label">Провайдер</label>
+        <select class="input"><option>OpenAI · gpt-4o (подключён)</option><option>Anthropic · Claude Opus (не подключён)</option><option>DeepSeek (не подключён)</option></select>
+      </div>
+    </div>
+
+    <!-- Theme -->
+    <div class="card set-card">
+      <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Оформление</h2>
+      <div class="desc">Тема применяется ко всему кабинету.</div>
+      <div class="theme-pick" id="themePick">
+        <div class="tp light" data-t="light"><div class="prev"></div><div class="tpl">Светлая</div></div>
+        <div class="tp dark" data-t="dark"><div class="prev"></div><div class="tpl">Тёмная</div></div>
+        <div class="tp auto" data-t="auto"><div class="prev"></div><div class="tpl">Системная</div></div>
+      </div>
+    </div>
+
+    <!-- Security -->
+    <div class="card set-card">
+      <h2><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke-linecap="round"/></svg>Безопасность</h2>
+      <div class="set-row"><div><div class="lbl">Сменить пароль</div><div class="hint">Последняя смена 2 месяца назад</div></div><button class="btn btn-secondary btn-sm ctl">Изменить</button></div>
+      <div class="set-row"><div><div class="lbl">Активные сессии</div><div class="hint">2 устройства · Москва</div></div><button class="btn btn-ghost btn-sm ctl">Завершить остальные</button></div>
+      <div class="set-row"><div><div class="lbl">Выйти из аккаунта</div><div class="hint">На этом устройстве</div></div><a class="btn btn-ghost btn-sm ctl" href="auth.html">Выйти</a></div>
+    </div>
+
+    <!-- 152-FZ / data -->
+    <div class="card set-card danger-zone">
+      <h2 style="color:var(--danger)"><svg viewBox="0 0 24 24" stroke="var(--danger)"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" stroke-linecap="round" stroke-linejoin="round"/></svg>Данные и 152-ФЗ</h2>
+      <div class="desc">Ваши права на персональные данные. Действия фиксируются в аудите.</div>
+      <div class="danger-row"><div><div class="lbl">Экспорт данных</div><div class="hint">Выгрузка всех ваших ПДн в JSON</div></div><button class="btn btn-secondary btn-sm">Запросить экспорт</button></div>
+      <div class="danger-row"><div><div class="lbl">Журнал согласий</div><div class="hint">152-ФЗ · политика v3 от 12.06.2026</div></div><a class="btn btn-ghost btn-sm" href="policy.html">Открыть</a></div>
+      <div class="danger-row"><div><div class="lbl">Удалить аккаунт</div><div class="hint">Данные анонимизируются безвозвратно</div></div><button class="btn btn-danger btn-sm">Удалить</button></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t));
+  document.querySelectorAll('#themePick .tp').forEach(p=>p.classList.toggle('act',p.dataset.t===(localStorage.getItem('jp-theme')||t)))}
+function setTheme(n){if(n==='auto'){const sys=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.dataset.theme=sys;try{localStorage.removeItem('jp-theme')}catch(e){}}
+  else{document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}}
+  document.querySelectorAll('#themePick .tp').forEach(p=>p.classList.toggle('act',p.dataset.t===n));
+  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===document.documentElement.dataset.theme))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>setTheme(x.dataset.t)));
+document.querySelectorAll('#themePick .tp').forEach(p=>p.addEventListener('click',()=>setTheme(p.dataset.t)));
+syncSeg();
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+</script>
+</body>
+</html>

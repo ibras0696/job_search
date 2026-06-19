@@ -1,0 +1,14 @@
+// Barrel re-export of the domain API clients (CONVENTIONS frontend §6).
+
+export { client } from './core/client';
+export type { ApiError, ApiResponse } from './core/types';
+export { authApi } from './auth';
+export type { LoginPayload, RegisterPayload } from './auth';
+export { sourcesApi } from './sources';
+export type { SourceInfo } from './sources';
+export { applicationsApi } from './applications';
+export type { Application, ApplicationStatus } from './applications';
+export { aiApi } from './ai';
+export type { MatchResult } from './ai';
+export { analyticsApi } from './analytics';
+export type { KpiCard, OverviewData } from './analytics';

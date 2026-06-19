@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Модерация</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.side .brand .badge-adm{margin-left:auto;font-family:'Geist Mono';font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:2px 7px;border-radius:5px}
+.mod-wrap{max-width:860px}
+.mod{padding:18px 20px;display:flex;gap:16px;align-items:center}
+.mod+.mod{margin-top:12px}
+.mod .av{width:46px;height:46px;border-radius:13px;font-size:15px}
+.mod .info{flex:1;min-width:0}
+.mod .info .em{font-size:15px;font-weight:600}
+.mod .info .mt{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mod .info .mt .ck{display:inline-flex;align-items:center;gap:4px;color:var(--ok)}
+.mod .info .mt .ck svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.4}
+.mod-actions{display:flex;gap:8px;flex-shrink:0}
+.mod-actions .btn svg{width:14px;height:14px}
+@media(max-width:720px){.mod{flex-wrap:wrap}.mod-actions{width:100%}.mod-actions .btn{flex:1;justify-content:center}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot<span class="badge-adm">admin</span></a>
+  <nav class="snav">
+    <div class="sg">Управление</div>
+    <a class="ni on"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z" stroke-linejoin="round"/></svg>Модерация<span class="nbadge">5</span></a>
+    <a class="ni" href="admin.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <a class="ni" href="admin-tables.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16" stroke-linecap="round"/></svg>Таблицы данных</a>
+    <a class="ni" href="admin-security.html"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3 8-7 9-4-1-7-4-7-9V7l7-4Z" stroke-linejoin="round"/></svg>Безопасность</a>
+    <a class="ni" href="admin-user.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21c0-3.5 3-6 6-6s6 2.5 6 6" stroke-linecap="round"/><path d="M17 11l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>Пользователи</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av" style="background:var(--warn-soft);color:var(--warn)">SA</span><div><div class="nm">Суперадмин</div><div class="rl">root@jobpilot</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Управление</div><h1>Модерация регистраций</h1><div class="sub">5 заявок ждут решения</div></div>
+    </div>
+    <div class="tactions">
+      <div class="tabs" style="width:max-content"><button class="tab act">Ожидают</button><button class="tab">Одобренные</button><button class="tab">ЧС</button></div>
+    </div>
+  </div>
+
+  <div class="mod-wrap">
+    <!-- request 1 -->
+    <div class="card mod">
+      <span class="av"> am</span>
+      <div class="info">
+        <div class="em">a.morozov@gmail.com</div>
+        <div class="mt"><span>заявка #4821</span><span>19 июня, 08:14</span><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>согласие 152-ФЗ v3</span></div>
+      </div>
+      <div class="mod-actions">
+        <button class="btn btn-ok btn-sm approveBtn"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Одобрить</button>
+        <button class="btn btn-ghost btn-sm">Отклонить</button>
+        <button class="btn btn-danger btn-sm"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>В ЧС</button>
+      </div>
+    </div>
+    <!-- request 2 -->
+    <div class="card mod">
+      <span class="av">ek</span>
+      <div class="info">
+        <div class="em">e.kuznetsova@yandex.ru</div>
+        <div class="mt"><span>заявка #4820</span><span>19 июня, 07:52</span><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>согласие 152-ФЗ v3</span></div>
+      </div>
+      <div class="mod-actions">
+        <button class="btn btn-ok btn-sm approveBtn"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Одобрить</button>
+        <button class="btn btn-ghost btn-sm">Отклонить</button>
+        <button class="btn btn-danger btn-sm"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>В ЧС</button>
+      </div>
+    </div>
+    <!-- request 3 - suspicious -->
+    <div class="card mod">
+      <span class="av" style="background:var(--warn-soft);color:var(--warn)">tt</span>
+      <div class="info">
+        <div class="em">test12834@tempmail.io <span class="badge badge-warn"><span class="dot"></span>подозрительно</span></div>
+        <div class="mt"><span>заявка #4819</span><span>19 июня, 06:30</span><span>временный домен</span></div>
+      </div>
+      <div class="mod-actions">
+        <button class="btn btn-ok btn-sm approveBtn"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Одобрить</button>
+        <button class="btn btn-ghost btn-sm">Отклонить</button>
+        <button class="btn btn-danger btn-sm"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>В ЧС</button>
+      </div>
+    </div>
+    <!-- request 4 -->
+    <div class="card mod">
+      <span class="av">di</span>
+      <div class="info">
+        <div class="em">d.ivanov@mail.ru</div>
+        <div class="mt"><span>заявка #4818</span><span>18 июня, 22:10</span><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>согласие 152-ФЗ v3</span></div>
+      </div>
+      <div class="mod-actions">
+        <button class="btn btn-ok btn-sm approveBtn"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Одобрить</button>
+        <button class="btn btn-ghost btn-sm">Отклонить</button>
+        <button class="btn btn-danger btn-sm"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>В ЧС</button>
+      </div>
+    </div>
+    <!-- request 5 -->
+    <div class="card mod">
+      <span class="av">on</span>
+      <div class="info">
+        <div class="em">o.novikova@outlook.com</div>
+        <div class="mt"><span>заявка #4817</span><span>18 июня, 19:45</span><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>согласие 152-ФЗ v3</span></div>
+      </div>
+      <div class="mod-actions">
+        <button class="btn btn-ok btn-sm approveBtn"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Одобрить</button>
+        <button class="btn btn-ghost btn-sm">Отклонить</button>
+        <button class="btn btn-danger btn-sm"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>В ЧС</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+// approve animation
+document.querySelectorAll('.approveBtn').forEach(b=>b.addEventListener('click',()=>{
+  const card=b.closest('.mod');card.style.transition='opacity .3s,transform .3s';card.style.opacity='0';card.style.transform='translateX(20px)';
+  setTimeout(()=>card.remove(),300);
+}));
+document.querySelectorAll('.tabs .tab').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tabs .tab').forEach(x=>x.classList.remove('act'));t.classList.add('act')}));
+</script>
+</body>
+</html>

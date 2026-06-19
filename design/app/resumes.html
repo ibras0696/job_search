@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Резюме</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.rz-layout{display:grid;grid-template-columns:1fr 440px;gap:24px;align-items:start}
+/* editor side */
+.editor{display:flex;flex-direction:column;gap:18px}
+.ed-card{padding:22px 24px}
+.ed-card h2{font-size:15.5px;margin-bottom:16px;display:flex;align-items:center;gap:9px}
+.ed-card h2 svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:2}
+.ed-card h2 .sp{flex:1}
+.ed-card h2 .add{font-family:'Geist Mono';font-size:11.5px;color:var(--accent);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.ed-card h2 .add svg{width:13px;height:13px;stroke:var(--accent)}
+.form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.skill-edit{display:flex;flex-wrap:wrap;gap:8px}
+.skill-tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 11px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-weight:500}
+.skill-tag .x{cursor:pointer;display:grid;place-items:center;opacity:.6}
+.skill-tag .x svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.5}
+.skill-add{font-size:13px;padding:6px 11px;border-radius:8px;border:1.5px dashed var(--line2);color:var(--muted);background:none;cursor:pointer}
+.exp-item{border:1px solid var(--line);border-radius:13px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.exp-item+.exp-item{margin-top:12px}
+.exp-head{display:flex;align-items:center;gap:10px}
+.exp-head .grip{color:var(--faint);cursor:grab}
+.exp-head .grip svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.exp-head .del{margin-left:auto;color:var(--faint);cursor:pointer}
+.exp-head .del svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+/* upload */
+.upload{border:2px dashed var(--line2);border-radius:14px;padding:22px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:.2s var(--ease)}
+.upload:hover{border-color:var(--accent);background:var(--accent-soft)}
+.upload .uic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;flex-shrink:0}
+.upload .uic svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2}
+.upload .ut{font-size:14px;font-weight:500}.upload .uh{font-size:12.5px;color:var(--muted);margin-top:2px}
+/* preview side */
+.preview-col{position:sticky;top:26px;display:flex;flex-direction:column;gap:18px}
+.prev-toolbar{padding:14px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mode-seg{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.mode-seg button{padding:7px 12px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:8px;display:flex;align-items:center;gap:6px}
+.mode-seg button svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.mode-seg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .mode-seg button.act{background:var(--accent);color:#fff}
+/* resume paper preview */
+.paper{background:#fff;border:1px solid var(--line2);border-radius:6px;box-shadow:var(--shadow-lg);padding:28px;color:#1a1d27;aspect-ratio:1/1.414;overflow:hidden;font-size:11px;line-height:1.5}
+.paper .pname{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.paper .prole{font-size:12px;color:#2f6bff;font-weight:600;margin-top:2px}
+.paper .pcontacts{display:flex;flex-wrap:wrap;gap:10px;font-size:9.5px;color:#5e6273;margin-top:8px}
+.paper .psec{margin-top:16px}
+.paper .ph{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#9a9eb0;font-weight:600;border-bottom:1px solid #e6e8ee;padding-bottom:4px;margin-bottom:8px}
+.paper .pskills{display:flex;flex-wrap:wrap;gap:5px}
+.paper .pskill{font-size:9px;padding:3px 8px;border-radius:5px;background:#eef2ff;color:#2f6bff}
+.paper .pexp{margin-bottom:10px}
+.paper .pexp .pt{font-size:11px;font-weight:600}
+.paper .pexp .pm{font-size:9px;color:#9a9eb0;display:flex;justify-content:space-between;margin:1px 0 3px}
+.paper .pexp .pd{font-size:9.5px;color:#5e6273}
+/* ATS mode = plain */
+.paper.ats{padding:24px;font-family:'Geist Mono',monospace}
+.paper.ats .prole{color:#1a1d27}
+.paper.ats .pskill{background:none;color:#1a1d27;padding:0;border-radius:0}
+.paper.ats .pskills{gap:0;flex-direction:column}
+.paper.ats .pskill::before{content:"- "}
+.paper.ats .ph{color:#1a1d27}
+/* templates gallery */
+.tpl-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tpl-opt{border:1.5px solid var(--line2);border-radius:11px;padding:8px;cursor:pointer;transition:.2s var(--ease)}
+.tpl-opt.act{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.tpl-opt .tprev{aspect-ratio:1/1.3;border-radius:6px;border:1px solid var(--line);overflow:hidden;margin-bottom:6px;display:flex;flex-direction:column;padding:7px;gap:3px;background:#fff}
+.tpl-opt .tprev .b{height:4px;border-radius:2px;background:#d8dce6}
+.tpl-opt .tprev .b.lg{height:7px;width:60%;background:#2f6bff}
+.tpl-opt .tprev .b.sm{width:80%}
+.tpl-opt.t2 .tprev{flex-direction:row}.tpl-opt.t2 .tprev .side{width:34%;background:#eef2ff;border-radius:3px}
+.tpl-opt .tnm{font-size:11.5px;text-align:center;color:var(--muted);font-weight:500}
+.tpl-opt.act .tnm{color:var(--ink)}
+.theme-dots{display:flex;gap:7px;margin-top:14px}
+.tdot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.2s}
+.tdot.act{border-color:var(--ink)}
+/* ATS check */
+.ats-score{display:flex;align-items:center;gap:16px;padding:18px 20px}
+.ats-ring{flex-shrink:0}
+.ats-info{flex:1}
+.ats-info .at{font-size:14px;font-weight:600}
+.ats-info .ad{font-size:12.5px;color:var(--muted);margin-top:3px}
+.ats-issues{padding:6px 20px 18px;display:flex;flex-direction:column;gap:9px}
+.ats-issue{display:flex;gap:10px;font-size:13px;line-height:1.45}
+.ats-issue .ii{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;flex-shrink:0;margin-top:1px}
+.ats-issue .ii svg{width:11px;height:11px;fill:none;stroke-width:2.6}
+.ats-issue.warn .ii{background:var(--warn-soft)}.ats-issue.warn .ii svg{stroke:var(--warn)}
+.ats-issue.ok .ii{background:var(--ok-soft)}.ats-issue.ok .ii svg{stroke:var(--ok)}
+/* AI analysis */
+.ai-block{border:1px solid var(--accent-soft);background:linear-gradient(180deg,var(--accent-soft),transparent);border-radius:16px;padding:20px 22px}
+.ai-tag{display:inline-flex;align-items:center;gap:7px;font-family:'Geist Mono';font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+.ai-tag .sp{width:18px;height:18px;border-radius:6px;background:var(--accent);display:grid;place-items:center}
+.ai-tag .sp svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.4}
+.ai-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ai-col h4{font-size:12.5px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ai-col h4 svg{width:14px;height:14px;fill:none;stroke-width:2}
+.ai-col.good h4 svg{stroke:var(--ok)}.ai-col.bad h4 svg{stroke:var(--warn)}
+.ai-col ul{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted);line-height:1.4}
+.ai-col li{display:flex;gap:7px}
+.ai-col li::before{content:"";width:5px;height:5px;border-radius:50%;margin-top:6px;flex-shrink:0}
+.ai-col.good li::before{background:var(--ok)}.ai-col.bad li::before{background:var(--warn)}
+@media(max-width:1080px){.rz-layout{grid-template-columns:1fr}.preview-col{position:static}.ai-cols{grid-template-columns:1fr}}
+@media(max-width:600px){.form-grid2{grid-template-columns:1fr}.tpl-gal{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+  <nav class="snav">
+    <div class="sg">Работа</div>
+    <a class="ni" href="dashboard.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Дешборд</a>
+    <a class="ni" href="search.html"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>Поиск вакансий</a>
+    <a class="ni" href="autopilot.html"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+    <a class="ni" href="funnel.html"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Воронка</a>
+    <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+    <a class="ni" href="interview.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/><path d="M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" stroke-linejoin="round"/></svg>Интервью</a>
+    <div class="sg">Профиль</div>
+    <a class="ni on"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>Резюме</a>
+    <a class="ni" href="sources.html"><svg viewBox="0 0 24 24"><path d="M21 12.2A9 9 0 1 0 12 21" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/><path d="M19 16v6M16 19h6" stroke-linecap="round"/></svg>Источники</a>
+    <a class="ni" href="analytics.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>Уведомления<span class="nbadge">3</span></a>
+    <a class="ni" href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8M4.6 9a1.6 1.6 0 0 0-.3-1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2a2 2 0 0 1 2 2 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 10a2 2 0 1 1 0 4 1.6 1.6 0 0 0-.5 2.9 2 2 0 1 1-2.8 2.8A1.6 1.6 0 0 0 14 20a2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.5-2.9 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4a2 2 0 0 1 2-2Z" stroke-linejoin="round"/></svg>Настройки</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av">ИА</span><div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Профиль</div><h1>Резюме</h1><div class="sub">Backend Engineer · версия 3 · активно</div></div>
+    </div>
+    <div class="tactions">
+      <select class="input" style="width:auto"><option>Backend Engineer (v3)</option><option>Python Developer (v2)</option><option>+ Новое резюме</option></select>
+    </div>
+  </div>
+
+  <div class="rz-layout">
+    <!-- EDITOR -->
+    <div class="editor">
+      <!-- upload -->
+      <div class="upload">
+        <span class="uic"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/></svg></span>
+        <div style="flex:1"><div class="ut">Загрузить PDF или DOCX</div><div class="uh">Распарсим в структуру автоматически · до 5 МБ</div></div>
+        <button class="btn btn-secondary btn-sm">Выбрать файл</button>
+      </div>
+
+      <!-- contacts -->
+      <div class="card ed-card">
+        <h2><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>Контакты</h2>
+        <div class="form-grid2">
+          <div class="input-wrap"><label class="input-label">Имя</label><input class="input" value="Ибрагим Алиев"></div>
+          <div class="input-wrap"><label class="input-label">Должность</label><input class="input" value="Backend Engineer"></div>
+          <div class="input-wrap"><label class="input-label">Email</label><input class="input" value="davea5201@zohomail.com"></div>
+          <div class="input-wrap"><label class="input-label">Телефон</label><input class="input" value="+7 (905) 471-22-08"></div>
+        </div>
+      </div>
+
+      <!-- skills -->
+      <div class="card ed-card">
+        <h2><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7Z" stroke-linejoin="round"/></svg>Навыки<span class="sp"></span></h2>
+        <div class="skill-edit">
+          <span class="skill-tag">Python<span class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></span></span>
+          <span class="skill-tag">FastAPI<span class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></span></span>
+          <span class="skill-tag">PostgreSQL<span class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></span></span>
+          <span class="skill-tag">Celery<span class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></span></span>
+          <span class="skill-tag">Docker<span class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></span></span>
+          <span class="skill-tag">Redis<span class="x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></span></span>
+          <button class="skill-add">+ навык</button>
+        </div>
+      </div>
+
+      <!-- experience -->
+      <div class="card ed-card">
+        <h2><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke-linecap="round"/></svg>Опыт работы<span class="sp"></span><span class="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>Добавить</span></h2>
+        <div class="exp-item">
+          <div class="exp-head"><span class="grip"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span><b style="font-size:14px">Backend Engineer · Тинькофф</b><span class="del"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="form-grid2">
+            <div class="input-wrap"><label class="input-label">Период</label><input class="input" value="2022 - наст. время"></div>
+            <div class="input-wrap"><label class="input-label">Локация</label><input class="input" value="Москва"></div>
+          </div>
+          <div class="input-wrap"><label class="input-label">Описание</label><textarea class="input" rows="2">Микросервисы на FastAPI, async-обработка, нагрузка 5k RPS. Снизил латентность p99 на 40%.</textarea></div>
+        </div>
+        <div class="exp-item">
+          <div class="exp-head"><span class="grip"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span><b style="font-size:14px">Python Developer · Стартап</b><span class="del"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="form-grid2">
+            <div class="input-wrap"><label class="input-label">Период</label><input class="input" value="2020 - 2022"></div>
+            <div class="input-wrap"><label class="input-label">Локация</label><input class="input" value="Удалённо"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI analysis -->
+      <div class="ai-block">
+        <span class="ai-tag"><span class="sp"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>AI-разбор резюме</span>
+        <div class="ai-cols">
+          <div class="ai-col good">
+            <h4><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg>Сильные стороны</h4>
+            <ul><li>Измеримые результаты (p99 -40%, 5k RPS)</li><li>Чёткий бэкенд-стек без воды</li><li>Прогрессия грейда видна</li></ul>
+          </div>
+          <div class="ai-col bad">
+            <h4><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Что улучшить</h4>
+            <ul><li>Нет раздела «Образование»</li><li>Добавьте ссылку на GitHub</li><li>Второй опыт без описания</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW + TEMPLATES + ATS -->
+    <aside class="preview-col">
+      <!-- toolbar -->
+      <div class="card prev-toolbar">
+        <div class="mode-seg" id="modeSeg">
+          <button class="act" data-m="pretty"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" stroke-linecap="round"/></svg>Красивое</button>
+          <button data-m="ats"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>ATS-safe</button>
+        </div>
+        <span style="flex:1"></span>
+        <button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke-linecap="round"/></svg>Скачать PDF</button>
+      </div>
+
+      <!-- paper preview -->
+      <div class="paper" id="paper">
+        <div class="pname">Ибрагим Алиев</div>
+        <div class="prole">Backend Engineer</div>
+        <div class="pcontacts"><span>davea5201@zohomail.com</span><span>+7 905 471-22-08</span><span>Москва</span></div>
+        <div class="psec"><div class="ph">Навыки</div><div class="pskills"><span class="pskill">Python</span><span class="pskill">FastAPI</span><span class="pskill">PostgreSQL</span><span class="pskill">Celery</span><span class="pskill">Docker</span><span class="pskill">Redis</span></div></div>
+        <div class="psec"><div class="ph">Опыт работы</div>
+          <div class="pexp"><div class="pt">Backend Engineer · Тинькофф</div><div class="pm"><span>Москва</span><span>2022 - наст. время</span></div><div class="pd">Микросервисы на FastAPI, async-обработка, нагрузка 5k RPS. Снизил латентность p99 на 40%.</div></div>
+          <div class="pexp"><div class="pt">Python Developer · Стартап</div><div class="pm"><span>Удалённо</span><span>2020 - 2022</span></div></div>
+        </div>
+      </div>
+
+      <!-- templates -->
+      <div class="card ed-card">
+        <h2 style="margin-bottom:12px"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="13" y="3" width="8" height="9" rx="1"/><rect x="13" y="15" width="8" height="6" rx="1"/></svg>Шаблон</h2>
+        <div class="tpl-gal">
+          <div class="tpl-opt act"><div class="tprev"><div class="b lg"></div><div class="b sm"></div><div class="b"></div><div class="b sm"></div></div><div class="tnm">Минимал</div></div>
+          <div class="tpl-opt t2"><div class="tprev"><div class="side"></div><div style="flex:1;display:flex;flex-direction:column;gap:3px"><div class="b lg"></div><div class="b"></div><div class="b sm"></div></div></div><div class="tnm">Сайдбар</div></div>
+          <div class="tpl-opt"><div class="tprev" style="align-items:center"><div class="b lg" style="margin:0 auto"></div><div class="b sm" style="margin:0 auto"></div><div class="b"></div></div><div class="tnm">Центр</div></div>
+        </div>
+        <div class="theme-dots">
+          <span class="tdot act" style="background:#2f6bff"></span>
+          <span class="tdot" style="background:#16b364"></span>
+          <span class="tdot" style="background:#d97757"></span>
+          <span class="tdot" style="background:#7c3aed"></span>
+          <span class="tdot" style="background:#0f172a"></span>
+        </div>
+      </div>
+
+      <!-- ATS check -->
+      <div class="card">
+        <div class="ats-score">
+          <svg class="ats-ring" width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r="30" fill="none" stroke="var(--surface2)" stroke-width="8"/>
+            <circle cx="36" cy="36" r="30" fill="none" stroke="var(--warn)" stroke-width="8" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="49" transform="rotate(-90 36 36)"/>
+            <text x="36" y="40" text-anchor="middle" font-family="Geist" font-size="19" font-weight="600" fill="var(--ink)">74</text>
+          </svg>
+          <div class="ats-info"><div class="at">ATS-совместимость: 74/100</div><div class="ad">Парсится хорошо, есть что подтянуть</div></div>
+        </div>
+        <div class="ats-issues">
+          <div class="ats-issue ok"><span class="ii"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Одноколоночная структура - ATS прочитает</div>
+          <div class="ats-issue ok"><span class="ii"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Стандартные заголовки секций</div>
+          <div class="ats-issue warn"><span class="ii"><svg viewBox="0 0 24 24"><path d="M12 9v6M12 18h.01" stroke-linecap="round"/></svg></span>Добавьте раздел «Образование» - его ищут парсеры</div>
+          <div class="ats-issue warn"><span class="ii"><svg viewBox="0 0 24 24"><path d="M12 9v6M12 18h.01" stroke-linecap="round"/></svg></span>Телефон в формате +7 без скобок парсится надёжнее</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+// pretty/ats preview toggle
+const paper=document.getElementById('paper');
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('act'));b.classList.add('act');
+  paper.classList.toggle('ats',b.dataset.m==='ats');
+}));
+// templates + theme dots
+document.querySelectorAll('.tpl-opt').forEach(t=>t.addEventListener('click',()=>{document.querySelectorAll('.tpl-opt').forEach(x=>x.classList.remove('act'));t.classList.add('act')}));
+document.querySelectorAll('.tdot').forEach(d=>d.addEventListener('click',()=>{document.querySelectorAll('.tdot').forEach(x=>x.classList.remove('act'));d.classList.add('act')}));
+// skill remove
+document.querySelectorAll('.skill-tag .x').forEach(x=>x.addEventListener('click',()=>x.closest('.skill-tag').remove()));
+</script>
+</body>
+</html>

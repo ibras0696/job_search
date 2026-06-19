@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - профиль и резюме</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--surface:#141418;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+--text:#f3f2ec;--muted:#8f8f88;--dim:#5f5f5b;--lime:#cdfb45;--ink:#0b0b0c;--ok:#7fe0a0;--ease:cubic-bezier(.32,.72,0,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Geist,system-ui;background:var(--bg);color:var(--text);display:flex;min-height:100vh;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+.disp{font-family:'Bricolage Grotesque';font-weight:700;letter-spacing:-.02em}.mono{font-family:'Geist Mono'}
+::selection{background:var(--lime);color:var(--ink)}
+.side{width:236px;flex-shrink:0;padding:18px;position:sticky;top:0;height:100vh}
+.side-in{height:100%;border:1px solid var(--line);border-radius:24px;background:var(--surface);padding:20px 14px;display:flex;flex-direction:column}
+.brand{font-family:'Bricolage Grotesque';font-weight:800;font-size:18px;display:flex;align-items:center;gap:9px;padding:6px 10px 24px}
+.brand .mk{width:21px;height:21px;border-radius:7px;background:var(--lime);display:grid;place-items:center}.brand .mk svg{width:12px;height:12px}
+.ng{font-family:'Geist Mono';font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding:14px 12px 8px}
+.ni{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--muted);font-size:14px;font-weight:500;transition:.3s var(--ease);cursor:pointer}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}
+.ni:hover{background:rgba(255,255,255,.04);color:var(--text)}.ni.on{background:rgba(205,251,69,.1);color:var(--lime)}
+.side-f{margin-top:auto;display:flex;align-items:center;gap:11px;padding:12px;border-radius:14px;border:1px solid var(--line)}
+.side-f .av{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--lime),#8fd02e);color:var(--ink);display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:700;font-size:13px}
+.side-f .nm{font-size:13px;font-weight:600}.side-f .rl{font-family:'Geist Mono';font-size:10.5px;color:var(--dim)}
+.main{flex:1;padding:26px 34px;max-width:1280px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:14px}
+.top h1{font-size:30px}
+.btn{font-family:'Geist Mono';font-weight:500;font-size:13px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:9px;border-radius:999px;transition:transform .4s var(--ease)}
+.btn:active{transform:scale(.97)}.btn-pri{background:var(--lime);color:var(--ink);padding:11px 8px 11px 18px}
+.btn-pri .ic{width:26px;height:26px;border-radius:999px;background:rgba(11,11,12,.14);display:grid;place-items:center}
+.lay{display:grid;grid-template-columns:332px 1fr;gap:18px}
+@media(max-width:1060px){.lay{grid-template-columns:1fr}.side{display:none}}
+.card{border:1px solid var(--line);border-radius:24px;background:var(--surface);padding:8px;animation:rise .6s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.card .core{border:1px solid var(--line);border-radius:18px;padding:24px;background:rgba(255,255,255,.012);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.prof{text-align:center}
+.pav{width:84px;height:84px;border-radius:22px;margin:0 auto 16px;display:grid;place-items:center;font-family:'Bricolage Grotesque';font-weight:700;font-size:30px;color:var(--ink);background:linear-gradient(135deg,var(--lime),#8fd02e)}
+.prof h2{font-family:'Bricolage Grotesque';font-weight:700;font-size:21px}.prof .role{color:var(--muted);font-family:'Geist Mono';font-size:13px;margin-top:5px}
+.pmeta{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pmeta span{font-family:'Geist Mono';font-size:11px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.ats{margin-top:22px;display:flex;align-items:center;gap:15px;padding:15px;border-radius:16px;background:rgba(127,224,160,.05);border:1px solid rgba(127,224,160,.2)}
+.ats .t b{font-family:'Bricolage Grotesque';font-size:14px;color:var(--ok)}.ats .t small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.sech{font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:22px 0 12px;text-align:left}
+.tpls{display:flex;gap:10px}
+.tpl{flex:1;aspect-ratio:3/4;border-radius:12px;border:2px solid var(--line);cursor:pointer;transition:.4s var(--ease)}
+.tpl.on{border-color:var(--lime)}.tpl:hover{transform:translateY(-3px)}
+.rhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:12px}
+.rhead h2{font-family:'Bricolage Grotesque';font-weight:600;font-size:18px}
+.modes{display:flex;border:1px solid var(--line);border-radius:999px;padding:4px;background:rgba(255,255,255,.02)}
+.modes button{background:none;border:none;color:var(--muted);font-family:'Geist Mono';font-size:12.5px;padding:7px 15px;border-radius:999px;cursor:pointer;transition:.3s var(--ease)}
+.modes button.on{background:var(--lime);color:var(--ink)}
+.paper{background:#faf9f5;color:#16160f;border-radius:14px;padding:38px;animation:rise .5s var(--ease) both;font-family:Geist}
+.paper.ats{font-family:Georgia,serif}
+.r-name{font-family:'Bricolage Grotesque';font-weight:700;font-size:30px;letter-spacing:-.02em}
+.paper.ats .r-name{font-family:Georgia,serif;font-size:25px}
+.r-top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #b6e636;padding-bottom:16px;margin-bottom:20px}
+.paper.ats .r-top{border-bottom:1px solid #333;display:block}
+.r-role{color:#6f8a1a;font-weight:600;font-family:'Geist Mono';font-size:13px;margin-top:5px}.paper.ats .r-role{color:#333;font-family:Georgia}
+.r-contact{text-align:right;font-family:'Geist Mono';font-size:12px;color:#555;line-height:1.7}.paper.ats .r-contact{text-align:left;margin-top:6px;font-family:Georgia}
+.r-sec{font-family:'Geist Mono';font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:#6f8a1a;margin:22px 0 12px;font-weight:600}
+.paper.ats .r-sec{font-family:Georgia;color:#16160f;border-bottom:1px solid #ccc;padding-bottom:4px;letter-spacing:.04em}
+.r-job{margin-bottom:16px}.r-job .jh{display:flex;justify-content:space-between;font-weight:600;font-size:14.5px}
+.r-job .jc{color:#6f8a1a;font-family:'Geist Mono';font-size:12.5px;margin:2px 0 6px}.paper.ats .r-job .jc{color:#444;font-family:Georgia}
+.r-job ul{margin-left:18px;font-size:13px;color:#444;line-height:1.6}
+.r-skills{display:flex;flex-wrap:wrap;gap:8px}
+.r-skills span{background:#eef5d8;color:#5a7012;font-family:'Geist Mono';font-size:12px;padding:5px 11px;border-radius:8px}
+.paper.ats .r-skills{display:block}.paper.ats .r-skills span{background:none;color:#16160f;padding:0;font-family:Georgia}
+.paper.ats .r-skills span::after{content:" · "}.paper.ats .r-skills span:last-child::after{content:""}
+</style>
+</head>
+<body>
+<aside class="side"><div class="side-in">
+  <div class="brand"><span class="mk"><svg viewBox="0 0 24 24" fill="none"><path d="M4 13l6 6L20 5" stroke="#0b0b0c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</div>
+  <div class="ng">Поиск</div>
+  <a class="ni" href="applications.html"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-12h-7l0-8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+  <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+  <a class="ni on"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>Резюме</a>
+  <a class="ni"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4" stroke-linecap="round"/></svg>Поиск вакансий</a>
+  <a class="ni"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7v3l-1 4h16l-1-4V9a7 7 0 0 0-7-7Z"/><path d="M9 18a3 3 0 0 0 6 0" stroke-linecap="round"/></svg>Интервью</a>
+  <div class="ng">Аналитика</div>
+  <a class="ni" href="analytics.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-5M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Дашборд</a>
+  <div class="ng">Система</div>
+  <a class="ni"><svg viewBox="0 0 24 24"><path d="M15 7a4 4 0 1 0-4 4M11 11l-6 6v3h3l6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>Ключи</a>
+  <a class="ni" href="admin.html"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Админка</a>
+  <div class="side-f"><div class="av">ИК</div><div><div class="nm">Ибрагим К.</div><div class="rl">seeker</div></div></div>
+</div></aside>
+
+<main class="main">
+  <div class="top"><h1 class="disp">Профиль и резюме</h1>
+    <button class="btn btn-pri">Скачать PDF<span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 4v12M7 11l5 5 5-5M5 20h14" stroke="#0b0b0c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></div>
+
+  <div class="lay">
+    <div class="card"><div class="core prof">
+      <div class="pav">ИК</div>
+      <h2>Ибрагим Каримов</h2><div class="role">Senior Python Developer</div>
+      <div class="pmeta"><span>Москва</span><span>Remote</span><span>4 года</span></div>
+      <div class="ats">
+        <svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="27" cy="27" r="23" fill="none" stroke="#7fe0a0" stroke-width="6" stroke-linecap="round" stroke-dasharray="144.5" stroke-dashoffset="17" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" fill="#7fe0a0" font-family="Bricolage Grotesque" font-size="15" font-weight="700">88</text></svg>
+        <div class="t"><b>ATS-готовность 88%</b><small>Хорошо парсится. 2 рекомендации</small></div>
+      </div>
+      <div class="sech">Шаблон</div>
+      <div class="tpls"><div class="tpl on" style="background:linear-gradient(160deg,#faf9f5 58%,#cdfb45)"></div><div class="tpl" style="background:linear-gradient(160deg,#faf9f5 58%,#7fe0a0)"></div><div class="tpl" style="background:linear-gradient(160deg,#16160f 52%,#cdfb45)"></div></div>
+    </div></div>
+
+    <div class="card"><div class="core">
+      <div class="rhead"><h2>Превью резюме</h2>
+        <div class="modes"><button class="on" onclick="setM('pretty',this)">Красивый</button><button onclick="setM('ats',this)">ATS</button></div></div>
+      <div class="paper" id="paper">
+        <div class="r-top"><div><div class="r-name">Ибрагим Каримов</div><div class="r-role">Senior Python Developer</div></div>
+          <div class="r-contact">ibragim@mail.com<br>+7 999 123 45 67<br>github.com/ibragim<br>Москва · Remote</div></div>
+        <div class="r-sec">Опыт работы</div>
+        <div class="r-job"><div class="jh"><span>Backend Developer</span><span style="color:#888;font-weight:500;font-family:'Geist Mono';font-size:12px">2022 - сейчас</span></div><div class="jc">FinTech-стартап</div><ul><li>Спроектировал async API на FastAPI, нагрузка 2k rps</li><li>Внедрил Celery и RabbitMQ для фоновых задач</li><li>Оптимизировал запросы PostgreSQL, latency ниже на 40%</li></ul></div>
+        <div class="r-job"><div class="jh"><span>Python Developer</span><span style="color:#888;font-weight:500;font-family:'Geist Mono';font-size:12px">2020 - 2022</span></div><div class="jc">Веб-агентство</div><ul><li>Разработка REST-сервисов на Django</li><li>Интеграции с внешними API и платёжными системами</li></ul></div>
+        <div class="r-sec">Навыки</div>
+        <div class="r-skills"><span>Python</span><span>FastAPI</span><span>Django</span><span>PostgreSQL</span><span>Celery</span><span>RabbitMQ</span><span>Redis</span><span>Docker</span><span>SQLAlchemy</span></div>
+      </div>
+    </div></div>
+  </div>
+</main>
+<script>
+function setM(m,b){document.querySelectorAll('.modes button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+const p=document.getElementById('paper');p.classList.toggle('ats',m==='ats');p.style.animation='none';void p.offsetWidth;p.style.animation='rise .4s var(--ease) both'}
+</script>
+</body>
+</html>

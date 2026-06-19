@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Design System v2</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#fff;--surface2:#f4f5f8;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.15);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.1);
+  --ok:#16b364;--ok-soft:rgba(22,179,100,.12);--warn:#e0992f;
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 8px 24px rgba(20,24,70,.07);
+  --ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--surface2:#1c1f29;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);
+  --ok:#3ad17e;--ok-soft:rgba(58,209,126,.16);--warn:#f0b65a;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(50% 40% at 50% 20%,rgba(47,107,255,.08),transparent 70%),
+  radial-gradient(40% 40% at 80% 60%,rgba(34,195,230,.06),transparent 70%)}
+.nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1200px;margin:0 auto;padding:0 32px;display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.ntag{font-family:'Geist Mono';font-size:10.5px;letter-spacing:.1em;padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.tbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tbtn .moon{display:none}
+:root[data-theme="dark"] .tbtn .moon{display:block}
+:root[data-theme="dark"] .tbtn .sun{display:none}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.hero{padding:80px 0 48px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:20px}
+.eyebrow .d{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.03em;line-height:1.05;font-weight:600;max-width:700px;margin:0 auto}
+h1 .acc{color:var(--accent)}
+.lead{margin:18px auto 0;font-size:17px;color:var(--muted);max-width:460px;line-height:1.55}
+.sec{padding:16px 0 64px}
+.sec-label{font-family:'Geist Mono';font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:24px;display:flex;align-items:center;justify-content:space-between}
+.sec-label span{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease);cursor:pointer}
+.card:hover{transform:translateY(-3px);box-shadow:0 20px 40px rgba(20,24,70,.12);border-color:var(--accent)}
+:root[data-theme="dark"] .card:hover{box-shadow:0 20px 40px rgba(0,0,0,.5)}
+.card-thumb{height:140px;background:var(--surface2);position:relative;overflow:hidden;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.card-thumb .icon{width:52px;height:52px;border-radius:14px;display:grid;place-items:center}
+.card-thumb .icon svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6}
+.card-thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 120%,var(--accent-soft),transparent 70%)}
+.card-body{padding:16px 18px}
+.card-body .tag{font-family:'Geist Mono';font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.card-body h3{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.card-body p{margin-top:5px;font-size:13px;color:var(--muted);line-height:1.45}
+.card-body .link{margin-top:12px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:var(--accent)}
+.card-body .link svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.landing-card .card-thumb{background:linear-gradient(135deg,rgba(47,107,255,.12),rgba(34,195,230,.06))}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.tokens{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:32px}
+.tok{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tok .sw{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tok .sw span{width:28px;height:28px;border-radius:7px}
+.tok .nm{font-family:'Geist Mono';font-size:11px;color:var(--muted)}
+.tok .val{font-size:13px;font-weight:500;margin-top:2px}
+footer{border-top:1px solid var(--line);padding:32px 0;margin-top:40px}
+.foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+.foot p{font-size:13px;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+    <span class="ntag">Design System v2</span>
+    <div class="nav-right">
+      <button class="tbtn" id="themeBtn" aria-label="Сменить тему">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow"><span class="d"></span>Mockups · 14 экранов</div>
+    <h1>JobPilot <span class="acc">Design System</span></h1>
+    <p class="lead">Полный набор экранов продукта. Один клик открывает макет модуля.</p>
+  </div>
+
+  <section class="sec">
+    <div class="sec-label">Публичные страницы <span>1 экран</span></div>
+    <div class="grid">
+      <a class="card landing-card rv" href="landing.html">
+        <div class="card-thumb"><div class="icon" style="background:var(--accent-soft);color:var(--accent)"><svg viewBox="0 0 24 24"><path d="M3 12L12 3l9 9M5 10v9h5v-5h4v5h5v-9" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Лендинг</div><h3>Главная страница</h3><p>Изометрическая 3D-анимация, скроллинг-слои, hero-блок</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-label">Кабинет соискателя <span>10 экранов</span></div>
+    <div class="grid">
+      <a class="card rv" href="dashboard.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(47,107,255,.1);color:var(--accent)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></div></div>
+        <div class="card-body"><div class="tag">Главная</div><h3>Дашборд</h3><p>KPI, последние отклики, воронка, AI-инсайты</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="search.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(34,195,230,.1);color:var(--accent2)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Поиск</div><h3>Вакансии</h3><p>Фильтры, AI-скор, список результатов, пагинация</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="vacancy.html">
+        <div class="card-thumb"><div class="icon" style="background:var(--ok-soft);color:var(--ok)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8M8 8h8M8 16h5" stroke-linecap="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Детали</div><h3>Карточка вакансии</h3><p>AI-анализ, match-скор, сопроводительное, отклик</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="applications.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(47,107,255,.1);color:var(--accent)"><svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2L15 22 11 13 2 9l20-7Z" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Работа</div><h3>Мои отклики</h3><p>Таблица, канбан-доска, диалог с работодателем</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="autopilot.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(224,153,47,.12);color:var(--warn)"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Автоматизация</div><h3>Авто-отклики</h3><p>Настройка фильтров, лимиты, follow-up, очередь</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="resume.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(91,130,255,.1);color:var(--accent)"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Профиль</div><h3>Резюме</h3><p>Редактор, галерея шаблонов, ATS-чек, AI-разбор, PDF</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="chat.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(34,195,230,.1);color:var(--accent2)"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">AI</div><h3>AI-ассистент</h3><p>Чат с инструментами, поиск по платформам, отклик</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="interview.html">
+        <div class="card-thumb"><div class="icon" style="background:var(--ok-soft);color:var(--ok)"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7M16 3l1.5 1.5L21 1" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">AI</div><h3>Интервью</h3><p>AI-тренажёр, вопросы по стеку, разбор ответов, итог</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="sources.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(47,107,255,.1);color:var(--accent)"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Настройки</div><h3>Источники и ключи</h3><p>Площадки, OAuth, API-ключи, AI-провайдеры</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="analytics.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(22,179,100,.1);color:var(--ok)"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Профиль</div><h3>Аналитика</h3><p>KPI, воронка, динамика, платформы, скоры</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-label">Система <span>2 экрана</span></div>
+    <div class="grid">
+      <a class="card rv" href="notifications.html">
+        <div class="card-thumb"><div class="icon" style="background:rgba(224,153,47,.12);color:var(--warn)"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Система</div><h3>Уведомления</h3><p>Лента событий, inline-действия, фильтрация</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+      <a class="card rv" href="settings.html">
+        <div class="card-thumb"><div class="icon" style="background:var(--surface2);color:var(--muted)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Система</div><h3>Настройки</h3><p>Профиль, безопасность, приватность, темы</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-label">Суперадмин <span>1 экран</span></div>
+    <div class="grid">
+      <a class="card rv" href="superadmin.html">
+        <div class="card-thumb" style="background:linear-gradient(135deg,rgba(224,153,47,.08),rgba(255,90,90,.06))"><div class="icon" style="background:rgba(224,153,47,.14);color:var(--warn)"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        <div class="card-body"><div class="tag">Администрирование</div><h3>Суперадмин-панель</h3><p>Модерация, пользователи, аудит, глобальная аналитика</p><div class="link">Открыть <svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+      </a>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <p>JobPilot Design System v2 · 14 экранов · Geist + Geist Mono</p>
+      <p>Все экраны поддерживают светлую и тёмную тему</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const n=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=n;
+  try{localStorage.setItem('jp-theme',n)}catch(e){}
+});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

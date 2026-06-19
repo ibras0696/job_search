@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Моё резюме</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#ffffff;--surface2:#f4f5f8;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.15);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.10);--on-accent:#fff;
+  --ok:#16b364;--ok-soft:rgba(22,179,100,.12);--warn:#e0992f;--warn-soft:rgba(224,153,47,.14);
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 8px 24px rgba(20,24,70,.07);
+  --shadow-paper:0 4px 20px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.08);
+  --ease:cubic-bezier(.22,1,.36,1)
+}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--surface2:#1c1f29;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);--on-accent:#fff;
+  --ok:#3ad17e;--ok-soft:rgba(58,209,126,.16);--warn:#f0b65a;--warn-soft:rgba(240,182,90,.16);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5);
+  --shadow-paper:0 4px 28px rgba(0,0,0,.55),0 1px 4px rgba(0,0,0,.4)
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;display:flex;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;font-weight:600}
+
+/* ========= SIDEBAR ========= */
+.side{width:248px;flex-shrink:0;border-right:1px solid var(--line);background:var(--surface);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;z-index:30}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.snav{padding:14px 12px;flex:1;overflow:auto}
+.sg{display:flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:16px 12px 8px}
+.sg::after{content:"";flex:1;height:1px;background:var(--line)}
+.ni{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:14.5px;font-weight:500;cursor:pointer;transition:background .2s var(--ease),color .2s var(--ease)}
+.ni svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;transition:transform .25s var(--ease)}
+.ni:hover{background:var(--surface2);color:var(--ink)}
+.ni:hover svg{transform:translateX(2px)}
+.ni.on{background:var(--accent);color:#fff;box-shadow:0 8px 18px var(--accent-soft)}.ni.on svg{stroke:#fff}
+.ni.on::before{content:"";position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:3px;height:18px;border-radius:0 3px 3px 0;background:var(--accent)}
+.themeseg{display:flex;gap:4px;margin:0 12px 10px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
+.themeseg button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .25s var(--ease),color .25s,box-shadow .25s}
+.themeseg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.themeseg button:hover{color:var(--ink)}
+.themeseg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .themeseg button.act{background:var(--accent);color:#fff}
+.sfoot{padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:11px}
+.sfoot .av{width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:13px;flex-shrink:0}
+.sfoot .nm{font-size:13.5px;font-weight:500}.sfoot .rl{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+
+/* ========= MAIN ========= */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh;overflow:hidden}
+
+/* ========= TOP BAR ========= */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:18px 28px 16px;border-bottom:1px solid var(--line);background:var(--surface);
+  position:sticky;top:0;z-index:20;flex-shrink:0
+}
+.topbar-left{display:flex;align-items:flex-start;gap:12px}
+.burger{display:none;width:36px;height:36px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center;flex-shrink:0}
+.burger span{width:14px;height:1.5px;background:var(--ink)}
+.crumb{font-family:'Geist Mono';font-size:11px;color:var(--faint);letter-spacing:.06em}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-.025em;margin-top:2px}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;font-family:Geist,sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;border-radius:9px;padding:9px 15px;border:1px solid transparent;transition:all .25s var(--ease);white-space:nowrap}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{box-shadow:0 6px 18px var(--accent-soft);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn-ghost:hover{background:var(--surface2);border-color:var(--line2)}
+.version-badge{font-family:'Geist Mono';font-size:11.5px;color:var(--faint);padding:6px 10px;background:var(--surface2);border-radius:7px;white-space:nowrap;border:1px solid var(--line)}
+
+/* ========= TEMPLATE GALLERY ========= */
+.gallery-bar{
+  padding:14px 28px;border-bottom:1px solid var(--line);background:var(--surface);
+  display:flex;align-items:center;gap:12px;overflow-x:auto;flex-shrink:0;
+  scrollbar-width:none
+}
+.gallery-bar::-webkit-scrollbar{display:none}
+.gallery-bar-label{font-family:'Geist Mono';font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);white-space:nowrap;flex-shrink:0}
+.gallery-scroll{display:flex;gap:10px;flex-shrink:0}
+.tcard{
+  display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;
+  transition:transform .3s var(--ease)
+}
+.tcard:hover{transform:translateY(-2px)}
+.tcard-preview{
+  width:80px;height:104px;border-radius:8px;border:1.5px solid var(--line2);overflow:hidden;
+  background:var(--surface2);position:relative;
+  transition:border-color .25s var(--ease),box-shadow .25s var(--ease)
+}
+.tcard.active .tcard-preview{border-color:var(--accent);box-shadow:0 0 0 2.5px var(--accent-soft)}
+.tcard:hover .tcard-preview{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.tcard-name{font-family:'Geist Mono';font-size:10.5px;font-weight:500;color:var(--muted)}
+.tcard.active .tcard-name{color:var(--accent)}
+
+/* Template preview micro-layouts */
+.tp{width:100%;height:100%;padding:6px;display:flex;flex-direction:column;gap:3px}
+.tp-hdr{height:14px;border-radius:3px;background:var(--line2);width:70%}
+.tp-sub{height:7px;border-radius:2px;background:var(--line);width:50%}
+.tp-div{height:1px;background:var(--line2);margin:2px 0}
+.tp-blk{height:6px;border-radius:2px;background:var(--line);margin-bottom:2px}
+.tp-blk.short{width:60%}
+.tp-blk.shorter{width:40%}
+/* dark template */
+.tp-dark{background:#1a1d2a;padding:6px;display:flex;flex-direction:column;gap:3px;width:100%;height:100%}
+.tp-dark .tp-hdr{background:rgba(255,255,255,.25)}
+.tp-dark .tp-sub{background:rgba(255,255,255,.12)}
+.tp-dark .tp-div{background:rgba(255,255,255,.15)}
+.tp-dark .tp-blk{background:rgba(255,255,255,.10)}
+/* two-col layout */
+.tp-2col{display:flex;width:100%;height:100%}
+.tp-2col-left{width:35%;background:var(--accent-soft);padding:5px 4px;display:flex;flex-direction:column;gap:2px}
+.tp-2col-right{flex:1;padding:5px;display:flex;flex-direction:column;gap:2px}
+/* classic template */
+.tp-classic{width:100%;height:100%;padding:5px;background:#fffdf9}
+:root[data-theme="dark"] .tp-classic{background:#1c1a14}
+.tp-classic .tp-hdr{background:var(--ink);opacity:.4}
+/* ats plain */
+.tp-ats{width:100%;height:100%;padding:5px;display:flex;flex-direction:column;gap:2px}
+.tp-ats .tp-blk{background:var(--ink);opacity:.15;border-radius:1px}
+
+.gallery-add{
+  width:80px;height:104px;border-radius:8px;border:1.5px dashed var(--line2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  cursor:pointer;color:var(--faint);flex-shrink:0;
+  transition:border-color .25s var(--ease),color .25s var(--ease)
+}
+.gallery-add:hover{border-color:var(--accent);color:var(--accent)}
+.gallery-add svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.gallery-add-label{font-family:'Geist Mono';font-size:9.5px;text-align:center;line-height:1.3}
+
+/* ========= EDITOR AREA ========= */
+.editor-area{
+  flex:1;display:flex;gap:0;overflow:hidden;min-height:0
+}
+
+/* LEFT PANEL */
+.editor-left{
+  width:45%;flex-shrink:0;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow:hidden;background:var(--surface)
+}
+.tab-pills{
+  display:flex;gap:4px;padding:12px 16px;border-bottom:1px solid var(--line);flex-shrink:0;
+  background:var(--surface)
+}
+.tab-pill{
+  font-family:'Geist Mono';font-size:12px;font-weight:500;padding:6px 13px;border-radius:8px;
+  cursor:pointer;color:var(--muted);background:transparent;border:none;
+  transition:background .2s var(--ease),color .2s var(--ease);white-space:nowrap
+}
+.tab-pill.active{background:var(--accent);color:#fff}
+.tab-pill:hover:not(.active){background:var(--surface2);color:var(--ink)}
+
+.tab-content{flex:1;overflow-y:auto;scrollbar-width:thin}
+.tab-content::-webkit-scrollbar{width:4px}
+.tab-content::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+.tab-panel{display:none;padding:0 0 80px}
+.tab-panel.active{display:block}
+
+/* Collapsible section */
+.csec{border-bottom:1px solid var(--line)}
+.csec-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;cursor:pointer;
+  transition:background .2s var(--ease)
+}
+.csec-head:hover{background:var(--surface2)}
+.csec-head-left{display:flex;align-items:center;gap:9px}
+.csec-icon{width:26px;height:26px;border-radius:7px;background:var(--accent-soft);display:grid;place-items:center;flex-shrink:0}
+.csec-icon svg{width:13px;height:13px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.csec-title{font-size:13.5px;font-weight:600}
+.csec-arrow{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8;
+  transition:transform .3s var(--ease)}
+.csec.open .csec-arrow{transform:rotate(180deg)}
+.csec-body{display:none;padding:6px 18px 18px}
+.csec.open .csec-body{display:block}
+
+/* Form elements */
+.field{margin-bottom:12px}
+.field label{display:block;font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-bottom:5px}
+.field input,.field textarea,.field select{
+  width:100%;padding:9px 12px;font-family:Geist,sans-serif;font-size:13.5px;font-weight:400;
+  background:var(--surface2);border:1px solid var(--line2);border-radius:8px;color:var(--ink);
+  transition:border-color .2s var(--ease),box-shadow .2s var(--ease);resize:vertical
+}
+.field input:focus,.field textarea:focus{
+  outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)
+}
+.field textarea{min-height:72px;line-height:1.5}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* Experience entry card */
+.exp-entry{
+  background:var(--surface2);border:1px solid var(--line);border-radius:10px;
+  padding:12px;margin-bottom:12px
+}
+.exp-entry-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.exp-entry-num{font-family:'Geist Mono';font-size:10.5px;color:var(--faint);font-weight:500}
+.exp-entry-del{width:24px;height:24px;border-radius:6px;border:1px solid var(--line2);background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--muted);transition:background .2s,color .2s}
+.exp-entry-del svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8}
+.exp-entry-del:hover{background:rgba(220,53,69,.1);color:#dc3545;border-color:rgba(220,53,69,.2)}
+
+/* AI improve chip */
+.ai-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:6px;
+  background:var(--accent-soft);border:1px solid rgba(47,107,255,.2);
+  font-family:'Geist Mono';font-size:11px;color:var(--accent);cursor:pointer;margin-top:6px;
+  transition:background .2s var(--ease),transform .2s var(--ease)
+}
+.ai-chip:hover{background:var(--accent);color:#fff;transform:translateY(-1px)}
+.ai-chip svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* Skill tags */
+.tags-area{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--surface2);border:1px solid var(--line2);border-radius:8px;min-height:48px;cursor:text}
+.skill-tag{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;
+  background:var(--accent-soft);border:1px solid rgba(47,107,255,.2);
+  font-family:'Geist Mono';font-size:11.5px;color:var(--accent);font-weight:500;white-space:nowrap
+}
+.skill-tag button{width:14px;height:14px;border:none;background:transparent;color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;opacity:.6}
+.skill-tag button:hover{opacity:1}
+.tag-input{border:none;background:transparent;font-family:Geist,sans-serif;font-size:13px;color:var(--ink);min-width:80px;outline:none}
+.ai-suggest-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;
+  background:var(--warn-soft);border:1px solid rgba(224,153,47,.25);
+  font-family:'Geist Mono';font-size:11px;color:var(--warn);cursor:pointer;margin-top:8px;
+  transition:background .2s,transform .2s
+}
+.ai-suggest-chip:hover{background:var(--warn);color:#fff;transform:translateY(-1px)}
+.ai-suggest-chip svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* Add section footer */
+.add-section-footer{
+  padding:14px 18px;border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.add-sec-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;
+  border:1.5px dashed var(--line2);background:transparent;color:var(--muted);
+  font-family:'Geist Mono';font-size:11.5px;cursor:pointer;
+  transition:border-color .2s,color .2s
+}
+.add-sec-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.add-sec-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sec-avail{font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+
+/* ========= AI ANALYSIS PANEL ========= */
+.ai-panel{padding:20px 18px}
+.ai-panel-head{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.ai-panel-icon{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;flex-shrink:0}
+.ai-panel-icon svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.8}
+.ai-panel-title{font-size:15px;font-weight:600}
+.ai-panel-sub{font-family:'Geist Mono';font-size:11px;color:var(--faint);margin-top:1px}
+
+.ai-section-label{font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin-bottom:10px}
+.ai-items{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.ai-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:9px;font-size:13.5px}
+.ai-item.ok{background:var(--ok-soft)}
+.ai-item.warn{background:var(--warn-soft)}
+.ai-item-icon{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.ai-item-icon svg{width:18px;height:18px;fill:none;stroke-width:1.8}
+.ai-item.ok .ai-item-icon svg{stroke:var(--ok)}
+.ai-item.warn .ai-item-icon svg{stroke:var(--warn)}
+.ai-item-text{line-height:1.45}
+
+.reco-item{
+  padding:12px 14px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface2);font-size:13.5px;margin-bottom:8px;line-height:1.5
+}
+.reco-item b{color:var(--accent)}
+
+/* ========= ATS CHECK PANEL ========= */
+.ats-panel{padding:20px 18px}
+.ats-score-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:24px 16px;background:var(--surface2);border-radius:14px;
+  border:1px solid var(--line);margin-bottom:20px
+}
+.ats-ring-svg{width:120px;height:120px}
+.ats-score-label{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--ok);margin-top:-4px}
+.ats-score-sub{font-family:'Geist Mono';font-size:12px;color:var(--ok);text-align:center}
+
+.ats-issues{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.ats-issue{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-size:13.5px}
+.ats-issue-icon{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.ats-issue-icon svg{width:18px;height:18px;fill:none;stroke-width:1.8}
+.ats-issue.warn .ats-issue-icon svg{stroke:var(--warn)}
+.ats-issue.ok .ats-issue-icon svg{stroke:var(--ok)}
+.ats-issue-text{line-height:1.45;font-size:13px}
+.ats-issue-title{font-weight:500;font-size:13.5px}
+
+/* ========= RIGHT PREVIEW PANEL ========= */
+.editor-right{
+  flex:1;min-width:0;overflow-y:auto;background:var(--bg);
+  display:flex;flex-direction:column;padding:24px;gap:0;
+  scrollbar-width:thin
+}
+.editor-right::-webkit-scrollbar{width:4px}
+.editor-right::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
+
+.preview-label{
+  font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--faint);margin-bottom:14px;text-align:center
+}
+
+/* Resume paper */
+.resume-paper{
+  background:#ffffff;border-radius:4px;box-shadow:var(--shadow-paper);
+  max-width:680px;width:100%;margin:0 auto;padding:44px 48px;
+  transform:scale(.92);transform-origin:top center;
+  /* compensate scale offset */
+  margin-bottom:-52px
+}
+:root[data-theme="dark"] .resume-paper{background:#1e2030;color:#e8eaf0}
+
+.rp-name{font-family:Geist,sans-serif;font-size:26px;font-weight:700;letter-spacing:-.025em;color:#14161d;line-height:1.1}
+:root[data-theme="dark"] .rp-name{color:#eef0f6}
+.rp-title{font-size:14px;color:#5e6273;margin-top:4px;font-weight:400}
+:root[data-theme="dark"] .rp-title{color:#9aa0b4}
+.rp-contacts{
+  display:flex;flex-wrap:wrap;gap:0;
+  font-family:'Geist Mono',monospace;font-size:11px;color:#5e6273;
+  margin-top:10px;line-height:1.6
+}
+:root[data-theme="dark"] .rp-contacts{color:#9aa0b4}
+.rp-contacts span{margin-right:0}
+.rp-contacts .dot{margin:0 6px;opacity:.4}
+.rp-divider{height:1px;background:#e5e7ef;margin:14px 0}
+:root[data-theme="dark"] .rp-divider{background:rgba(255,255,255,.1)}
+.rp-section-title{
+  font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;
+  color:#2f6bff;margin-bottom:10px;font-family:'Geist Mono',monospace
+}
+:root[data-theme="dark"] .rp-section-title{color:#5b82ff}
+.rp-exp-entry{margin-bottom:14px}
+.rp-exp-entry:last-child{margin-bottom:0}
+.rp-exp-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:2px}
+.rp-exp-company{font-size:13.5px;font-weight:600;color:#14161d}
+:root[data-theme="dark"] .rp-exp-company{color:#eef0f6}
+.rp-exp-date{font-family:'Geist Mono',monospace;font-size:10.5px;color:#9a9eb0;flex-shrink:0;margin-left:8px}
+.rp-exp-role{font-size:12.5px;color:#5e6273;margin-bottom:4px}
+:root[data-theme="dark"] .rp-exp-role{color:#9aa0b4}
+.rp-exp-desc{font-size:12px;color:#5e6273;line-height:1.55}
+:root[data-theme="dark"] .rp-exp-desc{color:#8a90a4}
+.rp-skills{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.rp-skill-tag{
+  font-family:'Geist Mono',monospace;font-size:10.5px;padding:3px 8px;border-radius:4px;
+  background:#f0f3ff;color:#2f6bff;font-weight:500
+}
+:root[data-theme="dark"] .rp-skill-tag{background:rgba(91,130,255,.15);color:#5b82ff}
+
+/* ========= UTIL ========= */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.hidden{display:none!important}
+
+/* Pulse animation for live dot */
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(22,179,100,.4)}70%{box-shadow:0 0 0 7px rgba(22,179,100,0)}100%{box-shadow:0 0 0 0 rgba(22,179,100,0)}}
+
+/* ========= RESPONSIVE ========= */
+@media(max-width:1100px){
+  .editor-left{width:48%}
+}
+@media(max-width:900px){
+  .side{position:fixed;left:-260px;transition:left .3s var(--ease)}.side.open{left:0;box-shadow:var(--shadow)}
+  .burger{display:flex}
+  .editor-area{flex-direction:column}
+  .editor-left{width:100%;border-right:none;border-bottom:1px solid var(--line)}
+  .resume-paper{transform:scale(1);margin-bottom:0}
+  .topbar-actions{gap:6px}
+  .btn span.label{display:none}
+}
+@media(max-width:600px){
+  .topbar{padding:14px 16px}
+  .editor-right{padding:16px}
+  .resume-paper{padding:28px 22px}
+  .gallery-bar{padding:10px 16px}
+  .version-badge{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========= SIDEBAR ========= -->
+<aside class="side" id="side">
+  <a class="brand" href="../applications-iso.html">
+    <span class="mk">
+      <svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    JobPilot
+  </a>
+  <nav class="snav">
+    <div class="sg">Поиск</div>
+    <a class="ni" href="dashboard.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      Дашборд
+    </a>
+    <a class="ni" href="search.html">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>
+      Вакансии
+    </a>
+    <a class="ni" href="chat.html">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>
+      AI-ассистент
+    </a>
+    <div class="sg">Работа</div>
+    <a class="ni" href="autopilot.html">
+      <svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Авто-отклики
+    </a>
+    <a class="ni" href="applications.html">
+      <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke-linecap="round"/></svg>
+      Отклики
+    </a>
+    <a class="ni" href="interview.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7" stroke-linecap="round"/><path d="M16 20l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Интервью
+    </a>
+    <div class="sg">Профиль</div>
+    <a class="ni on" href="resume.html">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>
+      Резюме
+    </a>
+    <a class="ni" href="sources.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v4M12 11l-5.5 6M12 11l5.5 6" stroke-linecap="round"/></svg>
+      Источники
+    </a>
+    <a class="ni" href="analytics.html">
+      <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>
+      Аналитика
+    </a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round"/></svg>
+      Уведомления
+    </a>
+    <a class="ni" href="settings.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke-linecap="round"/></svg>
+      Настройки
+    </a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+      Светлая
+    </button>
+    <button data-t="dark">
+      <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Тёмная
+    </button>
+  </div>
+  <div class="sfoot">
+    <span class="av">ИА</span>
+    <div>
+      <div class="nm">Ибрагим А.</div>
+      <div class="rl">Backend Engineer</div>
+    </div>
+  </div>
+</aside>
+
+<!-- ========= MAIN ========= -->
+<main class="main">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="burger" id="burger" aria-label="Меню">
+        <span></span><span></span><span></span>
+      </button>
+      <div>
+        <div class="crumb mono">Профиль / Резюме</div>
+        <div class="page-title">Моё резюме</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="version-badge mono">v3 · сохранено 2 мин назад</span>
+      <button class="btn btn-ghost" id="atsCheckBtn">
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="label">ATS-чек</span>
+      </button>
+      <button class="btn btn-ghost">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="label">Скачать ATS-safe</span>
+      </button>
+      <button class="btn btn-primary">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="label">Скачать PDF (красивое)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TEMPLATE GALLERY BAR -->
+  <div class="gallery-bar">
+    <span class="gallery-bar-label mono">Шаблон:</span>
+    <div class="gallery-scroll">
+
+      <!-- Минимал (active) -->
+      <div class="tcard active" onclick="selectTemplate(this,'minimal')">
+        <div class="tcard-preview">
+          <div class="tp">
+            <div class="tp-hdr"></div>
+            <div class="tp-sub"></div>
+            <div class="tp-div"></div>
+            <div class="tp-blk"></div>
+            <div class="tp-blk short"></div>
+            <div class="tp-blk"></div>
+            <div class="tp-blk shorter"></div>
+            <div class="tp-div"></div>
+            <div class="tp-blk short"></div>
+            <div class="tp-blk"></div>
+          </div>
+        </div>
+        <span class="tcard-name mono">Минимал</span>
+      </div>
+
+      <!-- Модерн -->
+      <div class="tcard" onclick="selectTemplate(this,'modern')">
+        <div class="tcard-preview" style="padding:0;overflow:hidden">
+          <div class="tp-dark">
+            <div class="tp-hdr"></div>
+            <div class="tp-sub"></div>
+            <div class="tp-div"></div>
+            <div class="tp-blk"></div>
+            <div class="tp-blk short"></div>
+            <div class="tp-blk"></div>
+            <div class="tp-blk shorter"></div>
+            <div class="tp-div"></div>
+            <div class="tp-blk short"></div>
+          </div>
+        </div>
+        <span class="tcard-name mono">Модерн</span>
+      </div>
+
+      <!-- Компактный -->
+      <div class="tcard" onclick="selectTemplate(this,'compact')">
+        <div class="tcard-preview" style="padding:0;overflow:hidden">
+          <div class="tp-2col">
+            <div class="tp-2col-left">
+              <div class="tp-blk" style="width:90%;height:5px"></div>
+              <div class="tp-blk" style="width:80%;height:4px"></div>
+              <div class="tp-div"></div>
+              <div class="tp-blk" style="width:90%;height:4px"></div>
+              <div class="tp-blk" style="width:70%;height:4px"></div>
+              <div class="tp-blk" style="width:85%;height:4px"></div>
+            </div>
+            <div class="tp-2col-right">
+              <div class="tp-blk" style="width:80%;height:6px"></div>
+              <div class="tp-sub"></div>
+              <div class="tp-div"></div>
+              <div class="tp-blk"></div>
+              <div class="tp-blk short"></div>
+              <div class="tp-blk shorter"></div>
+            </div>
+          </div>
+        </div>
+        <span class="tcard-name mono">Компактный</span>
+      </div>
+
+      <!-- Классик -->
+      <div class="tcard" onclick="selectTemplate(this,'classic')">
+        <div class="tcard-preview" style="padding:0;overflow:hidden">
+          <div class="tp-classic" style="padding:6px">
+            <div class="tp-hdr" style="margin:0 auto 3px;width:50%;opacity:.5"></div>
+            <div class="tp-sub" style="margin:0 auto 4px;width:40%"></div>
+            <div class="tp-div"></div>
+            <div class="tp-blk" style="opacity:.2"></div>
+            <div class="tp-blk short" style="opacity:.2"></div>
+            <div class="tp-blk" style="opacity:.2"></div>
+            <div class="tp-div"></div>
+            <div class="tp-blk short" style="opacity:.2"></div>
+            <div class="tp-blk" style="opacity:.2"></div>
+          </div>
+        </div>
+        <span class="tcard-name mono">Классик</span>
+      </div>
+
+      <!-- ATS-Чистый -->
+      <div class="tcard" onclick="selectTemplate(this,'ats')">
+        <div class="tcard-preview" style="padding:0;overflow:hidden">
+          <div class="tp-ats" style="padding:6px">
+            <div class="tp-blk" style="width:55%;height:7px;border-radius:1px"></div>
+            <div class="tp-blk shorter" style="height:5px;border-radius:1px;margin-bottom:4px"></div>
+            <div class="tp-blk" style="height:4px;opacity:.09;border-radius:1px"></div>
+            <div class="tp-blk" style="height:4px;width:75%;opacity:.09;border-radius:1px"></div>
+            <div style="height:3px"></div>
+            <div class="tp-blk" style="height:4px;opacity:.09;border-radius:1px"></div>
+            <div class="tp-blk short" style="height:4px;opacity:.09;border-radius:1px"></div>
+            <div class="tp-blk" style="height:4px;opacity:.09;border-radius:1px"></div>
+            <div class="tp-blk shorter" style="height:4px;opacity:.09;border-radius:1px"></div>
+          </div>
+        </div>
+        <span class="tcard-name mono">ATS-Чистый</span>
+      </div>
+    </div>
+
+    <!-- Add template -->
+    <div class="gallery-add">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+      <span class="gallery-add-label mono">Добавить шаблон</span>
+    </div>
+  </div>
+
+  <!-- EDITOR AREA -->
+  <div class="editor-area">
+
+    <!-- LEFT: EDITOR -->
+    <div class="editor-left">
+
+      <!-- Tab pills -->
+      <div class="tab-pills">
+        <button class="tab-pill active" onclick="switchTab('content',this)">Контент</button>
+        <button class="tab-pill" onclick="switchTab('style',this)">Стиль</button>
+        <button class="tab-pill" onclick="switchTab('ai',this)">AI-разбор</button>
+        <button class="tab-pill" onclick="switchTab('ats',this)">ATS-чек</button>
+      </div>
+
+      <div class="tab-content">
+
+        <!-- ===== CONTENT TAB ===== -->
+        <div class="tab-panel active" id="tab-content">
+
+          <!-- Контакты (expanded) -->
+          <div class="csec open" id="sec-contacts">
+            <div class="csec-head" onclick="toggleSec('sec-contacts')">
+              <div class="csec-head-left">
+                <span class="csec-icon">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>
+                </span>
+                <span class="csec-title">Контакты</span>
+              </div>
+              <svg class="csec-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="csec-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>Имя</label>
+                  <input type="text" value="Ибрагим Ахметов" id="rp-name" oninput="updatePreview()">
+                </div>
+                <div class="field">
+                  <label>Должность</label>
+                  <input type="text" value="Senior Backend Engineer" id="rp-role" oninput="updatePreview()">
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Email</label>
+                  <input type="email" value="ibragim@example.com" id="rp-email" oninput="updatePreview()">
+                </div>
+                <div class="field">
+                  <label>Телефон</label>
+                  <input type="tel" value="+7 999 123-45-67" id="rp-phone" oninput="updatePreview()">
+                </div>
+              </div>
+              <div class="field">
+                <label>Город</label>
+                <input type="text" value="Москва" id="rp-city" oninput="updatePreview()">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>GitHub</label>
+                  <input type="text" value="github.com/ibragim" id="rp-github" oninput="updatePreview()">
+                </div>
+                <div class="field">
+                  <label>LinkedIn</label>
+                  <input type="text" value="linkedin.com/in/ibragim" id="rp-linkedin" oninput="updatePreview()">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Опыт (expanded) -->
+          <div class="csec open" id="sec-exp">
+            <div class="csec-head" onclick="toggleSec('sec-exp')">
+              <div class="csec-head-left">
+                <span class="csec-icon">
+                  <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" stroke-linecap="round"/></svg>
+                </span>
+                <span class="csec-title">Опыт работы</span>
+              </div>
+              <svg class="csec-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="csec-body">
+
+              <!-- Entry 1 -->
+              <div class="exp-entry">
+                <div class="exp-entry-head">
+                  <span class="exp-entry-num mono">Место работы 1</span>
+                  <button class="exp-entry-del">
+                    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label>Компания</label>
+                    <input type="text" value="Ozon Technology">
+                  </div>
+                  <div class="field">
+                    <label>Должность</label>
+                    <input type="text" value="Senior Backend Engineer">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label>С</label>
+                    <input type="text" value="Сент 2021">
+                  </div>
+                  <div class="field">
+                    <label>По</label>
+                    <input type="text" value="Настоящее время">
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Описание</label>
+                  <textarea>Разрабатывал высоконагруженные микросервисы на Python/FastAPI, обслуживающие 2M+ запросов в день. Снизил latency API с 420ms до 85ms через оптимизацию запросов к PostgreSQL и внедрение Redis-кеширования.</textarea>
+                </div>
+                <button class="ai-chip">
+                  <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Улучшить описание (AI)
+                </button>
+              </div>
+
+              <!-- Entry 2 -->
+              <div class="exp-entry">
+                <div class="exp-entry-head">
+                  <span class="exp-entry-num mono">Место работы 2</span>
+                  <button class="exp-entry-del">
+                    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label>Компания</label>
+                    <input type="text" value="СберТех">
+                  </div>
+                  <div class="field">
+                    <label>Должность</label>
+                    <input type="text" value="Backend Developer">
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label>С</label>
+                    <input type="text" value="Янв 2019">
+                  </div>
+                  <div class="field">
+                    <label>По</label>
+                    <input type="text" value="Авг 2021">
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Описание</label>
+                  <textarea>Проектировал RESTful API для корпоративной CRM-платформы (Django + PostgreSQL). Интегрировал Celery-очереди и RabbitMQ для асинхронной обработки задач, что сократило время отклика на 40%.</textarea>
+                </div>
+                <button class="ai-chip">
+                  <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Улучшить описание (AI)
+                </button>
+              </div>
+
+              <button class="add-sec-btn" style="width:100%;justify-content:center">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                Добавить место работы
+              </button>
+            </div>
+          </div>
+
+          <!-- Навыки (expanded) -->
+          <div class="csec open" id="sec-skills">
+            <div class="csec-head" onclick="toggleSec('sec-skills')">
+              <div class="csec-head-left">
+                <span class="csec-icon">
+                  <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="csec-title">Навыки</span>
+              </div>
+              <svg class="csec-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="csec-body">
+              <label style="display:block;font-family:'Geist Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-bottom:6px">Навыки (нажмите Enter чтобы добавить)</label>
+              <div class="tags-area" id="tagsArea" onclick="document.getElementById('tagInput').focus()">
+                <span class="skill-tag">Python<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">FastAPI<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">SQLAlchemy<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">PostgreSQL<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">Redis<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">Docker<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">K8s<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">Celery<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">RabbitMQ<button onclick="removeTag(this)">x</button></span>
+                <span class="skill-tag">Git<button onclick="removeTag(this)">x</button></span>
+                <input class="tag-input" id="tagInput" placeholder="Добавить навык..." onkeydown="handleTagKey(event)">
+              </div>
+              <div style="margin-top:8px">
+                <button class="ai-suggest-chip">
+                  <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  AI: добавить навыки из вакансий
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Образование (collapsed) -->
+          <div class="csec" id="sec-edu">
+            <div class="csec-head" onclick="toggleSec('sec-edu')">
+              <div class="csec-head-left">
+                <span class="csec-icon">
+                  <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 12v5c3 3 9 3 12 0v-5" stroke-linecap="round"/></svg>
+                </span>
+                <span class="csec-title">Образование</span>
+              </div>
+              <svg class="csec-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="csec-body">
+              <div class="field-row">
+                <div class="field">
+                  <label>Вуз</label>
+                  <input type="text" placeholder="МГТУ им. Баумана">
+                </div>
+                <div class="field">
+                  <label>Специальность</label>
+                  <input type="text" placeholder="Информатика и ВТ">
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>С</label>
+                  <input type="text" placeholder="2015">
+                </div>
+                <div class="field">
+                  <label>По</label>
+                  <input type="text" placeholder="2019">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Проекты (collapsed) -->
+          <div class="csec" id="sec-projects">
+            <div class="csec-head" onclick="toggleSec('sec-projects')">
+              <div class="csec-head-left">
+                <span class="csec-icon">
+                  <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </span>
+                <span class="csec-title">Проекты</span>
+              </div>
+              <svg class="csec-arrow" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="csec-body">
+              <div class="field">
+                <label>Название проекта</label>
+                <input type="text" placeholder="JobPilot - AI Job Search Automation">
+              </div>
+              <div class="field">
+                <label>Описание</label>
+                <textarea placeholder="Открытый AI-ассистент для автоматизации поиска работы..."></textarea>
+              </div>
+              <div class="field">
+                <label>Ссылка</label>
+                <input type="text" placeholder="github.com/ibragim/jobpilot">
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="add-section-footer">
+            <button class="add-sec-btn">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+              Добавить секцию
+            </button>
+            <span class="sec-avail mono">Доступно: Языки, Сертификаты, Публикации, Достижения</span>
+          </div>
+
+        </div><!-- /tab-content -->
+
+        <!-- ===== STYLE TAB ===== -->
+        <div class="tab-panel" id="tab-style">
+          <div style="padding:20px 18px">
+            <div class="field">
+              <label>Основной цвет</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                <div style="width:28px;height:28px;border-radius:6px;background:#2f6bff;cursor:pointer;border:2.5px solid var(--ink)"></div>
+                <div style="width:28px;height:28px;border-radius:6px;background:#7c3aed;cursor:pointer;border:1.5px solid var(--line2)"></div>
+                <div style="width:28px;height:28px;border-radius:6px;background:#059669;cursor:pointer;border:1.5px solid var(--line2)"></div>
+                <div style="width:28px;height:28px;border-radius:6px;background:#dc2626;cursor:pointer;border:1.5px solid var(--line2)"></div>
+                <div style="width:28px;height:28px;border-radius:6px;background:#0891b2;cursor:pointer;border:1.5px solid var(--line2)"></div>
+                <div style="width:28px;height:28px;border-radius:6px;background:#374151;cursor:pointer;border:1.5px solid var(--line2)"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Шрифт</label>
+              <select>
+                <option>Geist (современный)</option>
+                <option>Georgia (классический)</option>
+                <option>Courier New (ATS-safe)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Размер шрифта</label>
+              <input type="range" min="10" max="16" value="12" style="width:100%;accent-color:var(--accent)">
+            </div>
+            <div class="field">
+              <label>Отступы страницы</label>
+              <input type="range" min="8" max="36" value="20" style="width:100%;accent-color:var(--accent)">
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== AI ANALYSIS TAB ===== -->
+        <div class="tab-panel" id="tab-ai">
+          <div class="ai-panel">
+            <div class="ai-panel-head">
+              <div class="ai-panel-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div class="ai-panel-title">AI-разбор резюме</div>
+                <div class="ai-panel-sub mono">Анализ на основе 1200+ успешных резюме в IT</div>
+              </div>
+            </div>
+
+            <div class="ai-section-label mono" style="color:var(--ok)">Сильные стороны</div>
+            <div class="ai-items">
+              <div class="ai-item ok">
+                <div class="ai-item-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="ai-item-text">Конкретные метрики в достижениях (2M+ запросов, latency -80%)</div>
+              </div>
+              <div class="ai-item ok">
+                <div class="ai-item-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="ai-item-text">Актуальный стек 2024: FastAPI, K8s, Celery - высокий спрос</div>
+              </div>
+              <div class="ai-item ok">
+                <div class="ai-item-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="ai-item-text">Четкая структура, хронологический порядок, читаемый формат</div>
+              </div>
+            </div>
+
+            <div class="ai-section-label mono" style="color:var(--warn)">Зоны роста</div>
+            <div class="ai-items">
+              <div class="ai-item warn">
+                <div class="ai-item-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke-linecap="round"/></svg></div>
+                <div class="ai-item-text">Нет ссылок на публичные проекты или GitHub - рекрутеры проверяют</div>
+              </div>
+              <div class="ai-item warn">
+                <div class="ai-item-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke-linecap="round"/></svg></div>
+                <div class="ai-item-text">Раздел образования пустой - для Senior позиций важен ВУЗ</div>
+              </div>
+            </div>
+
+            <div class="ai-section-label mono">Рекомендации</div>
+            <div class="reco-item">Добавьте <b>2-3 pet-проекта</b> с ссылками на GitHub. Это увеличивает отклик на 34% для Backend Engineer позиций.</div>
+            <div class="reco-item">Укажите <b>уровень английского</b> (B2+). 78% компаний требуют чтение документации на английском.</div>
+          </div>
+        </div>
+
+        <!-- ===== ATS TAB ===== -->
+        <div class="tab-panel" id="tab-ats">
+          <div class="ats-panel">
+
+            <!-- Circular score -->
+            <div class="ats-score-wrap">
+              <svg class="ats-ring-svg" viewBox="0 0 120 120">
+                <!-- background ring -->
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line2)" stroke-width="8"/>
+                <!-- score arc: circumference = 2*pi*50 = 314.16, 87% = 273.3 -->
+                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--ok)" stroke-width="8"
+                  stroke-linecap="round"
+                  stroke-dasharray="273.3 314.16"
+                  stroke-dashoffset="78.54"
+                  transform="rotate(-90 60 60)"
+                  style="transition:stroke-dasharray 1.2s cubic-bezier(.22,1,.36,1)"/>
+                <!-- score text -->
+                <text x="60" y="55" text-anchor="middle" fill="var(--ink)" font-family="Geist,sans-serif" font-size="22" font-weight="700">87</text>
+                <text x="60" y="72" text-anchor="middle" fill="var(--faint)" font-family="Geist Mono,monospace" font-size="11">/100</text>
+              </svg>
+              <div class="ats-score-label">Отличная ATS-совместимость</div>
+              <div class="ats-score-sub mono">Резюме хорошо читается ATS-системами</div>
+            </div>
+
+            <!-- Issues -->
+            <div class="ai-section-label mono">Проверка пунктов</div>
+            <div class="ats-issues">
+              <div class="ats-issue ok">
+                <div class="ats-issue-icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div>
+                  <div class="ats-issue-title">Форматирование</div>
+                  <div class="ats-issue-text">Нет сложных таблиц и колонок. Текст последовательный.</div>
+                </div>
+              </div>
+              <div class="ats-issue warn">
+                <div class="ats-issue-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke-linecap="round"/></svg></div>
+                <div>
+                  <div class="ats-issue-title">Ключевые слова</div>
+                  <div class="ats-issue-text">Не найдены слова "Agile", "CI/CD" - часто требуются.</div>
+                </div>
+              </div>
+              <div class="ats-issue warn">
+                <div class="ats-issue-icon"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke-linecap="round"/></svg></div>
+                <div>
+                  <div class="ats-issue-title">Специальные символы</div>
+                  <div class="ats-issue-text">Некоторые ATS-парсеры не обрабатывают Unicode буллеты.</div>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;justify-content:center">
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Скачать ATS-safe PDF
+            </button>
+          </div>
+        </div>
+
+      </div><!-- /tab-content wrapper -->
+    </div><!-- /editor-left -->
+
+    <!-- RIGHT: PREVIEW -->
+    <div class="editor-right">
+      <div class="preview-label mono">Предпросмотр · Масштаб 92%</div>
+
+      <div class="resume-paper">
+        <!-- Header -->
+        <div class="rp-name" id="prev-name">Ибрагим Ахметов</div>
+        <div class="rp-title" id="prev-role">Senior Backend Engineer</div>
+        <div class="rp-contacts">
+          <span id="prev-email">ibragim@example.com</span>
+          <span class="dot">·</span>
+          <span id="prev-phone">+7 999 123-45-67</span>
+          <span class="dot">·</span>
+          <span id="prev-city">Москва</span>
+          <span class="dot">·</span>
+          <span id="prev-github">github.com/ibragim</span>
+          <span class="dot">·</span>
+          <span id="prev-linkedin">linkedin.com/in/ibragim</span>
+        </div>
+
+        <div class="rp-divider"></div>
+
+        <!-- Experience -->
+        <div class="rp-section-title">Опыт работы</div>
+
+        <div class="rp-exp-entry">
+          <div class="rp-exp-head">
+            <div class="rp-exp-company">Ozon Technology</div>
+            <div class="rp-exp-date">Сент 2021 - Настоящее время</div>
+          </div>
+          <div class="rp-exp-role">Senior Backend Engineer</div>
+          <div class="rp-exp-desc">Разрабатывал высоконагруженные микросервисы на Python/FastAPI, обслуживающие 2M+ запросов в день. Снизил latency API с 420ms до 85ms через оптимизацию запросов к PostgreSQL и внедрение Redis-кеширования.</div>
+        </div>
+
+        <div class="rp-exp-entry">
+          <div class="rp-exp-head">
+            <div class="rp-exp-company">СберТех</div>
+            <div class="rp-exp-date">Янв 2019 - Авг 2021</div>
+          </div>
+          <div class="rp-exp-role">Backend Developer</div>
+          <div class="rp-exp-desc">Проектировал RESTful API для корпоративной CRM-платформы (Django + PostgreSQL). Интегрировал Celery-очереди и RabbitMQ для асинхронной обработки задач, сократив время отклика на 40%.</div>
+        </div>
+
+        <div class="rp-divider"></div>
+
+        <!-- Skills -->
+        <div class="rp-section-title">Навыки</div>
+        <div class="rp-skills" id="prev-skills">
+          <span class="rp-skill-tag">Python</span>
+          <span class="rp-skill-tag">FastAPI</span>
+          <span class="rp-skill-tag">SQLAlchemy</span>
+          <span class="rp-skill-tag">PostgreSQL</span>
+          <span class="rp-skill-tag">Redis</span>
+          <span class="rp-skill-tag">Docker</span>
+          <span class="rp-skill-tag">K8s</span>
+          <span class="rp-skill-tag">Celery</span>
+          <span class="rp-skill-tag">RabbitMQ</span>
+          <span class="rp-skill-tag">Git</span>
+        </div>
+      </div>
+
+    </div><!-- /editor-right -->
+  </div><!-- /editor-area -->
+</main>
+
+<script>
+/* ========= THEME ========= */
+const seg=document.getElementById('themeSeg');
+function syncSeg(){
+  const t=document.documentElement.dataset.theme;
+  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t));
+}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{
+  const n=x.dataset.t;
+  document.documentElement.dataset.theme=n;
+  try{localStorage.setItem('jp-theme',n)}catch(e){}
+  syncSeg();
+}));
+syncSeg();
+
+/* ========= BURGER ========= */
+const bg=document.getElementById('burger'),side=document.getElementById('side');
+bg&&bg.addEventListener('click',()=>side.classList.toggle('open'));
+
+/* ========= COLLAPSIBLE SECTIONS ========= */
+function toggleSec(id){
+  const el=document.getElementById(id);
+  if(el) el.classList.toggle('open');
+}
+
+/* ========= TAB SWITCHING ========= */
+function switchTab(name,btn){
+  // deactivate all pills
+  document.querySelectorAll('.tab-pill').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  // hide all panels
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  // show selected
+  const panel=document.getElementById('tab-'+name);
+  if(panel) panel.classList.add('active');
+}
+
+/* Clicking ATS-чек button in topbar switches to ats tab */
+document.getElementById('atsCheckBtn').addEventListener('click',()=>{
+  const btn=document.querySelector('.tab-pill:nth-child(4)');
+  switchTab('ats',btn);
+});
+
+/* ========= TEMPLATE GALLERY ========= */
+function selectTemplate(el,name){
+  document.querySelectorAll('.tcard').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ========= LIVE PREVIEW UPDATE ========= */
+function updatePreview(){
+  const fields=[
+    ['rp-name','prev-name'],
+    ['rp-role','prev-role'],
+    ['rp-email','prev-email'],
+    ['rp-phone','prev-phone'],
+    ['rp-city','prev-city'],
+    ['rp-github','prev-github'],
+    ['rp-linkedin','prev-linkedin'],
+  ];
+  fields.forEach(([src,dst])=>{
+    const s=document.getElementById(src);
+    const d=document.getElementById(dst);
+    if(s&&d) d.textContent=s.value||'';
+  });
+}
+
+/* ========= SKILL TAGS ========= */
+function handleTagKey(e){
+  if(e.key==='Enter'||e.key===','){
+    e.preventDefault();
+    const val=e.target.value.trim().replace(/,$/,'');
+    if(val) addTag(val);
+    e.target.value='';
+  }
+  if(e.key==='Backspace'&&!e.target.value){
+    const tags=document.querySelectorAll('#tagsArea .skill-tag');
+    if(tags.length) tags[tags.length-1].remove();
+    syncSkillsPreview();
+  }
+}
+
+function addTag(text){
+  const area=document.getElementById('tagsArea');
+  const input=document.getElementById('tagInput');
+  const tag=document.createElement('span');
+  tag.className='skill-tag';
+  tag.innerHTML=text+'<button onclick="removeTag(this)">x</button>';
+  area.insertBefore(tag,input);
+  syncSkillsPreview();
+}
+
+function removeTag(btn){
+  btn.closest('.skill-tag').remove();
+  syncSkillsPreview();
+}
+
+function syncSkillsPreview(){
+  const tags=document.querySelectorAll('#tagsArea .skill-tag');
+  const preview=document.getElementById('prev-skills');
+  if(!preview) return;
+  preview.innerHTML='';
+  tags.forEach(t=>{
+    const text=t.childNodes[0].textContent.trim();
+    const span=document.createElement('span');
+    span.className='rp-skill-tag';
+    span.textContent=text;
+    preview.appendChild(span);
+  });
+}
+
+/* ========= ANIMATE ATS RING ON LOAD ========= */
+(function(){
+  const circle=document.querySelector('.ats-ring-svg circle:last-child');
+  if(circle){
+    circle.style.strokeDasharray='0 314.16';
+    setTimeout(()=>{
+      circle.style.strokeDasharray='273.3 314.16';
+    },400);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Источники и ключи</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+.conn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:26px}
+.conn{padding:20px;display:flex;flex-direction:column;gap:14px}
+.conn-top{display:flex;align-items:flex-start;gap:13px}
+.conn-logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;font-weight:700;font-size:15px;color:#fff}
+.conn-logo svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2}
+.conn-meta{flex:1;min-width:0}
+.conn-meta h3{font-size:15.5px;display:flex;align-items:center;gap:8px}
+.conn-meta .cap{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:3px}
+.conn-key{display:flex;align-items:center;gap:8px;font-family:'Geist Mono';font-size:12.5px;color:var(--muted);
+  background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.conn-key svg{width:14px;height:14px;stroke:var(--faint);fill:none;stroke-width:1.8}
+.conn-actions{display:flex;gap:8px;margin-top:auto}
+.conn-actions .btn{flex:1;justify-content:center}
+.sg-h{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}
+.sg-h h2{font-size:18px}
+.sg-h .hint{font-size:13px;color:var(--muted)}
+/* parsing tier block */
+.tier3{border:1px dashed var(--line2);background:var(--surface2);border-radius:16px;padding:20px}
+.tier3-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.tier3-head .ic{width:38px;height:38px;border-radius:11px;background:var(--warn-soft);display:grid;place-items:center;flex-shrink:0}
+.tier3-head .ic svg{width:19px;height:19px;stroke:var(--warn);fill:none;stroke-width:2}
+.tier3-head h3{font-size:15.5px}
+.tier3-head p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tier3-list{display:flex;gap:10px;flex-wrap:wrap}
+/* onboarding modal steps */
+.steps-ol{display:flex;flex-direction:column;gap:14px;counter-reset:s}
+.step-li{display:flex;gap:13px;font-size:14px;line-height:1.5}
+.step-li .n{counter-increment:s;width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--accent);
+  font-family:'Geist Mono';font-weight:600;font-size:12px;display:grid;place-items:center;flex-shrink:0}
+.step-li .n::before{content:counter(s)}
+.step-li a{color:var(--accent);font-weight:500}
+.field-help{font-size:12px;color:var(--muted);margin-top:-8px}
+@media(max-width:980px){.conn-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+  <nav class="snav">
+    <div class="sg">Работа</div>
+    <a class="ni" href="dashboard.html"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Дешборд</a>
+    <a class="ni" href="search.html"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>Поиск вакансий</a>
+    <a class="ni" href="autopilot.html"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Авто-отклики</a>
+    <a class="ni" href="funnel.html"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Воронка</a>
+    <a class="ni" href="chat.html"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg>AI-ассистент</a>
+    <a class="ni" href="interview.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/><path d="M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" stroke-linejoin="round"/></svg>Интервью</a>
+    <div class="sg">Профиль</div>
+    <a class="ni" href="resumes.html"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg>Резюме</a>
+    <a class="ni on"><svg viewBox="0 0 24 24"><path d="M21 12.2A9 9 0 1 0 12 21" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/><path d="M19 16v6M16 19h6" stroke-linecap="round"/></svg>Источники</a>
+    <a class="ni" href="analytics.html"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg>Аналитика</a>
+    <div class="sg">Система</div>
+    <a class="ni" href="notifications.html"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" stroke-linecap="round" stroke-linejoin="round"/></svg>Уведомления<span class="nbadge">3</span></a>
+    <a class="ni" href="settings.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8M4.6 9a1.6 1.6 0 0 0-.3-1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2a2 2 0 0 1 2 2 1.6 1.6 0 0 0 2.7 1.1 2 2 0 1 1 2.8 2.8A1.6 1.6 0 0 0 20 10a2 2 0 1 1 0 4 1.6 1.6 0 0 0-.5 2.9 2 2 0 1 1-2.8 2.8A1.6 1.6 0 0 0 14 20a2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1 2 2 0 1 1-2.8-2.8A1.6 1.6 0 0 0 4 14a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.5-2.9 2 2 0 1 1 2.8-2.8A1.6 1.6 0 0 0 10 4a2 2 0 0 1 2-2Z" stroke-linejoin="round"/></svg>Настройки</a>
+  </nav>
+  <div class="themeseg" id="themeSeg">
+    <button data-t="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>Светлая</button>
+    <button data-t="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>Тёмная</button>
+  </div>
+  <div class="sfoot"><span class="av">ИА</span><div><div class="nm">Ибрагим А.</div><div class="rl">Backend Engineer</div></div></div>
+</aside>
+
+<main class="main">
+  <div class="top">
+    <div style="display:flex;align-items:flex-start;gap:14px">
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+      <div><div class="crumb">Настройка</div><h1>Источники и ключи</h1><div class="sub">3 подключения · 2 валидны</div></div>
+    </div>
+    <div class="tactions">
+      <button class="btn btn-primary" id="addBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>Добавить</button>
+    </div>
+  </div>
+
+  <!-- Площадки -->
+  <div class="sg-h"><h2>Площадки вакансий</h2><span class="hint">Авто-отклик легален только через официальный API</span></div>
+  <div class="conn-grid">
+    <!-- hh.ru OAuth, valid -->
+    <div class="card conn">
+      <div class="conn-top">
+        <span class="conn-logo" style="background:#d6001c">hh</span>
+        <div class="conn-meta">
+          <h3>hh.ru <span class="badge badge-green"><span class="dot"></span>валиден</span></h3>
+          <div class="cap">OAuth2 · читать + откликаться</div>
+        </div>
+      </div>
+      <div class="conn-key"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke-linecap="round"/></svg>token ••••a4f9 · обновится 28.06</div>
+      <div class="conn-actions">
+        <button class="btn btn-secondary btn-sm testBtn"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Тест</button>
+        <button class="btn btn-ghost btn-sm">Переподключить</button>
+      </div>
+    </div>
+    <!-- SuperJob api_key, valid -->
+    <div class="card conn">
+      <div class="conn-top">
+        <span class="conn-logo" style="background:#0a7c3f">SJ</span>
+        <div class="conn-meta">
+          <h3>SuperJob <span class="badge badge-green"><span class="dot"></span>валиден</span></h3>
+          <div class="cap">API-key · читать + откликаться</div>
+        </div>
+      </div>
+      <div class="conn-key"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke-linecap="round"/></svg>key ••••7b2c</div>
+      <div class="conn-actions">
+        <button class="btn btn-secondary btn-sm testBtn"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Тест</button>
+        <button class="btn btn-ghost btn-sm">Изменить</button>
+      </div>
+    </div>
+    <!-- Adzuna, read-only, not connected -->
+    <div class="card conn">
+      <div class="conn-top">
+        <span class="conn-logo" style="background:#5b3df5">Az</span>
+        <div class="conn-meta">
+          <h3>Adzuna <span class="badge badge-faint">не подключён</span></h3>
+          <div class="cap">API-key · только чтение</div>
+        </div>
+      </div>
+      <div class="conn-key" style="color:var(--faint)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>агрегатор - отклик идёт на исходную площадку</div>
+      <div class="conn-actions">
+        <button class="btn btn-primary btn-sm connectBtn" style="flex:1;justify-content:center">Подключить</button>
+      </div>
+    </div>
+    <!-- TheirStack, error -->
+    <div class="card conn">
+      <div class="conn-top">
+        <span class="conn-logo" style="background:#111418">TS</span>
+        <div class="conn-meta">
+          <h3>TheirStack <span class="badge badge-red"><span class="dot"></span>ошибка</span></h3>
+          <div class="cap">API-key · только чтение</div>
+        </div>
+      </div>
+      <div class="conn-key" style="color:var(--danger)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>401 - ключ недействителен</div>
+      <div class="conn-actions">
+        <button class="btn btn-secondary btn-sm testBtn"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Тест</button>
+        <button class="btn btn-danger btn-sm">Исправить ключ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI-провайдеры -->
+  <div class="sg-h"><h2>AI-провайдеры</h2><span class="hint">Bring-your-own-key · ключ хранится зашифрованным</span></div>
+  <div class="conn-grid">
+    <div class="card conn">
+      <div class="conn-top">
+        <span class="conn-logo" style="background:#10a37f"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke-linejoin="round"/></svg></span>
+        <div class="conn-meta">
+          <h3>OpenAI <span class="badge badge-green"><span class="dot"></span>валиден</span><span class="badge badge-blue">по умолчанию</span></h3>
+          <div class="cap">gpt-4o · api.openai.com</div>
+        </div>
+      </div>
+      <div class="conn-key"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" stroke-linecap="round"/></svg>sk-••••f3a1</div>
+      <div class="conn-actions">
+        <button class="btn btn-secondary btn-sm testBtn"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Тест</button>
+        <button class="btn btn-ghost btn-sm">Изменить</button>
+      </div>
+    </div>
+    <div class="card conn">
+      <div class="conn-top">
+        <span class="conn-logo" style="background:#d97757">An</span>
+        <div class="conn-meta">
+          <h3>Anthropic <span class="badge badge-faint">не подключён</span></h3>
+          <div class="cap">Claude Opus / Haiku</div>
+        </div>
+      </div>
+      <div class="conn-key" style="color:var(--faint)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>Opus - глубокий анализ, Haiku - массовый скоринг</div>
+      <div class="conn-actions">
+        <button class="btn btn-primary btn-sm connectBtn" style="flex:1;justify-content:center">Подключить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tier 3: парсинг -->
+  <div class="sg-h"><h2>Контур парсинга</h2><span class="hint">Tier 3 · по умолчанию выключен</span></div>
+  <div class="tier3">
+    <div class="tier3-head">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div style="flex:1">
+        <h3>LinkedIn · Хабр · Avito · Djinni</h3>
+        <p>Без официального API. Парсинг на свой риск, отдельным плагином, со связкой вашего аккаунта площадки.</p>
+      </div>
+      <label class="toggle"><input type="checkbox"><span class="toggle-track"></span></label>
+    </div>
+    <div class="tier3-list">
+      <span class="chip">LinkedIn</span><span class="chip">Хабр Карьера</span><span class="chip">Avito Работа</span><span class="chip">Djinni</span>
+    </div>
+  </div>
+</main>
+
+<!-- ONBOARDING MODAL -->
+<div class="overlay" id="ov">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3>Подключить Adzuna</h3><button class="modal-close" id="ovClose" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button></div>
+    <div class="modal-body">
+      <div class="alert alert-warn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01" stroke-linecap="round"/></svg>Adzuna - агрегатор. Доступно только чтение вакансий; отклик отправляется на исходную площадку.</div>
+      <div class="steps-ol">
+        <div class="step-li"><span class="n"></span><div>Зарегистрируйтесь как разработчик на <a href="https://developer.adzuna.com" target="_blank" rel="noopener">developer.adzuna.com</a> и создайте приложение.</div></div>
+        <div class="step-li"><span class="n"></span><div>Скопируйте <b>App ID</b> и <b>App Key</b> из раздела «Your apps».</div></div>
+        <div class="step-li"><span class="n"></span><div>Вставьте их ниже и нажмите «Подключить и проверить».</div></div>
+      </div>
+      <div class="input-wrap"><label class="input-label">App ID</label><input class="input" placeholder="напр. 1a2b3c4d"></div>
+      <div class="input-wrap"><label class="input-label">App Key</label><input class="input" type="password" placeholder="••••••••••••••••"></div>
+      <p class="field-help">Документация площадки: <a class="link" href="https://developer.adzuna.com/docs" target="_blank" rel="noopener">developer.adzuna.com/docs</a></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="ovCancel">Отмена</button>
+      <button class="btn btn-primary"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Подключить и проверить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// theme seg
+const seg=document.getElementById('themeSeg');
+function syncSeg(){const t=document.documentElement.dataset.theme;seg.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.t===t))}
+seg.querySelectorAll('button').forEach(x=>x.addEventListener('click',()=>{const n=x.dataset.t;document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}syncSeg()}));
+syncSeg();
+// mobile sidebar
+const burger=document.getElementById('burger'),side=document.getElementById('side');
+burger.addEventListener('click',()=>side.classList.toggle('open'));
+// modal
+const ov=document.getElementById('ov');
+function openOv(){ov.classList.add('open')}function closeOv(){ov.classList.remove('open')}
+document.querySelectorAll('.connectBtn,#addBtn').forEach(b=>b.addEventListener('click',openOv));
+document.getElementById('ovClose').addEventListener('click',closeOv);
+document.getElementById('ovCancel').addEventListener('click',closeOv);
+ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
+// test button feedback
+document.querySelectorAll('.testBtn').forEach(b=>b.addEventListener('click',()=>{
+  const orig=b.innerHTML;b.innerHTML='Проверка…';b.disabled=true;
+  setTimeout(()=>{b.innerHTML=orig;b.disabled=false},1100);
+}));
+</script>
+</body>
+</html>

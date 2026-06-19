@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Вариант 1 · Aurora</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Space Grotesk',system-ui;background:#070611;color:#f4f3ff;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.disp{font-family:Sora;font-weight:800;letter-spacing:-.03em;line-height:1}
+a{color:inherit;text-decoration:none}
+/* animated aurora bg */
+.aurora{position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(60% 50% at 15% 20%,rgba(124,58,237,.55),transparent 60%),
+  radial-gradient(55% 45% at 85% 15%,rgba(236,72,153,.5),transparent 60%),
+  radial-gradient(60% 60% at 75% 85%,rgba(34,211,238,.45),transparent 60%),
+  radial-gradient(50% 50% at 25% 90%,rgba(251,191,36,.35),transparent 60%),#070611;
+  filter:blur(10px);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:scale(1.05) translate(0,0)}50%{transform:scale(1.15) translate(-3%,2%)}100%{transform:scale(1.08) translate(2%,-2%)}}
+.grain{position:fixed;inset:0;z-index:-1;opacity:.05;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+/* nav */
+.nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:26px;
+  padding:10px 12px 10px 22px;border-radius:60px;background:rgba(255,255,255,.06);backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 40px rgba(124,58,237,.25);width:min(960px,calc(100% - 32px))}
+.brand{font-family:Sora;font-weight:700;font-size:18px;display:flex;align-items:center;gap:9px}
+.brand .mk{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,#a78bfa,#22d3ee);display:grid;place-items:center}
+.brand .mk i{width:11px;height:11px;border-radius:3px;background:#070611}
+.nlinks{display:flex;gap:24px;margin-left:auto;font-size:14.5px;color:rgba(244,243,255,.7)}
+.nlinks a{transition:.3s}.nlinks a:hover{color:#fff}
+.cta-pill{padding:10px 20px;border-radius:60px;background:linear-gradient(135deg,#a78bfa,#ec4899);font-weight:600;font-size:14px;
+  transition:transform .4s var(--ease),box-shadow .4s var(--ease)}
+.cta-pill:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(236,72,153,.5)}
+/* hero */
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;padding-top:90px}
+.orb1{position:absolute;right:3%;top:50%;width:min(46vw,540px);height:min(46vw,540px);z-index:1;
+  background:conic-gradient(from 0deg,#a78bfa,#ec4899,#22d3ee,#fbbf24,#a78bfa);
+  border-radius:42% 58% 56% 44%/52% 44% 56% 48%;filter:blur(1px) saturate(1.15);
+  box-shadow:0 0 120px rgba(167,139,250,.45);animation:morph 9s ease-in-out infinite,spin1 26s linear infinite}
+.orb1::after{content:"";position:absolute;inset:14%;border-radius:inherit;background:#070611;filter:blur(2px)}
+@keyframes morph{0%,100%{border-radius:42% 58% 56% 44%/52% 44% 56% 48%}50%{border-radius:58% 42% 44% 56%/46% 58% 42% 54%}}
+@keyframes spin1{from{transform:translateY(-50%) rotate(0)}to{transform:translateY(-50%) rotate(360deg)}}
+.hero .wrap{position:relative;z-index:2}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 15px;border-radius:60px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);font-size:12.5px;color:rgba(244,243,255,.85);backdrop-filter:blur(10px)}
+.eyebrow b{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399}
+.hero h1{font-size:clamp(46px,7.4vw,92px);margin:22px 0 0;max-width:880px}
+.hero h1 .g{background:linear-gradient(120deg,#a78bfa,#ec4899,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin-top:24px;font-size:19px;line-height:1.6;color:rgba(244,243,255,.72);max-width:520px}
+.hero .btns{margin-top:36px;display:flex;gap:14px;flex-wrap:wrap}
+.btn-main{padding:15px 28px;border-radius:60px;background:linear-gradient(135deg,#a78bfa,#ec4899);font-weight:600;font-size:15.5px;
+  display:inline-flex;align-items:center;gap:10px;transition:transform .4s var(--ease),box-shadow .4s var(--ease)}
+.btn-main:hover{transform:translateY(-3px);box-shadow:0 16px 44px rgba(167,139,250,.5)}
+.btn-ghost{padding:15px 26px;border-radius:60px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);
+  font-weight:500;font-size:15.5px;backdrop-filter:blur(10px);transition:.4s var(--ease)}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.hero .stats{margin-top:46px;display:flex;gap:40px;flex-wrap:wrap}
+.hero .stats .n{font-family:Sora;font-weight:700;font-size:30px}
+.hero .stats .k{font-size:13px;color:rgba(244,243,255,.55);margin-top:2px}
+/* glass cards */
+.sec{padding:120px 0}
+.shead{text-align:center;margin-bottom:60px}
+.shead h2{font-size:clamp(34px,4.6vw,56px)}
+.shead p{margin-top:14px;color:rgba(244,243,255,.6);font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{padding:30px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  backdrop-filter:blur(14px);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.card:hover{transform:translateY(-8px);box-shadow:0 24px 60px rgba(124,58,237,.3)}
+.card .ico{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,rgba(167,139,250,.4),rgba(34,211,238,.3));
+  display:grid;place-items:center;margin-bottom:20px;font-size:24px}
+.card h3{font-family:Sora;font-weight:600;font-size:21px}
+.card p{margin-top:10px;color:rgba(244,243,255,.62);font-size:14.5px;line-height:1.55}
+/* cta */
+.cta-box{margin:0 28px;border-radius:34px;padding:80px 40px;text-align:center;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(167,139,250,.25),rgba(236,72,153,.2),rgba(34,211,238,.2));
+  border:1px solid rgba(255,255,255,.16)}
+.cta-box h2{font-size:clamp(34px,5vw,64px);max-width:720px;margin:0 auto}
+.cta-box .btns{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+footer{padding:50px 0;text-align:center;color:rgba(244,243,255,.4);font-size:13.5px;border-top:1px solid rgba(255,255,255,.08)}
+.rv{opacity:0;transform:translateY(30px);transition:.9s var(--ease)}.rv.in{opacity:1;transform:none}
+.tag{position:fixed;top:14px;left:14px;z-index:40;font-size:11px;font-family:Sora;font-weight:700;letter-spacing:.1em;
+  padding:6px 12px;border-radius:30px;background:#fff;color:#070611}
+@media(max-width:820px){.nlinks{display:none}.cards{grid-template-columns:1fr}.hero h1{font-size:46px}}
+</style>
+</head>
+<body>
+<div class="aurora"></div><div class="grain"></div>
+<div class="tag">ВАРИАНТ 1 · AURORA</div>
+
+<nav class="nav">
+  <a class="brand"><span class="mk"><i></i></span>JobPilot</a>
+  <div class="nlinks"><a href="#f">Возможности</a><a href="#">Платформы</a><a href="#">Цена</a></div>
+  <a class="cta-pill">Начать</a>
+</nav>
+
+<section class="hero">
+  <canvas id="gl"></canvas>
+  <div class="wrap">
+    <span class="eyebrow"><b></b>Автопилот откликов для IT · open-source</span>
+    <h1 class="disp">Откликайся на вакансии <span class="g">пока ты спишь</span></h1>
+    <p>Подключаешь hh.ru и другие площадки. AI находит вакансии под твоё резюме, пишет сопроводительные и отправляет отклики сам.</p>
+    <div class="btns">
+      <a class="btn-main">Запустить автопилот →</a>
+      <a class="btn-ghost">Смотреть демо</a>
+    </div>
+    <div class="stats">
+      <div><div class="n disp">847</div><div class="k">откликов в неделю</div></div>
+      <div><div class="n disp">31%</div><div class="k">ответов на отклик</div></div>
+      <div><div class="n disp">12+</div><div class="k">площадок</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="f">
+  <div class="wrap">
+    <div class="shead rv"><h2 class="disp">Весь поиск работы на автопилоте</h2><p>От первого скана вакансий до приглашения на интервью</p></div>
+    <div class="cards">
+      <div class="card rv"><div class="ico">⚡</div><h3>Авто-отклики</h3><p>Задаёшь фильтры один раз - бот сам шлёт отклики через API площадок, легально и в фоне.</p></div>
+      <div class="card rv"><div class="ico">✦</div><h3>AI-сопроводительные</h3><p>Каждое письмо персонально под стек вакансии и твой опыт. Свой ключ: OpenAI, Claude, DeepSeek.</p></div>
+      <div class="card rv"><div class="ico">◎</div><h3>Аналитика и лиды</h3><p>Воронка откликов, ответы по площадкам, что реально работает. Плюс ATS-резюме.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" style="padding-top:0">
+  <div class="cta-box rv">
+    <h2 class="disp">Перестань копировать сопроводительные вручную</h2>
+    <div class="btns"><a class="btn-main">Запустить автопилот →</a><a class="btn-ghost">GitHub</a></div>
+  </div>
+</section>
+
+<footer>© 2026 JobPilot · open-source · MIT</footer>
+
+<script>
+const io=new IntersectionObserver(e=>e.forEach(x=>x.isIntersecting&&x.target.classList.add('in')),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+// THREE: iridescent displaced blob
+const cv=document.getElementById('gl');
+const rnd=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+rnd.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.z=4.4;
+const geo=new THREE.IcosahedronGeometry(1.5,14);
+const mat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.55,roughness:.18,flatShading:false});
+const blob=new THREE.Mesh(geo,mat);scene.add(blob);
+scene.add(new THREE.AmbientLight(0x6644ff,.6));
+const l1=new THREE.PointLight(0xa78bfa,2.4,20);l1.position.set(4,3,5);scene.add(l1);
+const l2=new THREE.PointLight(0x22d3ee,2.2,20);l2.position.set(-4,-2,3);scene.add(l2);
+const l3=new THREE.PointLight(0xec4899,2,20);l3.position.set(0,4,-3);scene.add(l3);
+const base=geo.attributes.position.array.slice();
+let mx=0,my=0;
+addEventListener('pointermove',e=>{mx=(e.clientX/innerWidth-.5);my=(e.clientY/innerHeight-.5)});
+function noise(x,y,z,t){return Math.sin(x*1.6+t)*Math.cos(y*1.6+t*.8)*Math.sin(z*1.6+t*.6)}
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;rnd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function loop(t){requestAnimationFrame(loop);if(document.hidden)return;t*=.001;
+  const p=geo.attributes.position,a=p.array;
+  for(let i=0;i<a.length;i+=3){const bx=base[i],by=base[i+1],bz=base[i+2];
+    const d=1+noise(bx,by,bz,t)*.22;a[i]=bx*d;a[i+1]=by*d;a[i+2]=bz*d}
+  p.needsUpdate=true;geo.computeVertexNormals();
+  blob.rotation.y+=.004;blob.rotation.x=my*.4;blob.rotation.z=mx*.3;
+  resize();rnd.render(scene,cam)}
+resize();requestAnimationFrame(loop);
+addEventListener('resize',resize);
+</script>
+</body>
+</html>

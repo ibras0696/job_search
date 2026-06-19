@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - автопилот откликов для IT</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbfa;--surface:#ffffff;--surface2:#f4f4f2;--text:#15151a;--muted:#65656e;--faint:#9a9aa2;
+  --line:rgba(20,20,26,.09);--line2:rgba(20,20,26,.14);
+  --accent:#2f5cff;--accent-soft:rgba(47,92,255,.1);--on-accent:#fff;
+  --shadow:0 1px 2px rgba(20,20,30,.04),0 8px 24px rgba(20,20,40,.06);
+  --shadow-lg:0 2px 4px rgba(20,20,30,.04),0 18px 50px rgba(20,20,50,.1);
+  --r-card:16px;--r-sm:10px;--ease:cubic-bezier(.22,1,.36,1)}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0c0c0f;--surface:#141418;--surface2:#1b1b21;--text:#f3f3f5;--muted:#a0a0a9;--faint:#6a6a73;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.15);
+  --accent:#6e8bff;--accent-soft:rgba(110,139,255,.14);--on-accent:#0c0c0f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.4);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.4),0 24px 60px rgba(0,0,0,.5)}}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.05;font-weight:600}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--muted)}
+.eyebrow .d{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+
+/* buttons: pill (documented shape rule: buttons pill, cards 16px) */
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;
+  border-radius:999px;padding:11px 20px;border:1px solid transparent;transition:transform .25s var(--ease),background .25s,box-shadow .25s}
+.btn-primary{background:var(--accent);color:var(--on-accent)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 22px var(--accent-soft)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{background:var(--surface);color:var(--text);border-color:var(--line2)}
+.btn-ghost:hover{background:var(--surface2)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:var(--on-accent);fill:none;stroke-width:2.4}
+.nav-links{display:flex;gap:26px;margin-left:8px;font-size:15px;color:var(--muted)}
+.nav-links a{transition:color .2s}.nav-links a:hover{color:var(--text)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.nav-right .login{font-size:15px;color:var(--muted)}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+.burger span{width:17px;height:1.6px;background:var(--text);border-radius:2px}
+
+/* hero */
+.hero{padding:84px 0 72px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(38px,5vw,60px)}
+.hero .lead{margin-top:20px;font-size:18px;color:var(--muted);max-width:460px;line-height:1.55}
+.hero .actions{margin-top:30px;display:flex;gap:12px;flex-wrap:wrap}
+.hero .trust{margin-top:24px;font-size:13.5px;color:var(--faint);display:flex;align-items:center;gap:8px}
+.hero .trust svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:2}
+
+/* product preview panel (real mini-UI, not fake div screenshot) */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-lg);overflow:hidden}
+.panel .ph{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.panel .ph .t{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500}
+.panel .ph .t .dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+.panel .ph .live{font-family:'Geist Mono';font-size:11px;color:var(--muted)}
+.prow{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:none}
+.prow .lg{width:34px;height:34px;border-radius:9px;background:var(--surface2);display:grid;place-items:center;font-weight:600;font-size:14px;flex-shrink:0}
+.prow .nm{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .meta{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:1px}
+.prow .info{flex:1;min-width:0}
+.chip{font-size:11.5px;font-weight:500;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip.sent{background:rgba(34,197,94,.14);color:#16a34a}
+.chip.wait{background:var(--surface2);color:var(--muted)}
+.chip.ai{background:var(--accent-soft);color:var(--accent)}
+.score{font-family:'Geist Mono';font-size:13px;font-weight:500;color:var(--text)}
+
+/* logo strip */
+.logos{padding:8px 0 64px}
+.logos p{text-align:center;font-size:13px;color:var(--faint);margin-bottom:22px}
+.logo-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:20px 40px}
+.logo-row img{height:22px;opacity:.5}
+@media(prefers-color-scheme:dark){.logo-row img{filter:invert(1) brightness(2);opacity:.6}}
+
+/* sections */
+.sec{padding:72px 0;border-top:1px solid var(--line)}
+.sec-head{max-width:560px;margin-bottom:44px}
+.sec-head h2{font-size:clamp(28px,3.6vw,40px)}
+.sec-head p{margin-top:14px;font-size:17px;color:var(--muted);line-height:1.55}
+
+/* features: asymmetric bento (not 3 equal cards) */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:26px;box-shadow:var(--shadow);
+  transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.feat:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.feat .ic{width:42px;height:42px;border-radius:11px;background:var(--accent-soft);display:grid;place-items:center;margin-bottom:18px}
+.feat .ic svg{width:21px;height:21px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.feat h3{font-size:19px}
+.feat p{margin-top:9px;font-size:14.5px;color:var(--muted);line-height:1.55}
+.feat.lg{grid-column:span 4}.feat.sm{grid-column:span 2}
+.feat.half{grid-column:span 3}
+.feat .preview{margin-top:20px;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line)}
+.feat .preview img{width:100%;display:block;aspect-ratio:16/8;object-fit:cover}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.step{padding:24px 22px 24px 0;border-left:1px solid var(--line);padding-left:22px;position:relative}
+.step:first-child{border-left:none;padding-left:0}
+.step .n{font-family:'Geist Mono';font-size:13px;color:var(--accent);font-weight:500}
+.step h3{font-size:17px;margin-top:12px}
+.step p{margin-top:8px;font-size:14px;color:var(--muted);line-height:1.5}
+
+/* cta */
+.cta{margin:0 24px}
+.cta-in{max-width:1140px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:60px 40px;text-align:center;box-shadow:var(--shadow)}
+.cta-in h2{font-size:clamp(28px,4vw,46px);max-width:600px;margin:0 auto}
+.cta-in p{margin:16px auto 0;font-size:17px;color:var(--muted);max-width:440px}
+.cta-in .actions{margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* footer */
+footer{margin-top:72px;border-top:1px solid var(--line);padding:48px 0 40px}
+.foot{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.foot .col h4{font-size:13px;color:var(--faint);font-weight:500;margin-bottom:14px}
+.foot .col a{display:block;font-size:14.5px;color:var(--muted);margin-bottom:9px;transition:color .2s}
+.foot .col a:hover{color:var(--text)}
+.foot-b{margin-top:40px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(20px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+/* 3D tilt + custom cursor (enabled only on fine pointer, no reduced-motion) */
+.hero-grid{perspective:1100px}
+.tilt{transform-style:preserve-3d;will-change:transform;transition:opacity .7s var(--ease)}
+.cursor-dot,.cursor-ring{position:fixed;top:0;left:0;border-radius:50%;pointer-events:none;z-index:200;
+  mix-blend-mode:difference;will-change:transform;opacity:0;transition:opacity .3s}
+.cursor-dot{width:7px;height:7px;background:#fff;margin:-3.5px 0 0 -3.5px}
+.cursor-ring{width:34px;height:34px;border:1.5px solid #fff;margin:-17px 0 0 -17px;
+  transition:width .28s var(--ease),height .28s var(--ease),margin .28s var(--ease),background .28s,opacity .3s}
+.cursor-ring.hover{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(255,255,255,.12)}
+.cursor-ring.down{width:26px;height:26px;margin:-13px 0 0 -13px}
+body.cursoring,body.cursoring a,body.cursoring button,body.cursoring .btn{cursor:none}
+
+@media(max-width:860px){
+  .nav-links,.nav-right .login{display:none}
+  .burger{display:flex}
+  .hero{padding:48px 0 56px}
+  .hero-grid{grid-template-columns:1fr;gap:40px}
+  .bento{grid-template-columns:1fr}
+  .feat.lg,.feat.sm,.feat.half{grid-column:span 1}
+  .steps{grid-template-columns:1fr 1fr;gap:24px 20px}
+  .step{border-left:none;padding-left:0;padding-right:0}
+  .cta-in{padding:44px 24px}
+}
+@media(max-width:520px){.steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+    <div class="nav-links">
+      <a href="#how">Как работает</a>
+      <a href="#features">Возможности</a>
+      <a href="#sources">Платформы</a>
+    </div>
+    <div class="nav-right">
+      <a class="login" href="#">Войти</a>
+      <a class="btn btn-primary" href="applications.html">Начать бесплатно</a>
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="d"></span>Open-source автопилот для IT</span>
+      <h1 style="margin-top:18px">Отклики на вакансии работают сами</h1>
+      <p class="lead">Подключаешь hh.ru, задаёшь фильтры один раз. AI находит вакансии под резюме, пишет сопроводительные и отправляет отклики.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="applications.html">Запустить автопилот</a>
+        <a class="btn btn-ghost" href="#how">Как это работает</a>
+      </div>
+      <div class="trust"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Свой AI-ключ · токены шифруются · без подписок</div>
+    </div>
+
+    <div class="panel rv tilt">
+      <div class="ph"><span class="t"><span class="dot"></span>Автопилот</span><span class="live">12 / 30 сегодня</span></div>
+      <div class="prow"><div class="lg">H</div><div class="info"><div class="nm">Senior Python Developer</div><div class="meta">hh.ru · Ozon</div></div><span class="score">94</span><span class="chip sent">Отправлен</span></div>
+      <div class="prow"><div class="lg">G</div><div class="info"><div class="nm">Backend Engineer, Go</div><div class="meta">hh.ru · Т-Банк</div></div><span class="score">88</span><span class="chip sent">Отправлен</span></div>
+      <div class="prow"><div class="lg">Y</div><div class="info"><div class="nm">Software Engineer</div><div class="meta">hh.ru · Яндекс</div></div><span class="score">81</span><span class="chip ai">Пишу письмо</span></div>
+      <div class="prow"><div class="lg">S</div><div class="info"><div class="nm">FastAPI Developer</div><div class="meta">SuperJob · Сбер</div></div><span class="score">79</span><span class="chip wait">В очереди</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- logos -->
+<section class="logos">
+  <div class="wrap">
+    <p>Находим вакансии и собираем лиды с площадок</p>
+    <div class="logo-row">
+      <img src="https://cdn.simpleicons.org/yandex/15151a" alt="Yandex">
+      <img src="https://cdn.simpleicons.org/ozon/15151a" alt="Ozon">
+      <img src="https://cdn.simpleicons.org/tinkoff/15151a" alt="T-Bank">
+      <img src="https://cdn.simpleicons.org/sber/15151a" alt="Sber">
+      <img src="https://cdn.simpleicons.org/vk/15151a" alt="VK">
+      <img src="https://cdn.simpleicons.org/avito/15151a" alt="Avito">
+      <img src="https://cdn.simpleicons.org/habr/15151a" alt="Habr">
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow"><span class="d"></span>Возможности</span>
+      <h2 style="margin-top:14px">Не рассылка, а весь поиск под ключ</h2>
+      <p>От первого скана вакансий до приглашения на интервью. Каждый шаг закрыт автоматикой.</p>
+    </div>
+    <div class="bento">
+      <div class="feat lg rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20l4-2h5" stroke-linecap="round"/></svg></div>
+        <h3>AI-ассистент подбирает вакансии под резюме</h3>
+        <p>Спроси на естественном языке - ассистент достанет подходящие вакансии с подключённых площадок и объяснит мэтч. Свой ключ: OpenAI, Claude, DeepSeek, Timeweb.</p>
+        <div class="preview"><img src="https://picsum.photos/seed/jobpilot-ai/800/400" alt=""></div>
+      </div>
+      <div class="feat sm rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Авто-отклики</h3>
+        <p>Отклики уходят через официальный API площадок. Легально, по лимитам, в фоне.</p>
+      </div>
+      <div class="feat half rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round"/></svg></div>
+        <h3>Резюме: красивое и ATS-проходимое</h3>
+        <p>Одни данные - два рендера: человеку и роботам-фильтрам. Скачивай в PDF, проходи ATS на любом сайте.</p>
+      </div>
+      <div class="feat half rv">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-6M13 16V8M18 16v-3" stroke-linecap="round"/></svg></div>
+        <h3>Аналитика, которая показывает правду</h3>
+        <p>Воронка откликов, ответы по площадкам и стекам. Видишь, куда стоит откликаться, а куда нет.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2>Четыре шага, дальше работает автопилот</h2>
+    </div>
+    <div class="steps">
+      <div class="step rv"><div class="n">01</div><h3>Находит вакансии</h3><p>Сканирует площадки с API в приоритете по твоим фильтрам и собирает в очередь.</p></div>
+      <div class="step rv"><div class="n">02</div><h3>Оценивает мэтч</h3><p>AI сверяет вакансию с резюме, ставит скор и отсекает явно нерелевантное.</p></div>
+      <div class="step rv"><div class="n">03</div><h3>Пишет и шлёт</h3><p>Генерит персональное сопроводительное под стек и отправляет отклик.</p></div>
+      <div class="step rv"><div class="n">04</div><h3>Ведёт и напоминает</h3><p>Собирает ответы, делает вежливый follow-up и готовит к интервью.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SOURCES -->
+<section class="sec" id="sources">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow"><span class="d"></span>Честно про площадки</span>
+      <h2 style="margin-top:14px">API в приоритете, парсинг - по желанию</h2>
+      <p>Где есть официальный API - автоотклик легален. Остальное подключается опционально и помечается явно.</p>
+    </div>
+    <div class="bento">
+      <div class="feat half rv"><h3 style="font-size:17px">Официальный API</h3><p style="margin-top:8px">hh.ru, SuperJob, Adzuna, Jooble. Авто-отклики и сопроводительные легально, через API.</p></div>
+      <div class="feat half rv"><h3 style="font-size:17px">Чтение и агрегаторы</h3><p style="margin-top:8px">Сбор вакансий и лидов. Отклик ведёт на площадку по актуальной ссылке.</p></div>
+      <div class="feat half rv"><h3 style="font-size:17px">Парсинг, опционально</h3><p style="margin-top:8px">LinkedIn, Хабр, Avito - на свой риск, помечены, отключаемы.</p></div>
+      <div class="feat half rv"><h3 style="font-size:17px">Свой провайдер AI</h3><p style="margin-top:8px">OpenAI, Claude, DeepSeek, Timeweb. Ключ ставишь в интерфейсе, без вендор-лока.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="cta-in rv">
+    <h2>Перестань копировать сопроводительные вручную</h2>
+    <p>Поставь по Docker Compose, подключи hh.ru и запусти автопилот. Бесплатно и навсегда.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="applications.html">Запустить автопилот</a>
+      <a class="btn btn-ghost" href="#">GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div style="max-width:260px">
+        <a class="brand" href="index.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+        <p style="margin-top:14px;font-size:14px;color:var(--muted);line-height:1.55">Open-source автопилот поиска работы для IT. Со своим AI-ключом, без подписок.</p>
+      </div>
+      <div class="col"><h4>Продукт</h4><a href="#how">Как работает</a><a href="#features">Возможности</a><a href="applications.html">Авто-отклики</a><a href="#sources">Платформы</a></div>
+      <div class="col"><h4>Ресурсы</h4><a href="#">Документация</a><a href="#">API-контракты</a><a href="#">Self-hosting</a><a href="#">GitHub</a></div>
+      <div class="col"><h4>Правовое</h4><a href="#">Конфиденциальность</a><a href="#">152-ФЗ</a><a href="#">Лицензия</a></div>
+    </div>
+    <div class="foot-b"><span>© 2026 JobPilot · MIT License</span><span>Сделано для тех, кто ищет, а не рассылает</span></div>
+  </div>
+</footer>
+
+<script>
+/* lightweight 2D constellation background (no WebGL) */
+(function(){
+  const cv=document.getElementById('bg');if(!cv)return;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const ctx=cv.getContext('2d');
+  let w,h,parts=[],raf,dark=matchMedia('(prefers-color-scheme:dark)').matches;
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>dark=e.matches);
+  function cols(){return dark?['255,255,255','110,139,255']:['20,20,40','47,92,255']}
+  function init(){
+    w=cv.width=innerWidth;h=cv.height=innerHeight;
+    const n=Math.min(innerWidth<760?34:84,Math.floor(w*h/16000));
+    parts=[];for(let i=0;i<n;i++)parts.push({x:Math.random()*w,y:Math.random()*h,
+      vx:(Math.random()-.5)*.22,vy:(Math.random()-.5)*.22});
+  }
+  function frame(){
+    const [dc,lc]=cols();ctx.clearRect(0,0,w,h);
+    for(const p of parts){p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,1.4,0,6.28);ctx.fillStyle='rgba('+dc+',.32)';ctx.fill();}
+    for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++){
+      const a=parts[i],b=parts[j],dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;
+      if(d<15000){const o=(1-d/15000)*.16;ctx.strokeStyle='rgba('+lc+','+o+')';
+        ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+    }
+    if(!document.hidden)raf=requestAnimationFrame(frame);
+  }
+  function start(){cancelAnimationFrame(raf);if(reduce){frame();return}raf=requestAnimationFrame(frame)}
+  init();start();
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{init();},200)},{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!reduce){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}});
+})();
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+const b=document.getElementById('burger'),links=document.querySelector('.nav-links');
+b.addEventListener('click',()=>{
+  const open=links.style.display==='flex';
+  if(open){links.style.display=''}
+  else{Object.assign(links.style,{display:'flex',position:'absolute',top:'64px',left:'0',right:'0',flexDirection:'column',gap:'4px',background:'var(--surface)',borderBottom:'1px solid var(--line)',padding:'16px 24px'})}
+});
+
+/* light 3D + cursor: only on fine pointer, no reduced-motion */
+const fine=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(fine){
+  let mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my;
+  const dot=document.createElement('div');dot.className='cursor-dot';
+  const ring=document.createElement('div');ring.className='cursor-ring';
+  document.body.append(dot,ring);document.body.classList.add('cursoring');
+  const panel=document.querySelector('.hero .tilt');
+  let ptx=0,pty=0,pcx=0,pcy=0;
+  addEventListener('pointermove',e=>{
+    mx=e.clientX;my=e.clientY;
+    dot.style.transform='translate('+mx+'px,'+my+'px)';
+    dot.style.opacity=ring.style.opacity=1;
+    if(panel){const r=panel.getBoundingClientRect();
+      const dx=(mx-(r.left+r.width/2))/r.width, dy=(my-(r.top+r.height/2))/r.height;
+      ptx=Math.max(-1,Math.min(1,dy))*-5; pty=Math.max(-1,Math.min(1,dx))*7;}
+  },{passive:true});
+  addEventListener('pointerdown',()=>ring.classList.add('down'));
+  addEventListener('pointerup',()=>ring.classList.remove('down'));
+  document.querySelectorAll('a,button,.btn').forEach(el=>{
+    el.addEventListener('pointerenter',()=>ring.classList.add('hover'));
+    el.addEventListener('pointerleave',()=>ring.classList.remove('hover'));
+  });
+  (function loop(){
+    rx+=(mx-rx)*.18; ry+=(my-ry)*.18;
+    ring.style.transform='translate('+rx+'px,'+ry+'px)';
+    if(panel){pcx+=(ptx-pcx)*.08; pcy+=(pty-pcy)*.08;
+      panel.style.transform='rotateX('+pcx+'deg) rotateY('+pcy+'deg)';}
+    requestAnimationFrame(loop);
+  })();
+}
+</script>
+</body>
+</html>

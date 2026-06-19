@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Политика и 152-ФЗ</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<link rel="stylesheet" href="foundation/base.css">
+<style>
+body{display:block}
+.pnav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.pnav-in{max-width:1000px;margin:0 auto;padding:0 24px;height:64px;display:flex;align-items:center;gap:14px}
+.pnav .brand{padding:0;border:none}
+.pnav .sp{flex:1}
+.pol-wrap{max-width:1000px;margin:0 auto;padding:36px 24px 80px;display:grid;grid-template-columns:1fr 280px;gap:32px;align-items:start}
+.pol-main h1{font-size:32px;margin-bottom:8px}
+.pol-meta{display:flex;gap:14px;flex-wrap:wrap;font-family:'Geist Mono';font-size:12px;color:var(--muted);margin-bottom:28px}
+.pol-meta .chip2{background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:4px 10px}
+.pol-sec{margin-bottom:30px;scroll-margin-top:80px}
+.pol-sec h2{font-size:19px;margin-bottom:12px}
+.pol-sec p{font-size:14.5px;color:var(--muted);line-height:1.7;margin-bottom:10px}
+.pol-sec ul{margin:0 0 12px 18px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;color:var(--muted);line-height:1.55}
+.pol-sec b{color:var(--ink)}
+/* TOC + actions sidebar */
+.pol-aside{position:sticky;top:88px;display:flex;flex-direction:column;gap:16px}
+.toc{padding:18px}
+.toc h3{font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-bottom:12px}
+.toc a{display:block;font-size:13.5px;color:var(--muted);padding:6px 0;transition:color .2s}
+.toc a:hover{color:var(--accent)}
+.rights{padding:20px}
+.rights h3{font-size:15px;margin-bottom:6px}
+.rights p{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.rights .btn{width:100%;justify-content:center;margin-bottom:8px}
+.consent-card{padding:18px 20px;display:flex;align-items:center;gap:12px}
+.consent-card .ic{width:38px;height:38px;border-radius:11px;background:var(--ok-soft);display:grid;place-items:center;flex-shrink:0}
+.consent-card .ic svg{width:19px;height:19px;stroke:var(--ok);fill:none;stroke-width:2.2}
+.consent-card .ct{font-size:13.5px;font-weight:500}
+.consent-card .cd{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:2px}
+@media(max-width:880px){.pol-wrap{grid-template-columns:1fr}.pol-aside{position:static}}
+</style>
+</head>
+<body>
+<nav class="pnav">
+  <div class="pnav-in">
+    <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+    <span class="sp"></span>
+    <button class="tbtn" id="themeBtn" aria-label="Сменить тему">
+      <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+      <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <a class="btn btn-secondary btn-sm" href="dashboard.html">В кабинет</a>
+  </div>
+</nav>
+
+<div class="pol-wrap">
+  <article class="pol-main">
+    <h1>Политика обработки персональных данных</h1>
+    <div class="pol-meta">
+      <span class="chip2">Версия v3</span><span class="chip2">от 12.06.2026</span><span class="chip2">152-ФЗ</span><span class="chip2">MIT License</span>
+    </div>
+
+    <section class="pol-sec" id="s1">
+      <h2>1. Какие данные мы обрабатываем</h2>
+      <p>JobPilot обрабатывает минимально необходимый объём персональных данных для работы автопилота поиска работы:</p>
+      <ul>
+        <li><b>Учётные данные</b> - email и хеш пароля (Argon2, необратимо).</li>
+        <li><b>Резюме</b> - структурированные данные и загруженные файлы, которые вы добавляете сами.</li>
+        <li><b>Ключи площадок и AI</b> - хранятся в зашифрованном виде (AES-256-GCM), наружу отдаётся только маска.</li>
+        <li><b>Данные откликов</b> - вакансии, письма, переписка с работодателями.</li>
+      </ul>
+    </section>
+
+    <section class="pol-sec" id="s2">
+      <h2>2. Как данные защищены</h2>
+      <p>Пароли хешируются через Argon2 и не подлежат восстановлению. Ключи площадок, AI-провайдеров и OAuth-токены шифруются алгоритмом <b>AES-256-GCM</b>; мастер-ключ хранится в переменных окружения, а не в базе.</p>
+      <p>Все значимые действия фиксируются в журнале аудита с correlation-id. Для дедупликации без чтения данных используется отдельный хеш-индекс.</p>
+    </section>
+
+    <section class="pol-sec" id="s3">
+      <h2>3. Bring-your-own-keys</h2>
+      <p>Платформа не предоставляет собственных ключей площадок или AI. Вы подключаете свои ключи через интерфейс - они остаются под вашим контролем и используются только от вашего имени.</p>
+    </section>
+
+    <section class="pol-sec" id="s4">
+      <h2>4. Ваши права по 152-ФЗ</h2>
+      <p>В соответствии с Федеральным законом №152-ФЗ вы имеете право:</p>
+      <ul>
+        <li>Получить <b>экспорт</b> всех ваших персональных данных в машиночитаемом формате.</li>
+        <li>Запросить <b>удаление или анонимизацию</b> аккаунта и связанных данных.</li>
+        <li><b>Отозвать согласие</b> на обработку в любой момент.</li>
+      </ul>
+      <p>Запросы выполняются через раздел «Настройки» и фиксируются в аудите.</p>
+    </section>
+
+    <section class="pol-sec" id="s5">
+      <h2>5. Легальность авто-откликов</h2>
+      <p>Авто-отклик отправляется только через официальный API площадок, где это разрешено правилами (hh.ru, SuperJob). Контур парсинга по умолчанию выключен и используется на ваш риск.</p>
+    </section>
+  </article>
+
+  <aside class="pol-aside">
+    <div class="card consent-card">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div><div class="ct">Согласие получено</div><div class="cd">v3 · 12.06.2026, 12:05</div></div>
+    </div>
+    <div class="card toc">
+      <h3>Содержание</h3>
+      <a href="#s1">1. Какие данные</a>
+      <a href="#s2">2. Защита данных</a>
+      <a href="#s3">3. Bring-your-own-keys</a>
+      <a href="#s4">4. Ваши права 152-ФЗ</a>
+      <a href="#s5">5. Легальность откликов</a>
+    </div>
+    <div class="card rights">
+      <h3>Управление данными</h3>
+      <p>Выгрузите или удалите свои персональные данные в любой момент.</p>
+      <button class="btn btn-secondary btn-sm"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/></svg>Экспорт данных</button>
+      <button class="btn btn-danger btn-sm"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke-linecap="round" stroke-linejoin="round"/></svg>Удалить аккаунт</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+const tb=document.getElementById('themeBtn');
+tb.addEventListener('click',()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}});
+</script>
+</body>
+</html>

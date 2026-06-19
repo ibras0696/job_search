@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobPilot - Isometric</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('jp-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})();</script>
+<style>
+:root{
+  --bg:#eef0f5;--surface:#ffffff;--ink:#14161d;--muted:#5e6273;--faint:#9a9eb0;
+  --line:rgba(20,22,40,.09);--line2:rgba(20,22,40,.16);
+  --accent:#2f6bff;--accent2:#22c3e6;--accent-soft:rgba(47,107,255,.1);--on-accent:#fff;
+  --shadow:0 1px 2px rgba(20,24,60,.05),0 10px 30px rgba(20,24,70,.08);
+  --shadow-iso:0 26px 44px rgba(28,40,110,.22);--ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme="dark"]{
+  --bg:#0b0c11;--surface:#15171f;--ink:#eef0f6;--muted:#9aa0b4;--faint:#5f6478;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --accent:#5b82ff;--accent2:#3ad0ee;--accent-soft:rgba(91,130,255,.16);--on-accent:#fff;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 30px rgba(0,0,0,.5);
+  --shadow-iso:0 28px 54px rgba(0,0,0,.6)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:Geist,system-ui,sans-serif;background:transparent;color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.mono{font-family:'Geist Mono',monospace}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.04;font-weight:600}
+.glow-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(50% 40% at 50% 28%,rgba(47,107,255,.1),transparent 70%),
+  radial-gradient(40% 40% at 80% 60%,rgba(34,195,230,.08),transparent 70%)}
+.tag{position:fixed;bottom:14px;left:14px;z-index:120;font-family:'Geist Mono';font-size:11px;letter-spacing:.06em;padding:6px 12px;border-radius:30px;background:var(--accent);color:#fff}
+
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--muted)}
+.eyebrow .d{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:500;cursor:pointer;border-radius:999px;padding:11px 20px;border:1px solid transparent;transition:transform .25s var(--ease),background .25s,box-shadow .25s}
+.btn-primary{background:var(--accent);color:var(--on-accent);font-weight:600}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 10px 26px var(--accent-soft)}
+.btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line2)}
+.btn-ghost:hover{background:#fff;box-shadow:var(--shadow)}
+
+.nav{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.tbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;display:grid;place-items:center;color:var(--ink);flex-shrink:0;transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s}
+.tbtn:hover{box-shadow:var(--shadow);border-color:var(--accent)}
+.tbtn:active{transform:scale(.92)}
+.tbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tbtn .moon{display:none}
+:root[data-theme="dark"] .tbtn .moon{display:block}
+:root[data-theme="dark"] .tbtn .sun{display:none}
+.nav-in{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px}
+.brand .mk{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.brand .mk svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.4}
+.nav-links{display:flex;gap:26px;margin-left:8px;font-size:15px;color:var(--muted)}
+.nav-links a:hover{color:var(--ink)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn-icon{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;flex-shrink:0}
+.btn-icon svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2.4}
+.burger{display:none;width:34px;height:34px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);cursor:pointer;position:relative;flex-shrink:0;transition:transform .25s var(--ease),border-color .25s}
+.burger:active{transform:scale(.92)}
+.burger span{position:absolute;left:50%;top:50%;width:15px;height:1.7px;background:var(--ink);border-radius:2px;transition:transform .35s var(--ease),opacity .2s}
+.burger span:nth-child(1){transform:translate(-50%,-5px)}
+.burger span:nth-child(2){transform:translate(-50%,0)}
+.burger span:nth-child(3){transform:translate(-50%,5px)}
+.burger.x{border-color:var(--accent)}
+.burger.x span:nth-child(1){transform:translate(-50%,0) rotate(45deg)}
+.burger.x span:nth-child(2){opacity:0}
+.burger.x span:nth-child(3){transform:translate(-50%,0) rotate(-45deg)}
+
+/* mobile popup menu */
+.mmenu{display:none;position:fixed;left:0;right:0;top:64px;z-index:39;
+  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(22px);
+  border-bottom:1px solid var(--line);box-shadow:var(--shadow);
+  padding:8px 22px 22px;opacity:0;transform:translateY(-14px);pointer-events:none;
+  transition:opacity .4s var(--ease),transform .45s var(--ease)}
+.mmenu.open{opacity:1;transform:none;pointer-events:auto}
+.mgrp{font-family:'Geist Mono';font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:18px 2px 6px}
+.ml{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:500;color:var(--ink);
+  padding:13px 2px;border-bottom:1px solid var(--line);
+  opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease),transform .5s var(--ease),color .2s}
+.ml:active{color:var(--accent)}
+.ml svg{width:16px;height:16px;stroke:var(--faint);fill:none;stroke-width:2;transition:transform .3s var(--ease),stroke .2s}
+.ml:active svg{stroke:var(--accent);transform:translateX(3px)}
+.mmenu.open .ml{opacity:1;transform:none;transition-delay:calc(var(--i,0)*55ms + 60ms)}
+.mcta{margin-top:18px;width:100%;justify-content:center;font-size:16px;padding:14px;
+  opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.mmenu.open .mcta{opacity:1;transform:none;transition-delay:calc(var(--i,0)*55ms + 60ms)}
+
+/* hero: centered text block at top */
+.hero{padding:74px 0 36px;text-align:center}
+.hero h1{font-size:clamp(40px,6vw,76px);max-width:820px;margin:18px auto 0}
+.hero h1 .acc{color:var(--accent)}
+.hero .lead{margin:20px auto 0;font-size:18px;color:var(--muted);max-width:520px;line-height:1.55}
+.hero .actions{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* dedicated pinned scene section BELOW the hero text */
+.scene-track{position:relative;height:280vh}
+.scene-sticky{position:sticky;top:0;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.scene{position:relative;top:16vh;width:min(860px,94vw);height:min(640px,84vh);perspective:1800px;display:flex;align-items:center;justify-content:center}
+.stack{position:relative;width:404px;height:250px;transform-style:preserve-3d;transform:rotateX(56deg) rotateZ(-44deg)}
+.plate{position:absolute;inset:0;border-radius:20px;background:
+  linear-gradient(rgba(47,107,255,.09) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(47,107,255,.09) 1px,transparent 1px),var(--surface);
+  background-size:26px 26px,26px 26px,100% 100%;border:1px solid var(--line2);box-shadow:var(--shadow-iso)}
+:root[data-theme="dark"] .plate{background:
+  linear-gradient(rgba(91,130,255,.14) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(91,130,255,.14) 1px,transparent 1px),#1e2236;
+  background-size:26px 26px,26px 26px,100% 100%;border-color:rgba(255,255,255,.2);box-shadow:0 28px 54px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+.p-bottom{transform:translateZ(0)}
+.p-mid{transform:translateZ(110px)}
+.p-top{transform:translateZ(220px)}
+.scene.smode .plate{opacity:0}                 /* JS reveals them one by one */
+.scroll-cue{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;font-family:'Geist Mono';font-size:11.5px;letter-spacing:.04em;color:var(--faint);transition:opacity .4s var(--ease)}
+.scroll-cue .ar{width:22px;height:22px;border:1px solid var(--line2);border-radius:50%;position:relative}
+.scroll-cue .ar::after{content:"";position:absolute;left:50%;top:6px;width:5px;height:5px;border-right:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:translateX(-50%) rotate(45deg);animation:cuedrop 1.5s var(--ease) infinite}
+@keyframes cuedrop{0%,100%{transform:translate(-50%,-2px) rotate(45deg);opacity:.4}50%{transform:translate(-50%,3px) rotate(45deg);opacity:1}}
+.pcontent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px}
+.pdot{width:34px;height:34px;border-radius:9px;background:var(--surface);border:1px solid var(--line2);display:grid;place-items:center;font-family:'Geist Mono';font-weight:600;font-size:13px;color:var(--ink);box-shadow:0 4px 10px rgba(20,24,70,.1)}
+.core{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6f9bff,var(--accent));box-shadow:0 0 0 8px rgba(47,107,255,.14),0 0 30px rgba(47,107,255,.5);display:grid;place-items:center;color:#fff;font-family:'Geist Mono';font-weight:600;font-size:14px;animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(47,107,255,.1),0 0 38px rgba(47,107,255,.6)}}
+.appcol{display:flex;flex-direction:column;gap:8px;width:78%}
+.appbar{height:22px;border-radius:6px;background:var(--surface);border:1px solid var(--line2);display:flex;align-items:center;padding:0 8px;gap:6px;box-shadow:0 3px 8px rgba(20,24,70,.08)}
+.appbar i{width:8px;height:8px;border-radius:50%;background:#34d399;flex-shrink:0}
+.appbar b{height:6px;border-radius:3px;background:var(--line2);flex:1}
+.packet{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent);animation:rise 2.6s linear infinite}
+.packet.p2{left:38%;animation-delay:.9s;background:var(--accent2);box-shadow:0 0 14px var(--accent2)}
+.packet.p3{left:62%;animation-delay:1.7s}
+@keyframes rise{0%{transform:translateZ(4px);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateZ(150px);opacity:0}}
+/* screen-space labels */
+.lab{position:absolute;font-family:'Geist Mono';font-size:12.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:7px 14px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;white-space:nowrap;
+  transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.lab .d{width:7px;height:7px;border-radius:50%}
+.lab.l1{left:4%;top:70%}.lab.l1 .d{background:var(--accent2)}
+.lab.l2{right:3%;top:50%}.lab.l2 .d{background:var(--accent)}
+.lab.l3{left:14%;top:10%}.lab.l3 .d{background:#34d399}
+/* scroll-assembly states (set by JS only on desktop, motion allowed) */
+.scene.smode .lab{opacity:0;transform:translateY(10px)}
+.scene.smode .packet{visibility:hidden;animation-play-state:paused}
+.scene.smode.assembled .packet{visibility:visible;animation-play-state:running}
+/* plate text */
+.pcontent-col{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.ptitle{font-family:'Geist Mono';font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);text-align:center}
+.prow{display:flex;gap:8px}
+.pstat{font-family:'Geist Mono';font-size:22px;font-weight:600;color:var(--ink);letter-spacing:-.02em}
+
+.sec{padding:64px 0;border-top:1px solid var(--line)}
+.sec-head{max-width:560px;margin-bottom:42px}
+.sec-head h2{font-size:clamp(28px,3.6vw,42px);margin-top:12px}
+.sec-head p{margin-top:13px;font-size:17px;color:var(--muted);line-height:1.55}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:var(--shadow);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.feat:hover{transform:translateY(-4px);box-shadow:var(--shadow-iso)}
+.icube{width:48px;height:48px;margin-bottom:20px;position:relative;perspective:200px}
+.icube i{position:absolute;inset:0;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));transform:rotateX(52deg) rotateZ(-44deg);box-shadow:0 10px 18px rgba(47,107,255,.3)}
+.feat h3{font-size:19px}
+.feat p{margin-top:9px;font-size:14.5px;color:var(--muted);line-height:1.55}
+.feat.wide{grid-column:span 3;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+.feat.wide .ph{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.feat.wide .ph img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.step{padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.step .n{font-family:'Geist Mono';font-size:13px;color:var(--accent)}
+.step h3{font-size:17px;margin-top:12px}
+.step p{margin-top:8px;font-size:14px;color:var(--muted);line-height:1.5}
+
+.cta{margin:0 24px}
+.cta-in{max-width:1140px;margin:0 auto;background:linear-gradient(135deg,var(--accent),#4f7bff);color:#fff;border-radius:24px;padding:62px 40px;text-align:center;box-shadow:var(--shadow-iso);position:relative;overflow:hidden}
+.cta-in h2{font-size:clamp(28px,4vw,48px);max-width:600px;margin:0 auto}
+.cta-in p{margin:16px auto 0;font-size:17px;color:rgba(255,255,255,.85);max-width:440px}
+.cta-in .actions{margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta-in .btn-primary{background:#fff;color:var(--accent)}
+.cta-in .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+
+footer{margin-top:68px;border-top:1px solid var(--line);padding:46px 0 40px}
+.foot{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.foot .col h4{font-size:13px;color:var(--faint);font-weight:500;margin-bottom:14px}
+.foot .col a{display:block;font-size:14.5px;color:var(--muted);margin-bottom:9px}
+.foot .col a:hover{color:var(--ink)}
+.foot-b{margin-top:40px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+.rv{opacity:0;transform:translateY(20px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+@media(max-width:860px){
+  .nav-links,.loginbtn,.navcta{display:none}.burger{display:block}
+  .hero{padding:44px 0 8px}
+  .scene-track{height:auto}.scene-sticky{position:static;height:auto;padding:14px 0 44px}
+  .scene{width:100%;height:540px}.stack{transform:rotateX(56deg) rotateZ(-44deg) scale(.9)}
+  .lab.l1{left:2%}.lab.l2{right:2%}.lab.l3{left:8%}.scroll-cue{display:none}
+  .feats{grid-template-columns:1fr}.feat.wide{grid-column:span 1;grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .cta-in{padding:44px 24px}
+}
+@media(max-width:520px){.steps{grid-template-columns:1fr}.lab{font-size:11px;padding:5px 10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.packet{display:none}}
+</style>
+</head>
+<body>
+<div class="glow-bg"></div>
+<div class="tag">ISOMETRIC</div>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+    <div class="nav-links"><a href="#how">Как работает</a><a href="#features">Возможности</a><a href="#sources">Платформы</a></div>
+    <div class="nav-right">
+      <button class="tbtn" id="themeBtn" aria-label="Сменить тему">
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" stroke-linecap="round"/></svg>
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <a class="tbtn loginbtn" href="#" aria-label="Войти"><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c0-3.9 3.6-7 8-7s8 3.1 8 7"/></svg></a>
+      <a class="btn btn-primary navcta" href="autopilot.html" style="padding:9px 14px 9px 18px;font-size:14px;gap:10px">Начать<span class="btn-icon"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M17 7H9M17 7v8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+      <button class="burger" id="burger" aria-label="Меню"><span></span><span></span><span></span></button></div>
+  </div>
+</nav>
+
+<div class="mmenu" id="mmenu">
+  <div class="mgrp">Навигация</div>
+  <a class="ml" href="#how" style="--i:0"><span>Как работает</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="ml" href="#features" style="--i:1"><span>Возможности</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="ml" href="#sources" style="--i:2"><span>Платформы</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <div class="mgrp">Аккаунт</div>
+  <a class="ml" href="#" style="--i:3"><span>Войти</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="mcta btn btn-primary" href="autopilot.html" style="--i:4">Начать бесплатно</a>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="d"></span>Open-source автопилот для IT</span>
+    <h1>Поток вакансий, который сам <span class="acc">превращается в отклики</span></h1>
+    <p class="lead">Площадки внизу, AI-ядро в центре, отправленные отклики сверху. Данные идут по системе, пока ты занимаешься своими делами.</p>
+    <div class="actions"><a class="btn btn-primary" href="autopilot.html">Запустить автопилот</a><a class="btn btn-ghost" href="#how">Как это работает</a></div>
+  </div>
+</header>
+
+<section class="scene-track" id="track">
+  <div class="scene-sticky">
+    <div class="scene" id="scene" aria-hidden="true">
+      <div class="stack" id="stack">
+        <div class="plate p-bottom" data-plate="0"><div class="pcontent-col">
+          <div class="ptitle">Площадки</div>
+          <div class="prow"><span class="pdot">hh</span><span class="pdot">SJ</span><span class="pdot">Хб</span><span class="pdot">Av</span></div>
+        </div></div>
+        <div class="plate p-mid" data-plate="1"><div class="pcontent-col">
+          <span class="core">AI</span>
+          <div class="ptitle">Скоринг · мэтч резюме</div>
+        </div></div>
+        <div class="plate p-top" data-plate="2"><div class="pcontent-col">
+          <div class="pstat">47</div>
+          <div class="ptitle">Откликов сегодня</div>
+          <div class="appcol" style="margin-top:4px">
+            <span class="appbar"><i></i><b></b></span>
+            <span class="appbar"><i></i><b></b></span>
+            <span class="appbar"><i></i><b></b></span>
+          </div>
+        </div></div>
+        <span class="packet"></span><span class="packet p2"></span><span class="packet p3"></span>
+      </div>
+      <span class="lab l1"><span class="d"></span>Площадки · hh.ru</span>
+      <span class="lab l2"><span class="d"></span>AI-ядро · скоринг</span>
+      <span class="lab l3"><span class="d"></span>Отклики отправлены</span>
+      <span class="scroll-cue" id="cue"><span class="m">листай, слои собираются</span><span class="ar"></span></span>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="features">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="eyebrow"><span class="d"></span>Возможности</span><h2 style="margin-top:14px">Каждый слой системы делает свою работу</h2><p>От скана вакансий до приглашения на интервью. Всё закрыто автоматикой.</p></div>
+    <div class="feats">
+      <div class="feat rv"><div class="icube"><i></i></div><h3>Авто-отклики</h3><p>Отклики уходят через официальный API площадок. Легально, по лимитам, в фоне.</p></div>
+      <div class="feat rv"><div class="icube"><i></i></div><h3>AI-сопроводительные</h3><p>Письмо под каждый стек и опыт. Свой ключ: OpenAI, Claude, DeepSeek, Timeweb.</p></div>
+      <div class="feat rv"><div class="icube"><i></i></div><h3>Аналитика и лиды</h3><p>Воронка откликов и ответы по площадкам. Видишь, куда стоит откликаться.</p></div>
+      <div class="feat wide rv">
+        <div><div class="icube"><i></i></div><h3>AI-ассистент подбирает вакансии под резюме</h3><p>Спроси на естественном языке - достанет подходящие вакансии с подключённых площадок, объяснит мэтч и подскажет, что подтянуть в резюме.</p></div>
+        <div class="ph"><img src="https://picsum.photos/seed/jobpilot-iso/760/430" alt=""></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="sec-head rv"><h2>Четыре шага, дальше работает автопилот</h2></div>
+    <div class="steps">
+      <div class="step rv"><div class="n">01</div><h3>Находит вакансии</h3><p>Сканирует площадки с API в приоритете по фильтрам.</p></div>
+      <div class="step rv"><div class="n">02</div><h3>Оценивает мэтч</h3><p>AI сверяет с резюме, ставит скор, отсекает мимо.</p></div>
+      <div class="step rv"><div class="n">03</div><h3>Пишет и шлёт</h3><p>Генерит сопроводительное и отправляет отклик.</p></div>
+      <div class="step rv"><div class="n">04</div><h3>Ведёт дальше</h3><p>Собирает ответы, делает follow-up, готовит к интервью.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="sources">
+  <div class="wrap">
+    <div class="sec-head rv"><span class="eyebrow"><span class="d"></span>Честно про площадки</span><h2 style="margin-top:14px">API в приоритете, парсинг - по желанию</h2><p>Где есть официальный API - автоотклик легален. Остальное опционально и помечено явно.</p></div>
+    <div class="feats">
+      <div class="feat rv"><h3 style="font-size:17px">Официальный API</h3><p style="margin-top:8px">hh.ru, SuperJob, Adzuna, Jooble. Авто-отклики легально, через API.</p></div>
+      <div class="feat rv"><h3 style="font-size:17px">Парсинг, опционально</h3><p style="margin-top:8px">LinkedIn, Хабр, Avito - на свой риск, помечены, отключаемы.</p></div>
+      <div class="feat rv"><h3 style="font-size:17px">Свой провайдер AI</h3><p style="margin-top:8px">OpenAI, Claude, DeepSeek, Timeweb. Ключ в интерфейсе, без вендор-лока.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="cta-in rv">
+    <h2>Перестань копировать сопроводительные вручную</h2>
+    <p>Поставь по Docker Compose, подключи hh.ru и запусти автопилот. Бесплатно и навсегда.</p>
+    <div class="actions"><a class="btn btn-primary" href="autopilot.html">Запустить автопилот</a><a class="btn btn-ghost" href="#">GitHub</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div style="max-width:260px">
+        <a class="brand" href="landing-isometric.html"><span class="mk"><svg viewBox="0 0 24 24"><path d="M5 19L12 5l7 14M8.5 14h7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>JobPilot</a>
+        <p style="margin-top:14px;font-size:14px;color:var(--muted);line-height:1.55">Open-source автопилот поиска работы для IT. Со своим AI-ключом, без подписок.</p>
+      </div>
+      <div class="col"><h4>Продукт</h4><a href="#how">Как работает</a><a href="#features">Возможности</a><a href="autopilot.html">Авто-отклики</a><a href="#sources">Платформы</a></div>
+      <div class="col"><h4>Ресурсы</h4><a href="#">Документация</a><a href="#">API-контракты</a><a href="#">Self-hosting</a><a href="#">GitHub</a></div>
+      <div class="col"><h4>Правовое</h4><a href="#">Конфиденциальность</a><a href="#">152-ФЗ</a><a href="#">Лицензия</a></div>
+    </div>
+    <div class="foot-b"><span>© 2026 JobPilot · MIT License</span><span>Сделано для тех, кто ищет, а не рассылает</span></div>
+  </div>
+</footer>
+
+<script>
+const tb=document.getElementById('themeBtn');
+tb&&tb.addEventListener('click',()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('jp-theme',n)}catch(e){}});
+
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+const b=document.getElementById('burger'),mmenu=document.getElementById('mmenu');
+function closeMenu(){b.classList.remove('x');mmenu.classList.remove('open')}
+b.addEventListener('click',()=>{const open=mmenu.classList.toggle('open');b.classList.toggle('x',open)});
+mmenu.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+
+// scroll-assembly: layers fade in one by one and stack loosely as you scroll the pinned hero
+const track=document.getElementById('track'),scene=document.getElementById('scene'),
+      cue=document.getElementById('cue'),
+      plates=[...document.querySelectorAll('.plate')],   // 0 bottom, 1 mid, 2 top
+      labs=[...document.querySelectorAll('.lab')];
+const bigScreen=matchMedia('(min-width:861px)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(track&&scene&&bigScreen){
+  scene.classList.add('smode');
+  const REST=[0,118,236];                             // loose final gaps (not tight)
+  const SEG=[[0.02,0.22],[0.30,0.26],[0.60,0.28]];    // [start,span] entrance per layer
+  const DRIFT=72;                                      // each layer drops in from this height
+  const clamp=v=>v<0?0:v>1?1:v;
+  const easeOut=t=>1-Math.pow(1-t,3);
+  let queued=false;
+  function apply(){
+    queued=false;
+    const total=track.offsetHeight-innerHeight;
+    const p=total>0?clamp(-track.getBoundingClientRect().top/total):0;
+    plates.forEach((pl,i)=>{
+      const pin=easeOut(clamp((p-SEG[i][0])/SEG[i][1]));
+      pl.style.opacity=pin.toFixed(3);
+      pl.style.transform='translateZ('+(REST[i]+(1-pin)*DRIFT).toFixed(1)+'px)';
+      const l=labs[i];if(l){const on=pin>.55;l.style.opacity=on?'1':'0';l.style.transform=on?'none':'translateY(8px)'}
+    });
+    scene.classList.toggle('assembled',p>.9);
+    if(cue)cue.style.opacity=clamp(1-p*5);
+  }
+  const onScroll=()=>{if(!queued){queued=true;requestAnimationFrame(apply)}};
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll,{passive:true});
+  apply();
+}
+
+const fine=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(fine){
+  const stack=document.getElementById('stack');
+  let sx=0,sy=0,cx=0,cy=0;
+  addEventListener('pointermove',e=>{
+    sx=e.clientX/innerWidth-.5;sy=e.clientY/innerHeight-.5},{passive:true});
+  (function loop(){
+    if(stack){cx+=(sx-cx)*.06;cy+=(sy-cy)*.06;
+      stack.style.transform='rotateX('+(56-cy*10)+'deg) rotateZ('+(-44+cx*10)+'deg)'}
+    requestAnimationFrame(loop)})();
+}
+</script>
+</body>
+</html>
