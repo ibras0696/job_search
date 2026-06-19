@@ -37,3 +37,4 @@ Thumbs.db
 infra/**/data/
 pgdata/
 miniodata/
+.claude/

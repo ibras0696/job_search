@@ -1,4 +1,4 @@
-"""Alembic environment — wired to the async engine + BaseDBModel metadata.
+"""Alembic environment - wired to the async engine + BaseDBModel metadata.
 
 DB URL comes from ``src.config.settings`` (single source of truth). All module
 models import here so autogenerate sees them.
@@ -17,10 +17,15 @@ from src.common.base_model import Base
 from src.config import settings
 
 # Import module models so their tables register on Base.metadata.
-# (Add imports here as modules define real models — empty in Sprint 0.)
+from src.modules.auth import models as _auth_models  # noqa: F401
+from src.modules.credentials import models as _credentials_models  # noqa: F401
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.postgres_dsn)
+
+# Honour a URL injected by the caller (e.g. the test harness targets an isolated
+# DB via cfg.set_main_option); otherwise fall back to the configured DSN.
+_DB_URL = config.get_main_option("sqlalchemy.url") or settings.postgres_dsn
+config.set_main_option("sqlalchemy.url", _DB_URL)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
@@ -30,7 +35,7 @@ target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=settings.postgres_dsn,
+        url=_DB_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -48,7 +53,7 @@ def _do_run_migrations(connection) -> None:
 
 async def run_migrations_online() -> None:
     connectable = async_engine_from_config(
-        {"sqlalchemy.url": settings.postgres_dsn},
+        {"sqlalchemy.url": _DB_URL},
         prefix="sqlalchemy.",
         poolclass=NullPool,
     )

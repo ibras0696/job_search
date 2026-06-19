@@ -1,7 +1,49 @@
 """ORM models for the `credentials` module (TZ §6). Extend `BaseDBModel`.
 
-Models are defined here during the owning sprint. The import keeps the module's
-metadata reachable by Alembic once tables are added.
+Encrypted platform/AI secrets. Only ciphertext is persisted; plaintext is never
+stored and never returned (TZ §5.3, §10).
 """
 
 from __future__ import annotations
+
+import enum
+import uuid
+
+from sqlalchemy import Boolean, ForeignKey, LargeBinary, String
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PgUUID  # noqa: N811
+from sqlalchemy.orm import Mapped, mapped_column
+
+from src.common.base_model import BaseDBModel
+
+
+class CredentialKind(enum.StrEnum):
+    """Whether the secret is for a job source or an AI provider (TZ §6)."""
+
+    SOURCE = "source"
+    LLM = "llm"
+
+
+class Credential(BaseDBModel):
+    """An encrypted secret owned by a user (TZ §6, §5.3)."""
+
+    __tablename__ = "credential"
+
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id"), index=True, nullable=False
+    )
+    kind: Mapped[CredentialKind] = mapped_column(
+        SAEnum(
+            CredentialKind,
+            name="credential_kind",
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        nullable=False,
+    )
+    provider: Mapped[str] = mapped_column(String(64), nullable=False)
+    encrypted_payload: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    last4: Mapped[str] = mapped_column(String(8), nullable=False)
+    is_valid: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # meta: base_url, model, scopes, expires_at (TZ §6).
+    meta: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)

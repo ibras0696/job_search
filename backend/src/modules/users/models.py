@@ -1,7 +1,11 @@
-"""ORM models for the `users` module (TZ §6). Extend `BaseDBModel`.
+"""ORM models for the `users` module (TZ §5.2).
 
-Models are defined here during the owning sprint. The import keeps the module's
-metadata reachable by Alembic once tables are added.
+The identity table is owned by `auth` (``auth.models.User``); this module
+re-exports it so layering stays explicit and no duplicate table is defined (DRY).
 """
 
 from __future__ import annotations
+
+from src.modules.auth.models import User
+
+__all__ = ["User"]
