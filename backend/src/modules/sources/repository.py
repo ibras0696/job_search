@@ -1,4 +1,4 @@
-"""Repository for the `sources` module — SQLAlchemy queries only (CONVENTIONS §1)."""
+"""Repository for the `sources` module - SQLAlchemy queries only (CONVENTIONS §1)."""
 
 from __future__ import annotations
 
