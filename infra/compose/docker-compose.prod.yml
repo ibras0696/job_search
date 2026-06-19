@@ -1,0 +1,99 @@
+# JobPilot — prod profile.
+# Extends dev base: restart policies, prod ENV flag, no volume mounts for src.
+# Usage: docker compose -f infra/compose/docker-compose.dev.yml \
+#                       -f infra/compose/docker-compose.prod.yml up -d
+
+x-env: &env
+  env_file: ../../.env
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+
+  api:
+    <<: [*env, *restart]
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 2
+    environment:
+      ENV: prod
+    # No src volume mount — image is the source of truth in prod.
+    volumes: []
+    expose:
+      - "8000"
+    ports: []
+
+  worker:
+    <<: [*env, *restart]
+    environment:
+      ENV: prod
+    volumes: []
+
+  beat:
+    <<: [*env, *restart]
+    environment:
+      ENV: prod
+    volumes: []
+
+  frontend:
+    # In prod, frontend is served as static assets via nginx-proxy.
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+      target: prod
+    <<: *restart
+    environment:
+      VIRTUAL_HOST: "${DOMAIN}"
+      LETSENCRYPT_HOST: "${DOMAIN}"
+      LETSENCRYPT_EMAIL: "${ACME_EMAIL}"
+    expose:
+      - "80"
+    ports: []
+
+  postgres:
+    <<: *restart
+
+  redis:
+    <<: *restart
+
+  rabbitmq:
+    <<: *restart
+
+  minio:
+    <<: *restart
+    ports: []   # not exposed externally in prod
+
+  # ── nginx-proxy (TLS termination + reverse proxy) ───────────────────
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy:1.6
+    <<: *restart
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - nginx_certs:/etc/nginx/certs:ro
+      - nginx_vhost:/etc/nginx/vhost.d
+      - nginx_html:/usr/share/nginx/html
+      - /var/run/docker.sock:/tmp/docker.sock:ro
+      - ../../infra/nginx/api.conf:/etc/nginx/vhost.d/${DOMAIN}_location:ro
+      - ../../infra/nginx/security.conf:/etc/nginx/conf.d/security.conf:ro
+
+  # ── acme-companion (Let's Encrypt auto-renew) ───────────────────────
+  acme-companion:
+    image: nginxproxy/acme-companion:2.4
+    <<: *restart
+    depends_on:
+      - nginx-proxy
+    volumes:
+      - nginx_certs:/etc/nginx/certs
+      - nginx_vhost:/etc/nginx/vhost.d
+      - nginx_html:/usr/share/nginx/html
+      - acme_data:/etc/acme.sh
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DEFAULT_EMAIL: "${ACME_EMAIL}"
+
+volumes:
+  nginx_certs:
+  nginx_vhost:
+  nginx_html:
+  acme_data:
