@@ -2,6 +2,14 @@
 @import 'tailwindcss';
 @import './styles/components.css';
 
+/* React mounts into #root — mirror body's flex shell so .side + .main
+   sit side-by-side exactly as the design HTML's direct body children do. */
+#root {
+  display: flex;
+  flex: 1;
+  min-height: 100vh;
+}
+
 /* Map design tokens into the Tailwind theme so utilities (bg-surface,
    text-ink, rounded-card, shadow-card...) resolve to the same source-of-truth
    variables used by the ported primitives (TZ §22). */

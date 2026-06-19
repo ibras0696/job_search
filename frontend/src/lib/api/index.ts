@@ -12,3 +12,5 @@ export { aiApi } from './ai';
 export type { MatchResult } from './ai';
 export { analyticsApi } from './analytics';
 export type { KpiCard, OverviewData } from './analytics';
+export { credentialsApi } from './credentials';
+export type { Credential, CreateCredentialPayload, CredentialKind, CredentialStatus } from './credentials';
