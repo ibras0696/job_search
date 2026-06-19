@@ -1,20 +1,75 @@
-"""HTTP layer for the `resumes` module — routers only, no business logic.
+"""HTTP layer for the `resumes` module - routers only, no business logic.
 
-Structured resumes, parsing, ATS check, PDF render (TZ §5.5).
-Endpoints are scaffolded here in Sprint 0; handlers stay thin and delegate to
-the service layer (CONVENTIONS §1). See docs/api/resumes.md for the contract.
+Structured resumes + AI analysis (TZ §5.5). Handlers parse the request, call the
+service, and return ``ApiResponse[T]`` (CONVENTIONS §1). See docs/api/resumes.md.
 """
 
 from __future__ import annotations
 
+import uuid  # noqa: TC003 - FastAPI resolves path-param annotations at runtime
+
 from fastapi import APIRouter
 
 from src.common.schemas import ApiResponse
+from src.modules.auth.dependencies import (
+    CurrentUserDep,  # noqa: TC001 - FastAPI resolves this annotation at runtime
+)
+from src.modules.resumes.schemas import (
+    ResumeAnalysisResult,
+    ResumeCreate,
+    ResumeUpdate,
+    ResumeView,
+)
+from src.modules.resumes.service import ResumesService
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
+_service = ResumesService()
 
-@router.get("/health", response_model=ApiResponse[dict])
-async def health() -> ApiResponse[dict]:
-    """Module liveness placeholder; replaced by real endpoints in later sprints."""
-    return ApiResponse[dict].success(data={"module": "resumes", "status": "scaffold"})
+
+@router.get("", response_model=ApiResponse[list[ResumeView]])
+async def list_resumes(current: CurrentUserDep) -> ApiResponse[list[ResumeView]]:
+    """List the current user's resumes (TZ §5.5)."""
+    items = await _service.list_resumes(current.user_id)
+    return ApiResponse[list[ResumeView]].success(data=items)
+
+
+@router.post("", response_model=ApiResponse[ResumeView])
+async def create_resume(
+    payload: ResumeCreate, current: CurrentUserDep
+) -> ApiResponse[ResumeView]:
+    """Create a resume from an uploaded file ref or pasted text (TZ §5.5)."""
+    view = await _service.create(current.user_id, payload)
+    return ApiResponse[ResumeView].success(data=view)
+
+
+@router.get("/{resume_id}", response_model=ApiResponse[ResumeView])
+async def get_resume(resume_id: uuid.UUID, current: CurrentUserDep) -> ApiResponse[ResumeView]:
+    """Fetch one owned resume (TZ §5.5)."""
+    view = await _service.get(current.user_id, resume_id)
+    return ApiResponse[ResumeView].success(data=view)
+
+
+@router.patch("/{resume_id}", response_model=ApiResponse[ResumeView])
+async def update_resume(
+    resume_id: uuid.UUID, payload: ResumeUpdate, current: CurrentUserDep
+) -> ApiResponse[ResumeView]:
+    """Update an owned resume (partial) (TZ §5.5)."""
+    view = await _service.update(current.user_id, resume_id, payload)
+    return ApiResponse[ResumeView].success(data=view)
+
+
+@router.delete("/{resume_id}", response_model=ApiResponse[dict])
+async def delete_resume(resume_id: uuid.UUID, current: CurrentUserDep) -> ApiResponse[dict]:
+    """Soft-delete an owned resume (TZ §5.5)."""
+    await _service.delete(current.user_id, resume_id)
+    return ApiResponse[dict].success(data={"deleted": True})
+
+
+@router.post("/{resume_id}/analyze", response_model=ApiResponse[ResumeAnalysisResult])
+async def analyze_resume(
+    resume_id: uuid.UUID, current: CurrentUserDep
+) -> ApiResponse[ResumeAnalysisResult]:
+    """Run AI analysis and persist structured fields (TZ §5.5, §24.3)."""
+    result = await _service.analyze(current.user_id, resume_id)
+    return ApiResponse[ResumeAnalysisResult].success(data=result)

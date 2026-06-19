@@ -1,20 +1,73 @@
-"""HTTP layer for the `applications` module — routers only, no business logic.
+"""HTTP layer for the `applications` module - routers only, no business logic.
 
-Manual/auto applications, funnel, follow-up (TZ §5.8, §9).
-Endpoints are scaffolded here in Sprint 0; handlers stay thin and delegate to
-the service layer (CONVENTIONS §1). See docs/api/applications.md for the contract.
+Manual applications + funnel (TZ §5.8, §9). Handlers parse the request, call the
+service, and return ``ApiResponse[T]`` (CONVENTIONS §1). See docs/api/applications.md.
 """
 
 from __future__ import annotations
 
+import uuid  # noqa: TC003 - FastAPI resolves path-param annotations at runtime
+
 from fastapi import APIRouter
 
 from src.common.schemas import ApiResponse
+from src.modules.applications.domain.stages import (
+    FunnelStage,  # noqa: TC001 - FastAPI resolves query-param annotations at runtime
+)
+from src.modules.applications.schemas import (
+    ApplicationCreate,
+    ApplicationView,
+    FunnelSummary,
+    StageTransition,
+)
+from src.modules.applications.service import ApplicationsService
+from src.modules.auth.dependencies import (
+    CurrentUserDep,  # noqa: TC001 - FastAPI resolves this annotation at runtime
+)
 
 router = APIRouter(prefix="/applications", tags=["applications"])
 
+_service = ApplicationsService()
 
-@router.get("/health", response_model=ApiResponse[dict])
-async def health() -> ApiResponse[dict]:
-    """Module liveness placeholder; replaced by real endpoints in later sprints."""
-    return ApiResponse[dict].success(data={"module": "applications", "status": "scaffold"})
+
+@router.post("", response_model=ApiResponse[ApplicationView])
+async def create_application(
+    payload: ApplicationCreate, current: CurrentUserDep
+) -> ApiResponse[ApplicationView]:
+    """Create an application ("otklik") from a resume + vacancy ref (TZ §5.8, §9)."""
+    view = await _service.create(current.user_id, payload)
+    return ApiResponse[ApplicationView].success(data=view)
+
+
+@router.get("", response_model=ApiResponse[list[ApplicationView]])
+async def list_applications(
+    current: CurrentUserDep, stage: FunnelStage | None = None
+) -> ApiResponse[list[ApplicationView]]:
+    """List the user's applications, optionally filtered by stage (TZ §9.2)."""
+    items = await _service.list_applications(current.user_id, stage=stage)
+    return ApiResponse[list[ApplicationView]].success(data=items)
+
+
+@router.get("/funnel", response_model=ApiResponse[FunnelSummary])
+async def funnel_summary(current: CurrentUserDep) -> ApiResponse[FunnelSummary]:
+    """Counts per funnel stage for the current user (TZ §9.2, §12)."""
+    summary = await _service.funnel_summary(current.user_id)
+    return ApiResponse[FunnelSummary].success(data=summary)
+
+
+@router.get("/{app_id}", response_model=ApiResponse[ApplicationView])
+async def get_application(
+    app_id: uuid.UUID, current: CurrentUserDep
+) -> ApiResponse[ApplicationView]:
+    """Fetch one owned application (TZ §5.8)."""
+    view = await _service.get(current.user_id, app_id)
+    return ApiResponse[ApplicationView].success(data=view)
+
+
+@router.post("/{app_id}/transition", response_model=ApiResponse[ApplicationView])
+async def transition_application(
+    app_id: uuid.UUID, payload: StageTransition, current: CurrentUserDep
+) -> ApiResponse[ApplicationView]:
+    """Advance an application to the target funnel stage if legal (TZ §9.2)."""
+    view = await _service.transition(current.user_id, app_id, payload.target)
+    return ApiResponse[ApplicationView].success(data=view)

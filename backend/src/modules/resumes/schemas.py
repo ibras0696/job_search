@@ -1,7 +1,51 @@
-"""Pydantic request/response schemas for the `resumes` module.
+"""Pydantic request/response schemas for the `resumes` module (CONVENTIONS §3).
 
-Format validation only — business rules live in `domain/` (CONVENTIONS §3).
-Filled in during the owning sprint.
+Format validation only - business rules (source consistency) live in `domain/`.
 """
 
 from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+from src.modules.resumes.models import ResumeSourceKind
+
+
+class ResumeCreate(BaseModel):
+    """POST /resumes body (TZ §5.5)."""
+
+    title: str = Field(min_length=1, max_length=255)
+    source_kind: ResumeSourceKind
+    file_ref: str | None = Field(default=None, max_length=512)
+    raw_text: str | None = None
+    meta: dict = Field(default_factory=dict)
+    is_default: bool = False
+
+
+class ResumeUpdate(BaseModel):
+    """PATCH /resumes/{id} body - partial."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    raw_text: str | None = None
+    file_ref: str | None = Field(default=None, max_length=512)
+    meta: dict | None = None
+    is_default: bool | None = None
+
+
+class ResumeView(BaseModel):
+    """Safe projection returned to the owner (TZ §5.5)."""
+
+    id: str
+    title: str
+    source_kind: ResumeSourceKind
+    file_ref: str | None
+    raw_text: str | None
+    meta: dict
+    is_default: bool
+
+
+class ResumeAnalysisResult(BaseModel):
+    """POST /resumes/{id}/analyze result (TZ §5.5, §24.3)."""
+
+    id: str
+    model: str
+    fields: dict
