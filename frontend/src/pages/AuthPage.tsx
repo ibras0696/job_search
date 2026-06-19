@@ -87,7 +87,7 @@ function ThemeToggle() {
   function toggle() {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('jp-theme', next); } catch (_) {}
+    try { localStorage.setItem('jp-theme', next); } catch { /* storage unavailable */ }
   }
   return (
     <button className="tbtn top-theme" onClick={toggle} aria-label="Сменить тему" style={{ position: 'fixed', top: 18, right: 18, zIndex: 5 }}>

@@ -1,4 +1,4 @@
-/* JobPilot component primitives — ported verbatim from design/app/foundation/base.css (TZ §22).
+/* JobPilot component primitives - ported verbatim from design/app/foundation/base.css (TZ §22).
    Reset, app shell, buttons, card, badge, score, inputs, table, kpi, tabs, avatar,
    toggle, progress, chip, modal, empty, skeleton, divider, charts, responsive. */
 
@@ -408,3 +408,117 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
 .step-li a{color:var(--accent);font-weight:500}
 .field-help{font-size:12px;color:var(--muted);margin-top:-8px}
 @media(max-width:980px){.conn-grid{grid-template-columns:1fr}}
+
+/* ═══ ADMIN - MODERATION ────────────────────────────────────────────────────── */
+.badge-adm{margin-left:auto;font-family:'Geist Mono';font-size:9.5px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--warn);background:var(--warn-soft);
+  padding:2px 7px;border-radius:5px}
+.mod-wrap{max-width:860px}
+.mod{padding:18px 20px;display:flex;gap:16px;align-items:center}
+.mod+.mod{margin-top:12px}
+.mod .av{width:46px;height:46px;border-radius:13px;font-size:15px}
+.mod .info{flex:1;min-width:0}
+.mod .info .em{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mod .info .mt{font-family:'Geist Mono';font-size:11.5px;color:var(--muted);margin-top:3px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mod .info .mt .ck{display:inline-flex;align-items:center;gap:4px;color:var(--ok)}
+.mod-actions{display:flex;gap:8px;flex-shrink:0}
+@media(max-width:720px){.mod{flex-wrap:wrap}.mod-actions{width:100%}.mod-actions .btn{flex:1;justify-content:center}}
+
+/* ═══ ADMIN - TABLES ────────────────────────────────────────────────────────── */
+.entity-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px}
+.etab{display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--surface);color:var(--muted);
+  font:inherit;font-size:13.5px;font-weight:500;white-space:nowrap;
+  transition:background .2s,color .2s,border-color .2s;cursor:pointer}
+.etab svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.etab.act{background:var(--accent);border-color:var(--accent);color:#fff}
+.etab .ec{font-family:'Geist Mono';font-size:11px;opacity:.7}
+.table-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.table-toolbar .input-icon-wrap{flex:1;min-width:200px;max-width:340px}
+.role-pill{font-family:'Geist Mono';font-size:11px;padding:2px 8px;border-radius:6px}
+.rp-seeker{background:var(--accent-soft);color:var(--accent)}
+.rp-admin{background:var(--warn-soft);color:var(--warn)}
+.st-active{color:var(--ok)}.st-pending{color:var(--warn)}.st-blocked{color:var(--danger)}
+.rowmenu{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);
+  background:var(--surface);display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.rowmenu svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.tfoot{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;
+  border-top:1px solid var(--line);font-family:'Geist Mono';font-size:12px;
+  color:var(--muted);flex-wrap:wrap;gap:10px}
+.pager{display:flex;gap:5px}
+.pager button{min-width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer}
+.pager button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.readonly-note{display:inline-flex;align-items:center;gap:6px;font-family:'Geist Mono';font-size:11px;color:var(--faint)}
+.readonly-note svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* ═══ ADMIN - SECURITY ──────────────────────────────────────────────────────── */
+.sec-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+.audit-row td{font-family:'Geist Mono';font-size:12.5px}
+.act-tag{font-family:'Geist Mono';font-size:11px;padding:2px 8px;border-radius:6px;
+  background:var(--surface2);color:var(--muted)}
+.act-tag.danger{background:var(--danger-soft);color:var(--danger)}
+.act-tag.ok{background:var(--ok-soft);color:var(--ok)}
+.act-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.cid{color:var(--faint)}
+.login-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.login-row:last-child{border-bottom:none}
+.login-row .li{width:34px;height:34px;border-radius:9px;background:var(--surface2);
+  display:grid;place-items:center;flex-shrink:0}
+.login-row .li svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.login-row .le{font-size:13.5px;font-weight:500}
+.login-row .lm{font-family:'Geist Mono';font-size:11px;color:var(--faint);margin-top:2px}
+.login-row .lt{margin-left:auto;font-family:'Geist Mono';font-size:11px;color:var(--muted)}
+.susp{padding:15px 18px;display:flex;gap:12px;align-items:flex-start}
+.susp+.susp{border-top:1px solid var(--line)}
+.susp .si{width:34px;height:34px;border-radius:9px;background:var(--danger-soft);
+  display:grid;place-items:center;flex-shrink:0}
+.susp .si svg{width:17px;height:17px;stroke:var(--danger);fill:none;stroke-width:2}
+.susp .st{font-size:13.5px;font-weight:500}
+.susp .sd{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:3px}
+.bl-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.bl-row:last-child{border-bottom:none}
+.bl-row .av{width:32px;height:32px;border-radius:9px;font-size:11px;
+  background:var(--danger-soft);color:var(--danger)}
+.bl-row .be{font-size:13px;font-weight:500}
+.bl-row .bm{font-family:'Geist Mono';font-size:10.5px;color:var(--faint)}
+@media(max-width:1040px){.sec-grid{grid-template-columns:1fr}}
+
+/* ═══ ADMIN - USER CARD ─────────────────────────────────────────────────────── */
+.back{display:inline-flex;align-items:center;gap:7px;font-family:'Geist Mono';
+  font-size:12.5px;color:var(--muted);margin-bottom:18px}
+.back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.back:hover{color:var(--ink)}
+.u-layout{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start}
+.u-card{padding:24px;text-align:center}
+.u-card .av{width:72px;height:72px;border-radius:20px;font-size:24px;margin:0 auto 14px}
+.u-card .ue{font-size:16px;font-weight:600;word-break:break-all}
+.u-card .ur{font-family:'Geist Mono';font-size:12px;color:var(--muted);margin-top:4px}
+.u-status{display:inline-flex;align-items:center;gap:7px;font-family:'Geist Mono';
+  font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;margin-top:14px}
+.u-status.active{background:var(--ok-soft);color:var(--ok)}
+.u-status.blocked{background:var(--danger-soft);color:var(--danger)}
+.u-status.pending{background:var(--warn-soft);color:var(--warn)}
+.u-meta{margin-top:20px;display:flex;flex-direction:column;gap:0;text-align:left}
+.u-meta .r{display:flex;justify-content:space-between;font-size:13px;
+  padding:10px 0;border-bottom:1px solid var(--line)}
+.u-meta .r:last-child{border-bottom:none}
+.u-meta .r .k{color:var(--muted)}
+.u-meta .r .v{font-family:'Geist Mono';font-weight:500}
+.u-actions{margin-top:20px;display:flex;flex-direction:column;gap:9px}
+.u-actions .btn{justify-content:center}
+.u-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.u-kpi{padding:16px}
+.u-kpi .v{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.u-kpi .l{font-family:'Geist Mono';font-size:11px;color:var(--muted);margin-top:4px}
+.mini-funnel{display:flex;gap:8px;padding:18px 20px}
+.mf-step{flex:1;text-align:center}
+.mf-step .mv{font-family:'Geist Mono';font-size:20px;font-weight:600}
+.mf-step .ml{font-size:11px;color:var(--muted);margin-top:2px}
+.mf-bar{height:6px;border-radius:99px;margin-top:8px}
+.act-feed{padding:6px 20px 14px}
+.af{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.af:last-child{border-bottom:none}
+.af .at{font-family:'Geist Mono';font-size:11px;color:var(--faint);width:90px;flex-shrink:0}
+@media(max-width:980px){.u-layout{grid-template-columns:1fr}.u-kpis{grid-template-columns:1fr 1fr}}
