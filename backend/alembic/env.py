@@ -17,8 +17,12 @@ from src.common.base_model import Base
 from src.config import settings
 
 # Import module models so their tables register on Base.metadata.
+from src.modules.applications import models as _applications_models  # noqa: F401
 from src.modules.auth import models as _auth_models  # noqa: F401
 from src.modules.credentials import models as _credentials_models  # noqa: F401
+from src.modules.interview import models as _interview_models  # noqa: F401
+from src.modules.notifications import models as _notifications_models  # noqa: F401
+from src.modules.resumes import models as _resumes_models  # noqa: F401
 
 config = context.config
 
