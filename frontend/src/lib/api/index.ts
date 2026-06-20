@@ -55,3 +55,18 @@ export type {
   AtsCheckResult,
   ResumeAnalysis,
 } from './resumes';
+export { chatApi } from './chat';
+export type {
+  ChatConversation,
+  ChatMessage,
+  ChatRole,
+  ConversationDetail,
+  CreateConversationPayload,
+  SendMessagePayload,
+} from './chat';
+export { complianceApi } from './compliance';
+export type {
+  PolicyInfo,
+  ConsentRecord,
+  ConsentPayload,
+} from './compliance';
