@@ -151,6 +151,7 @@ class ApplyService:
                 )
 
             application.stage = apply_rules.stage_after_apply(accepted=True)
+            application.external_ref = result.external_ref
             await ApplicationsRepository(session).add(application)
             return application, result.external_ref
 

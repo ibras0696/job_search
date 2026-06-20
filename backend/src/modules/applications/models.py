@@ -32,6 +32,9 @@ class Application(BaseDBModel):
     # vacancies are external and not persisted as rows in this slice.
     vacancy_ref: Mapped[str] = mapped_column(String(512), nullable=False)
     cover_letter: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # External id returned by the source connector when the application was sent
+    # (used later to sync status from the source). Null until sent (TZ §9).
+    external_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
     stage: Mapped[FunnelStage] = mapped_column(
         SAEnum(
             FunnelStage,
