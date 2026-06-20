@@ -68,6 +68,8 @@ services:
       - /app/node_modules
     environment:
       VITE_API_URL: http://localhost:8000
+      # Vite dev-server proxies /api to the api service over the compose network.
+      API_PROXY_TARGET: http://api:8000
 
   # ── PostgreSQL ──────────────────────────────────────────────────────
   postgres:

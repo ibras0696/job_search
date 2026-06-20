@@ -14,8 +14,10 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
+      // In Docker the api is reached by service name (API_PROXY_TARGET=http://api:8000);
+      // running Vite on the host falls back to localhost:8000.
       '/api': {
-        target: 'http://localhost:8000',
+        target: process.env.API_PROXY_TARGET || 'http://localhost:8000',
         changeOrigin: true,
       },
     },

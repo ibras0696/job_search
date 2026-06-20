@@ -12,11 +12,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install dependencies first for layer caching.
+# Install the package + deps. The project installs itself (packages = ["src"]),
+# so the source must be present at build time; copy pyproject + src together.
 COPY pyproject.toml ./
+COPY src ./src
 RUN pip install --upgrade pip && pip install ".[dev]"
 
-# App source.
+# Remaining app files (alembic, tests, configs). In dev the host volume shadows
+# /app and uvicorn --reload runs the mounted source.
 COPY . .
 
 EXPOSE 8000
