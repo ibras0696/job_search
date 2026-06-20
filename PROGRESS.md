@@ -58,7 +58,7 @@
 
 **Интеграционные швы:**
 - [x] `applications.apply` <-> `compliance` + `ai.cover_letter` + `sources.apply` + `notifications.notify`: сквозной `POST /applications/apply` через 5 DIP-протоколов, один UoW (consent-гейт -> письмо -> отправка -> воронка draft->sent -> notify+audit пост-коммит). `external_ref` источника пишется в строку.
-- [ ] `search` <-> source-credential: search передаёт `credential=None`; `sources/source_credential.py` уже умеет резолвить токен владельца. Связать при подключении OAuth.
+- [x] `search` <-> source-credential: search резолвит токен владельца через `resolve_source_credential` и передаёт его в `connector.search` (None = анонимно для публичных листингов).
 - [ ] Прод-секрет: JWT/`SECRET_ENCRYPTION_KEY` >=32 байт в ENV (сейчас dev-дефолт 20 байт, тесты варнят).
 - [ ] Frontend: live-WS подписка на `/notifications/ws` (сейчас список по REST).
 - [ ] Чистка MOCK-MOCK на путях с готовыми endpoint'ами.
