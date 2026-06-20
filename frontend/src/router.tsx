@@ -13,6 +13,7 @@ import { ChatPage } from '@/pages/ChatPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { FunnelPage } from '@/pages/FunnelPage';
 import { InterviewPage } from '@/pages/InterviewPage';
+import { LandingPage } from '@/pages/LandingPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { PolicyPage } from '@/pages/PolicyPage';
 import { ResumesPage } from '@/pages/ResumesPage';
@@ -23,7 +24,7 @@ import { VacancyPage } from '@/pages/VacancyPage';
 
 // Route tree mirroring the screens in design/app/ (TZ §22.1).
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/dashboard" replace /> },
+  { path: '/', element: <LandingPage /> },
   { path: '/auth', element: <AuthPage /> },
   { path: '/policy', element: <PolicyPage /> },
   {
