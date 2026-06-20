@@ -28,6 +28,7 @@ class AiTask(enum.StrEnum):
     MATCH = "match"
     SCORE_BATCH = "score_batch"
     FUNNEL_INSIGHTS = "funnel_insights"
+    INTERVIEW_PREP = "interview_prep"
 
 
 # Default model class per task (TZ §24.3 table). User overrides applied upstream.
@@ -38,6 +39,7 @@ TASK_MODEL_CLASS: dict[AiTask, ModelClass] = {
     AiTask.MATCH: ModelClass.MEDIUM,
     AiTask.SCORE_BATCH: ModelClass.CHEAP,
     AiTask.FUNNEL_INSIGHTS: ModelClass.MEDIUM,
+    AiTask.INTERVIEW_PREP: ModelClass.STRONG,
 }
 
 # Per-provider default model id for each class. New provider = one row (OCP).
