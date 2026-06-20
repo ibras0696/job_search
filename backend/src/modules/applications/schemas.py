@@ -18,6 +18,24 @@ class ApplicationCreate(BaseModel):
     cover_letter: str | None = None
 
 
+class ApplicationApply(BaseModel):
+    """POST /applications/apply body - the end-to-end apply pipeline (TZ §9, §24).
+
+    The owner picks a resume and a vacancy from a source. ``cover_letter`` is
+    optional: when absent, the ai layer generates one from the resume + vacancy.
+    ``auto_apply`` marks an autopilot send, which additionally requires the
+    auto-apply consent (TZ §10).
+    """
+
+    resume_id: str
+    source: str = Field(min_length=1, max_length=64)
+    vacancy_id: str = Field(min_length=1, max_length=512)
+    vacancy_title: str = Field(min_length=1, max_length=255)
+    vacancy_text: str = Field(min_length=1, max_length=20000)
+    cover_letter: str | None = Field(default=None, max_length=20000)
+    auto_apply: bool = False
+
+
 class StageTransition(BaseModel):
     """POST /applications/{id}/transition body (TZ §9.2)."""
 
@@ -25,13 +43,19 @@ class StageTransition(BaseModel):
 
 
 class ApplicationView(BaseModel):
-    """Safe projection returned to the owner (TZ §5.8)."""
+    """Safe projection returned to the owner (TZ §5.8).
+
+    ``external_ref`` carries the source's reference for a sent application (e.g.
+    an hh negotiation id). It is part of the apply result; persisting it on the
+    row needs a new ``application.external_ref`` column (flagged as a seam).
+    """
 
     id: str
     resume_id: str
     vacancy_ref: str
     cover_letter: str | None
     stage: FunnelStage
+    external_ref: str | None = None
 
 
 class FunnelSummary(BaseModel):

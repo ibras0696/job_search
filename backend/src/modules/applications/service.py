@@ -16,10 +16,12 @@ from src.modules.applications.domain.stages import FunnelStage
 from src.modules.applications.models import Application
 from src.modules.applications.repository import ApplicationsRepository
 from src.modules.applications.schemas import (
+    ApplicationApply,
     ApplicationCreate,
     ApplicationView,
     FunnelSummary,
 )
+from src.modules.applications.services.apply_service import ApplyService
 from src.modules.resumes.repository import ResumesRepository
 
 if TYPE_CHECKING:
@@ -44,7 +46,18 @@ def _parse_uuid(value: str) -> uuid.UUID:
 
 
 class ApplicationsService:
-    """Use-cases: create / list / get / transition / funnel summary."""
+    """Use-cases: create / apply / list / get / transition / funnel summary.
+
+    ``apply`` is the orchestrated end-to-end pipeline; it lives in ``ApplyService``
+    (CONVENTIONS §2) and is injected so tests can substitute its collaborators.
+    """
+
+    def __init__(self, apply_service: ApplyService | None = None) -> None:
+        self._apply = apply_service or ApplyService()
+
+    async def apply(self, owner_id: uuid.UUID, payload: ApplicationApply) -> ApplicationView:
+        """Run the end-to-end apply pipeline (TZ §9): gate -> letter -> send -> funnel."""
+        return await self._apply.apply(owner_id, payload)
 
     async def create(self, owner_id: uuid.UUID, payload: ApplicationCreate) -> ApplicationView:
         """Create an application from an owned resume + vacancy ref (TZ §5.8, §9)."""

@@ -15,6 +15,7 @@ from src.modules.applications.domain.stages import (
     FunnelStage,  # noqa: TC001 - FastAPI resolves query-param annotations at runtime
 )
 from src.modules.applications.schemas import (
+    ApplicationApply,
     ApplicationCreate,
     ApplicationView,
     FunnelSummary,
@@ -36,6 +37,15 @@ async def create_application(
 ) -> ApiResponse[ApplicationView]:
     """Create an application ("otklik") from a resume + vacancy ref (TZ §5.8, §9)."""
     view = await _service.create(current.user_id, payload)
+    return ApiResponse[ApplicationView].success(data=view)
+
+
+@router.post("/apply", response_model=ApiResponse[ApplicationView])
+async def apply_application(
+    payload: ApplicationApply, current: CurrentUserDep
+) -> ApiResponse[ApplicationView]:
+    """Run the end-to-end apply pipeline: consent -> cover letter -> send -> funnel (TZ §9)."""
+    view = await _service.apply(current.user_id, payload)
     return ApiResponse[ApplicationView].success(data=view)
 
 
