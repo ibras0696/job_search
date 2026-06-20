@@ -7,10 +7,34 @@ export type { LoginPayload, RegisterPayload } from './auth';
 export { sourcesApi } from './sources';
 export type { SourceInfo } from './sources';
 export { applicationsApi } from './applications';
-export type { Application, ApplicationStatus } from './applications';
+export type {
+  Application,
+  ApplicationStatus,
+  ApplicationDetail,
+  ApplicationListItem,
+  ApplicationVacancy,
+  ApplicationEvent,
+  ApplicationMessage,
+  FollowupSettings,
+  FollowupAttempt,
+  FunnelData,
+  FunnelColumn,
+} from './applications';
 export { aiApi } from './ai';
 export type { MatchResult } from './ai';
 export { analyticsApi } from './analytics';
 export type { KpiCard, OverviewData } from './analytics';
 export { credentialsApi } from './credentials';
 export type { Credential, CreateCredentialPayload, CredentialKind, CredentialStatus } from './credentials';
+export { resumesApi } from './resumes';
+export type {
+  ResumeSummary,
+  ResumeDetail,
+  ResumeParsed,
+  ResumeContacts,
+  ResumeExperience,
+  ResumeTemplate,
+  AtsIssue,
+  AtsCheckResult,
+  ResumeAnalysis,
+} from './resumes';
