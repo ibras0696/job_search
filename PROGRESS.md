@@ -16,11 +16,13 @@
 | Слой | Готово | Осталось |
 |---|---|---|
 | Инфра / DevOps (Спринт 0) | ✅ | мониторинг-дашборды по факту |
-| Backend ядро (auth -> отклик -> аналитика -> чат) | ✅ 13 модулей | 1 модуль-заглушка (superadmin) |
-| Frontend экраны | 🟡 17 из 20 | 3 экрана (Chat, AdminAnalytics, Policy) |
-| Тесты backend | ✅ 123 сценарных/доменных на реальной БД | растёт с модулями |
+| Backend модули | ✅ 14 из 14 реальные | прод-харднинг, интеграционные швы |
+| Frontend экраны | ✅ 20 из 20 1:1 | заменить MOCK-MOCK на реальные данные где есть API |
+| Тесты backend | ✅ 141 сценарных/доменных на реальной БД | растёт с интеграциями |
 
-Коммиты-вехи: каркас/инфра -> FE (auth..analytics) -> BE (auth..chat). Последние: `798c584` FE notifications/settings/interview/analytics, `7b9e280` chat, `bc1c4bf` compliance.
+**MVP-каркас закрыт целиком:** все экраны и все модули реализованы. Дальше - Волна G (сквозные интеграции + прод-харднинг) и вычистка MOCK-MOCK на путях с готовыми endpoint'ами.
+
+Коммиты-вехи: каркас/инфра -> FE (все 20 экранов) -> BE (все 14 модулей). Последние: `9b74dfb` FE chat/admin-analytics/policy, `8bab463` superadmin.
 
 ---
 
@@ -52,7 +54,7 @@
 | chat | ✅ | 5 | AI-ассистент: conversations + messages, assistant.py (AiTask.CHAT_ASSISTANT) |
 | interview | ✅ | 4 | AI-подготовка: generator (AiTask.INTERVIEW_PREP), persisted сессии, feedback |
 | compliance | ✅ | 4 | 152-ФЗ consent (grant/revoke + правила) + append-only audit + record_event() |
-| superadmin | 🟡 | 1 | заглушка. Нужно: модерация пользователей, таблицы сущностей, безопасность |
+| superadmin | ✅ | 5 | role-gated модерация (approve/block/unblock) + platform overview; аудит через compliance |
 
 **Интеграционные швы (TODO, выявлены агентами):**
 - [ ] `search` <-> source-credential: search передаёт `credential=None`; `sources/source_credential.py` уже умеет резолвить токен владельца. Связать при подключении OAuth.
@@ -81,10 +83,10 @@
 | Notifications | NotificationsPage | ✅ | список + unread + mark-read (бэк готов; live-WS hook TODO) |
 | Settings | SettingsPage | ✅ | профиль, тема, AI-провайдеры (через credentials) |
 | Interview | InterviewPage | ✅ | подготовка к интервью + Q&A + feedback |
-| Chat | ChatPage | ⬜ | ассистент-чат (бэк готов) |
+| Chat | ChatPage | ✅ | ассистент-чат на реальном /chat API |
 | Analytics | AnalyticsPage | ✅ | дашборд аналитики воронки (KPI + конверсии) |
-| Admin: Analytics | AdminAnalyticsPage | ⬜ | админ-аналитика |
-| Policy | PolicyPage | ⬜ | политика/152-ФЗ |
+| Admin: Analytics | AdminAnalyticsPage | ✅ | KPI + табы + очередь модерации (MOCK-MOCK до admin-analytics API) |
+| Policy | PolicyPage | ✅ | политика 152-ФЗ + consent/export/erase на compliance API |
 
 > Экраны со статусом ⬜ существуют как файлы-заглушки из каркаса - их нужно
 > реализовать 1:1 по дизайну, на примитивах base.css, с маркерами MOCK-MOCK (§23).
@@ -120,5 +122,5 @@
 - [x] Волна C: BE-1 (ai+sources) + BE-2 (search+analytics) + FE-1 (autopilot/search/vacancy)
 - [x] Волна D: FE (Resumes/Application/Funnel) + BE (notifications + interview реальные)
 - [x] Волна E: FE (Notifications/Settings/Interview/Analytics) + BE (chat + compliance реальные)
-- [ ] Волна F: FE (Chat/AdminAnalytics/Policy) + BE (superadmin реальный)
-- [ ] Волна G: интеграционные швы (сквозной сценарий поиск->письмо->отклик->воронка), live-WS на фронте, прод-харднинг секретов
+- [x] Волна F: FE (Chat/AdminAnalytics/Policy) + BE (superadmin) -> ВСЕ экраны и модули готовы
+- [ ] Волна G: интеграционные швы (сквозной сценарий поиск->письмо->отклик->воронка), live-WS на фронте, прод-харднинг секретов, чистка MOCK-MOCK
