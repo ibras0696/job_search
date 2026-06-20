@@ -16,11 +16,11 @@
 | Слой | Готово | Осталось |
 |---|---|---|
 | Инфра / DevOps (Спринт 0) | ✅ | мониторинг-дашборды по факту |
-| Backend ядро (auth -> отклик -> аналитика) | ✅ 9 модулей | 5 модулей-заглушек |
-| Frontend экраны | 🟡 10 из 20 | 10 экранов |
-| Тесты backend | ✅ 86 сценарных/доменных на реальной БД | растёт с модулями |
+| Backend ядро (auth -> отклик -> аналитика) | ✅ 11 модулей | 3 модуля-заглушки (chat, compliance, superadmin) |
+| Frontend экраны | 🟡 13 из 20 | 7 экранов |
+| Тесты backend | ✅ 97 сценарных/доменных на реальной БД | растёт с модулями |
 
-Коммиты-вехи: `d9c0328` каркас -> `99a24b5` инфра -> `75e25ea`/`796c9d0`/`11172fa` FE -> `87339d7`/`e28ea3a`/`50916ea`/`9004f27` BE.
+Коммиты-вехи: каркас/инфра -> FE (auth..funnel) -> BE (auth..notifications). Последние: `1d1a037` notifications, `1138d71` interview, `2e646e9` resumes/application/funnel.
 
 ---
 
@@ -48,9 +48,9 @@
 | search | ✅ | 1 | match-score domain (skills/title/exp) + сортировка, через SourceConnector (DIP) |
 | applications | ✅ | 5 | отклик из vacancy+resume, воронка §9.2, transition-правила в domain, summary |
 | analytics | ✅ | 2 | funnel (counts+conversions), overview KPI; FunnelStage из applications (DRY) |
-| notifications | 🟡 | 1 | заглушка. Нужно: WS ConnectionManager + in-app/email доставка, события воронки |
+| notifications | ✅ | 4 + WS | модель + ConnectionManager (WS) + EmailSender (адаптер); notify() для других модулей |
 | chat | 🟡 | 1 | заглушка. Нужно: ассистент-чат поверх AI-слоя |
-| interview | 🟡 | 1 | заглушка. Нужно: подготовка к интервью (вопросы/ответы через AI) |
+| interview | ✅ | 4 | AI-подготовка: generator (AiTask.INTERVIEW_PREP), persisted сессии, feedback |
 | compliance | 🟡 | 1 | заглушка. Нужно: согласие 152-ФЗ, политика, аудит-журнал |
 | superadmin | 🟡 | 1 | заглушка. Нужно: модерация пользователей, таблицы сущностей, безопасность |
 
@@ -75,10 +75,10 @@
 | Admin: Tables | AdminTablesPage | ✅ | таблицы сущностей |
 | Admin: Security | AdminSecurityPage | ✅ | аудит/безопасность |
 | Admin: User | AdminUserPage | ✅ | карточка пользователя |
-| Resumes | ResumesPage | ⬜ | каркас-файл, нужен 1:1 по resumes.html + analyze |
-| Application | ApplicationPage | ⬜ | деталь отклика + статус |
-| Funnel | FunnelPage | ⬜ | канбан воронки по стадиям |
-| Notifications | NotificationsPage | ⬜ | список уведомлений + WS |
+| Resumes | ResumesPage | ✅ | редактор + AI-анализ + ATS-ринг + галерея шаблонов |
+| Application | ApplicationPage | ✅ | вакансия + сопроводительное + тред + таймлайн + follow-up |
+| Funnel | FunnelPage | ✅ | KPI конверсий + канбан по стадиям + list-view |
+| Notifications | NotificationsPage | ⬜ | список уведомлений + WS (бэк готов) |
 | Settings | SettingsPage | ⬜ | профиль, тема, AI-провайдеры |
 | Interview | InterviewPage | ⬜ | подготовка к интервью |
 | Chat | ChatPage | ⬜ | ассистент-чат |
@@ -116,6 +116,7 @@
 - [x] Волна A: DevOps-1 (инфра) + BE-1 (auth+credentials) + FE-1 (Auth/Dashboard/Sources)
 - [x] Волна B: BE-2 (resumes+applications) + FE-2 (admin-экраны+UI-kit)
 - [x] Волна C: BE-1 (ai+sources) + BE-2 (search+analytics) + FE-1 (autopilot/search/vacancy)
-- [ ] Волна D: FE (Resumes/Application/Funnel/Settings) + BE (notifications реальный)
-- [ ] Волна E: FE (Chat/Interview/Analytics/Notifications/Policy) + BE (chat/interview/compliance)
-- [ ] Волна F: интеграционные швы (сквозной сценарий), superadmin, прод-харднинг
+- [x] Волна D: FE (Resumes/Application/Funnel) + BE (notifications + interview реальные)
+- [ ] Волна E: FE (Notifications/Settings/Interview/Analytics) + BE (chat реальный)
+- [ ] Волна F: FE (Chat/AdminAnalytics/Policy) + BE (compliance/superadmin реальные)
+- [ ] Волна G: интеграционные швы (сквозной сценарий), прод-харднинг секретов
