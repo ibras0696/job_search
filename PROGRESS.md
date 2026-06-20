@@ -16,11 +16,11 @@
 | Слой | Готово | Осталось |
 |---|---|---|
 | Инфра / DevOps (Спринт 0) | ✅ | мониторинг-дашборды по факту |
-| Backend ядро (auth -> отклик -> аналитика) | ✅ 11 модулей | 3 модуля-заглушки (chat, compliance, superadmin) |
-| Frontend экраны | 🟡 13 из 20 | 7 экранов |
-| Тесты backend | ✅ 97 сценарных/доменных на реальной БД | растёт с модулями |
+| Backend ядро (auth -> отклик -> аналитика -> чат) | ✅ 13 модулей | 1 модуль-заглушка (superadmin) |
+| Frontend экраны | 🟡 17 из 20 | 3 экрана (Chat, AdminAnalytics, Policy) |
+| Тесты backend | ✅ 123 сценарных/доменных на реальной БД | растёт с модулями |
 
-Коммиты-вехи: каркас/инфра -> FE (auth..funnel) -> BE (auth..notifications). Последние: `1d1a037` notifications, `1138d71` interview, `2e646e9` resumes/application/funnel.
+Коммиты-вехи: каркас/инфра -> FE (auth..analytics) -> BE (auth..chat). Последние: `798c584` FE notifications/settings/interview/analytics, `7b9e280` chat, `bc1c4bf` compliance.
 
 ---
 
@@ -49,9 +49,9 @@
 | applications | ✅ | 5 | отклик из vacancy+resume, воронка §9.2, transition-правила в domain, summary |
 | analytics | ✅ | 2 | funnel (counts+conversions), overview KPI; FunnelStage из applications (DRY) |
 | notifications | ✅ | 4 + WS | модель + ConnectionManager (WS) + EmailSender (адаптер); notify() для других модулей |
-| chat | 🟡 | 1 | заглушка. Нужно: ассистент-чат поверх AI-слоя |
+| chat | ✅ | 5 | AI-ассистент: conversations + messages, assistant.py (AiTask.CHAT_ASSISTANT) |
 | interview | ✅ | 4 | AI-подготовка: generator (AiTask.INTERVIEW_PREP), persisted сессии, feedback |
-| compliance | 🟡 | 1 | заглушка. Нужно: согласие 152-ФЗ, политика, аудит-журнал |
+| compliance | ✅ | 4 | 152-ФЗ consent (grant/revoke + правила) + append-only audit + record_event() |
 | superadmin | 🟡 | 1 | заглушка. Нужно: модерация пользователей, таблицы сущностей, безопасность |
 
 **Интеграционные швы (TODO, выявлены агентами):**
@@ -78,11 +78,11 @@
 | Resumes | ResumesPage | ✅ | редактор + AI-анализ + ATS-ринг + галерея шаблонов |
 | Application | ApplicationPage | ✅ | вакансия + сопроводительное + тред + таймлайн + follow-up |
 | Funnel | FunnelPage | ✅ | KPI конверсий + канбан по стадиям + list-view |
-| Notifications | NotificationsPage | ⬜ | список уведомлений + WS (бэк готов) |
-| Settings | SettingsPage | ⬜ | профиль, тема, AI-провайдеры |
-| Interview | InterviewPage | ⬜ | подготовка к интервью |
-| Chat | ChatPage | ⬜ | ассистент-чат |
-| Analytics | AnalyticsPage | ⬜ | дашборд аналитики воронки |
+| Notifications | NotificationsPage | ✅ | список + unread + mark-read (бэк готов; live-WS hook TODO) |
+| Settings | SettingsPage | ✅ | профиль, тема, AI-провайдеры (через credentials) |
+| Interview | InterviewPage | ✅ | подготовка к интервью + Q&A + feedback |
+| Chat | ChatPage | ⬜ | ассистент-чат (бэк готов) |
+| Analytics | AnalyticsPage | ✅ | дашборд аналитики воронки (KPI + конверсии) |
 | Admin: Analytics | AdminAnalyticsPage | ⬜ | админ-аналитика |
 | Policy | PolicyPage | ⬜ | политика/152-ФЗ |
 
@@ -107,7 +107,9 @@
 - Тесты сценарные на реальной Postgres; domain - юнит-тесты с ветками.
 - Фронт: `any` запрещён; MOCK-MOCK на все выдуманные данные (§23); десктоп/мобайл - разные слои; иконки Phosphor.
 - **ZERO em-dash** (— / –) везде. Проверка: `grep -rn $'—\|–'`, фикс: `perl -CSD -i -pe 's/\x{2014}/-/g; s/\x{2013}/-/g;'`.
-- После работы: обновить этот PROGRESS.md.
+- **Фронт: распаковывать конверт `ApiResponse<T>`.** Хуки возвращают `ApiResponse<T>` (`{ok,data,error,meta}`), данные лежат в `.data` (массив/объект - в `resp?.data`, не в `resp`). `tsc --noEmit` это пропускает, а `npm run build` (строже) валит - поэтому ВСЕГДА гонять `npm run build`, не только tsc.
+- Иконки Phosphor: проверять имя реального экспорта (напр. `Checks`, не выдуманный `CheckChecks`) - иначе build падает.
+- После работы: обновить этот PROGRESS.md (делает оркестратор централизованно, чтобы агенты не клобберили файл).
 
 ---
 
@@ -117,6 +119,6 @@
 - [x] Волна B: BE-2 (resumes+applications) + FE-2 (admin-экраны+UI-kit)
 - [x] Волна C: BE-1 (ai+sources) + BE-2 (search+analytics) + FE-1 (autopilot/search/vacancy)
 - [x] Волна D: FE (Resumes/Application/Funnel) + BE (notifications + interview реальные)
-- [ ] Волна E: FE (Notifications/Settings/Interview/Analytics) + BE (chat реальный)
-- [ ] Волна F: FE (Chat/AdminAnalytics/Policy) + BE (compliance/superadmin реальные)
-- [ ] Волна G: интеграционные швы (сквозной сценарий), прод-харднинг секретов
+- [x] Волна E: FE (Notifications/Settings/Interview/Analytics) + BE (chat + compliance реальные)
+- [ ] Волна F: FE (Chat/AdminAnalytics/Policy) + BE (superadmin реальный)
+- [ ] Волна G: интеграционные швы (сквозной сценарий поиск->письмо->отклик->воронка), live-WS на фронте, прод-харднинг секретов
