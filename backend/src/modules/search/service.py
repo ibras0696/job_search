@@ -25,6 +25,7 @@ from src.modules.search.domain.match import score_match
 from src.modules.search.schemas import ScoredVacancy, SearchRequest, SearchResult
 from src.modules.sources.connectors.base import SearchQuery
 from src.modules.sources.connectors.registry import get_connector
+from src.modules.sources.source_credential import resolve_source_credential
 
 if TYPE_CHECKING:
     import uuid
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
     from src.modules.resumes.models import Resume
     from src.modules.search.domain.match import ResumeSignals
     from src.modules.sources.connectors.base import SourceConnector, VacancyDTO
+    from src.modules.sources.source_credential import SourceCredential
 
 
 class SearchService:
@@ -49,11 +51,12 @@ class SearchService:
 
     async def search(self, owner_id: uuid.UUID, payload: SearchRequest) -> SearchResult:
         """Fetch + score + rank vacancies for one resume (TZ §5.7)."""
-        resume = await self._load_resume(owner_id, payload.resume_id)
+        resume, credential = await self._load_context(owner_id, payload)
         connector = self._connector_for(payload.source)
         self._ensure_readable(connector)
 
-        vacancies = await connector.search(self._query(payload), credential=None)
+        # Use the owner's source token when present; public listings stay anonymous.
+        vacancies = await connector.search(self._query(payload), credential=credential)
         resume_signals = resume_signals_from_meta(resume.meta, title=resume.title)
         scored = self._rank(vacancies, resume_signals, limit=payload.limit)
 
@@ -64,13 +67,21 @@ class SearchService:
             items=scored,
         )
 
-    async def _load_resume(self, owner_id: uuid.UUID, resume_id: str) -> Resume:
-        parsed = self._parse_uuid(resume_id)
+    async def _load_context(
+        self, owner_id: uuid.UUID, payload: SearchRequest
+    ) -> tuple[Resume, SourceCredential | None]:
+        """Load the owner's resume and decrypt the source credential in one read.
+
+        A missing source credential is not an error - reading public listings is
+        anonymous (the connector treats ``None`` as no token).
+        """
+        parsed = self._parse_uuid(payload.resume_id)
         async with UnitOfWork() as uow:
             resume = await ResumesRepository(uow.session).get_owned(parsed, owner_id)
             if resume is None:
                 raise NotFoundError("Resume not found.", code="resume_not_found")
-            return resume
+            credential = await resolve_source_credential(uow.session, owner_id, payload.source)
+            return resume, credential
 
     @staticmethod
     def _ensure_readable(connector: SourceConnector) -> None:
