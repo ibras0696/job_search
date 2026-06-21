@@ -5,8 +5,8 @@ import { test, expect } from '@playwright/test';
 // sideways, the mobile shell (bottom tab nav) renders, and capture proof.
 
 const MOBILE = { width: 390, height: 844 };
-const EMAIL = 'test.user@example.com';
-const PASSWORD = 'Sup3rSecret!';
+const EMAIL = 'admin@admin.com';
+const PASSWORD = 'admin';
 
 async function noHScroll(page: import('@playwright/test').Page) {
   return page.evaluate(() => ({
@@ -36,7 +36,7 @@ test('app routes render the mobile shell with no horizontal overflow', async ({ 
   await page.getByPlaceholder('you@example.com').fill(EMAIL);
   await page.getByPlaceholder('••••••••').first().fill(PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/admin\/moderation$/);
 
   // Mobile shell: bottom tab nav present.
   await expect(page.locator('.bottom-nav')).toBeVisible();
@@ -63,7 +63,7 @@ test('bottom-nav tap targets are reachable and navigate', async ({ page }) => {
   await page.getByPlaceholder('you@example.com').fill(EMAIL);
   await page.getByPlaceholder('••••••••').first().fill(PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/admin\/moderation$/);
   const links = page.locator('.bottom-nav a');
   const count = await links.count();
   expect(count).toBeGreaterThan(2);

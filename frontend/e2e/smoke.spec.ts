@@ -4,8 +4,8 @@ import { test, expect } from '@playwright/test';
 // JavaScript exception (catches the ApiResponse `.data`-depth unwrap bugs that
 // throw at render) and must not leak the literal "MOCK" placeholder into the UI.
 
-const EMAIL = process.env.E2E_EMAIL ?? 'test.user@example.com';
-const PASSWORD = process.env.E2E_PASSWORD ?? 'Sup3rSecret!';
+const EMAIL = process.env.E2E_EMAIL ?? 'admin@admin.com';
+const PASSWORD = process.env.E2E_PASSWORD ?? 'admin';
 
 const ROUTES = [
   '/dashboard',
@@ -33,7 +33,7 @@ test('every app route mounts cleanly with no leaked MOCK text', async ({ page })
   await page.getByPlaceholder('you@example.com').fill(EMAIL);
   await page.getByPlaceholder('••••••••').first().fill(PASSWORD);
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/admin\/moderation$/);
 
   const leaks: string[] = [];
   for (const route of ROUTES) {

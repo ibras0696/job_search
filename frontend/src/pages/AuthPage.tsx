@@ -180,8 +180,10 @@ function LoginView() {
     try {
       const res = await authApi.login({ email, password, remember });
       if (res.data.ok && res.data.data) {
-        setUser(mapUser(res.data.data.user));
-        navigate('/dashboard', { replace: true });
+        const u = mapUser(res.data.data.user);
+        setUser(u);
+        // Superadmins land in the admin area, seekers on their dashboard.
+        navigate(u.role === 'superadmin' ? '/admin/moderation' : '/dashboard', { replace: true });
       } else {
         setError(res.data.error?.message ?? 'Ошибка входа');
       }

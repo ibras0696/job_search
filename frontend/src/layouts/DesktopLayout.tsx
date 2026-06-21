@@ -4,7 +4,7 @@ import { ThemeSegmented } from '@/components/ThemeSegmented';
 import { Avatar } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 import { useAuth } from '@/contexts/AuthContext';
-import { NAV_GROUPS } from './nav';
+import { NAV_ADMIN, NAV_GROUPS } from './nav';
 
 // Initials from the display name (or email local-part) for the sidebar avatar.
 function initialsOf(name: string): string {
@@ -19,6 +19,7 @@ function initialsOf(name: string): string {
 export function DesktopLayout() {
   const { user, logout } = useAuth();
   const name = user?.displayName ?? user?.email ?? 'Аккаунт';
+  const groups = user?.role === 'superadmin' ? [...NAV_GROUPS, NAV_ADMIN] : NAV_GROUPS;
   return (
     <>
       <aside className="side">
@@ -29,7 +30,7 @@ export function DesktopLayout() {
           JobPilot
         </a>
         <nav className="snav">
-          {NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label}>
               <div className="sg">{group.label}</div>
               {group.items.map((item) => (

@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 
 test('wrong password shows the real error, not "server unavailable"', async ({ page }) => {
   await page.goto('/auth');
-  await page.getByPlaceholder('you@example.com').fill('test.user@example.com');
+  await page.getByPlaceholder('you@example.com').fill('admin@admin.com');
   await page.getByPlaceholder('••••••••').first().fill('definitely-wrong');
   await page.getByRole('button', { name: 'Войти' }).click();
   const alert = page.locator('.alert-err');
