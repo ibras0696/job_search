@@ -11,6 +11,20 @@ import { cn } from '@/components/ui/cn';
 
 type Mode = 'login' | 'register' | 'pending';
 
+// Current privacy-policy version the backend accepts (auth/domain/rules.py
+// CURRENT_POLICY_VERSION). Registration is rejected with consent_required if it
+// does not match.
+const CONSENT_VERSION = '1.0';
+
+// Surface the backend's error envelope. axios rejects on 4xx, so a failed
+// login/register lands in catch with the real message on err.response; only a
+// true network failure (no response) is genuinely "server unavailable".
+function authErrorMessage(e: unknown, fallback: string): string {
+  const resp = (e as { response?: { data?: { error?: { message?: string } | null } } })?.response;
+  if (!resp) return 'Сервер недоступен. Попробуйте позже.';
+  return resp.data?.error?.message ?? fallback;
+}
+
 // ─── SVG icon helpers (inline, matching the design SVGs exactly) ─────────────
 
 function IconArrow() {
@@ -171,8 +185,8 @@ function LoginView() {
       } else {
         setError(res.data.error?.message ?? 'Ошибка входа');
       }
-    } catch {
-      setError('Сервер недоступен. Попробуйте позже.');
+    } catch (e) {
+      setError(authErrorMessage(e, 'Ошибка входа'));
     } finally {
       setLoading(false);
     }
@@ -216,15 +230,14 @@ function RegisterView({ onRegistered }: { onRegistered: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      // MOCK-MOCK: consent_version hardcoded until GET /api/v1/compliance/policy returns current version
-      const res = await authApi.register({ email, password, consentVersion: 'v3-2026-06-12' });
+      const res = await authApi.register({ email, password, consentVersion: CONSENT_VERSION });
       if (res.data.ok) {
         onRegistered();
       } else {
         setError(res.data.error?.message ?? 'Ошибка регистрации');
       }
-    } catch {
-      setError('Сервер недоступен. Попробуйте позже.');
+    } catch (e) {
+      setError(authErrorMessage(e, 'Ошибка регистрации'));
     } finally {
       setLoading(false);
     }

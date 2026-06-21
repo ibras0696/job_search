@@ -33,7 +33,13 @@ client.interceptors.response.use(
   async (error: AxiosError) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
-    if (error.response?.status !== 401 || !original || original._retry) {
+    // Never silent-refresh on the auth endpoints themselves: a 401 from
+    // /auth/login means "wrong credentials", not "expired token". Retrying it
+    // through /auth/refresh would swallow the real error envelope and surface a
+    // misleading "server unavailable" to the user.
+    const isAuthCall = !!original?.url && original.url.includes('/auth/');
+
+    if (error.response?.status !== 401 || !original || original._retry || isAuthCall) {
       return Promise.reject(error);
     }
     original._retry = true;

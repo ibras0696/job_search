@@ -61,7 +61,11 @@
 - [x] `search` <-> source-credential: search резолвит токен владельца через `resolve_source_credential` и передаёт его в `connector.search` (None = анонимно для публичных листингов).
 - [ ] Прод-секрет: JWT/`SECRET_ENCRYPTION_KEY` >=32 байт в ENV (сейчас dev-дефолт 20 байт, тесты варнят).
 - [ ] Frontend: live-WS подписка на `/notifications/ws` (сейчас список по REST).
-- [ ] Чистка MOCK-MOCK на путях с готовыми endpoint'ами.
+- [x] **Связка бек<->фронт (de-mock, 2 волны суб-агентов):** прежний фронт был написан под выдуманный `docs/api/*.md` (неверные url/camelCase) - перенаведён на реальный контракт (`frontend/API_CONTRACT.md`, снят с живого OpenAPI). 16 экранов рендерят реальные данные с честными empty-state; MOCK-MOCK остался только там где нет эндпоинта (timeseries/by-platform графики, autopilot, generic admin tables).
+- [x] **Auth-фундамент:** `AuthContext` бутстрапит сессию через `GET /auth/me` на маунте; гвард роутов в `AppLayout`; пофикшен контракт логина (вложенный `user`, snake_case `display_name`); реальный юзер в сайдбаре.
+- [x] **Refresh-интерсептор:** очередь 401-waiter'ов при провале refresh не реджектилась (висла вечно) - под StrictMode двойной бутстрап вешал все гварженные роуты в blank. Пофикшено (`core/client.ts`).
+- [x] **Лендинг:** изометрическая сцена не появлялась - `overflow-x:hidden` на `.iso-landing` делал её scroll-контейнером и ломал `position:sticky`; заменено на `overflow-x:clip`.
+- [x] **E2E (Playwright):** landing-сцена (регресс), auth-флоу, all-routes smoke (нет утечки "MOCK"). 7/7 зелёные на живом docker-стеке.
 
 ---
 
@@ -79,8 +83,8 @@
 | Admin: Tables | AdminTablesPage | ✅ | таблицы сущностей |
 | Admin: Security | AdminSecurityPage | ✅ | аудит/безопасность |
 | Admin: User | AdminUserPage | ✅ | карточка пользователя |
-| Resumes | ResumesPage | ✅ | редактор + AI-анализ + ATS-ринг + галерея шаблонов |
-| Application | ApplicationPage | ✅ | вакансия + сопроводительное + тред + таймлайн + follow-up |
+| Resumes | ResumesPage | ✅ | список/создание/правка/удаление + set-default + AI-анализ (`/resumes`) |
+| Application | ApplicationPage | ✅ | деталь отклика + стадия + переходы (`/applications/{id}` + transition) |
 | Funnel | FunnelPage | ✅ | KPI конверсий + канбан по стадиям + list-view |
 | Notifications | NotificationsPage | ✅ | список + unread + mark-read (бэк готов; live-WS hook TODO) |
 | Settings | SettingsPage | ✅ | профиль, тема, AI-провайдеры (через credentials) |
