@@ -56,4 +56,18 @@ export const applicationsApi = {
 
   create: (data: { resume_id: string; vacancy_ref: string; cover_letter?: string }) =>
     client.post<ApiResponse<Application>>('/applications', data),
+
+  // End-to-end apply pipeline (consent -> cover letter -> source send -> funnel).
+  apply: (data: ApplyPayload) =>
+    client.post<ApiResponse<Application>>('/applications/apply', data),
 };
+
+export interface ApplyPayload {
+  resume_id: string;
+  source: string;
+  vacancy_id: string;
+  vacancy_title: string;
+  vacancy_text: string;
+  cover_letter?: string | null;
+  auto_apply: boolean;
+}

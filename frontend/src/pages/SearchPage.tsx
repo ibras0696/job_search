@@ -1,73 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Chip, Score, Skeleton } from '@/components/ui';
+import { useResumes } from '@/lib/hooks/useResumes';
+import { useSources } from '@/lib/hooks/useSources';
+import { useSearch } from '@/lib/hooks/useSearch';
+import type { SearchItem } from '@/lib/api/search';
 
 // ─── SearchPage - 1:1 with design/app/search.html (TZ §22) ───────────────────
 // All data is MOCK-MOCK (TZ §23). Endpoints listed per block.
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type SortOption = 'score' | 'date' | 'salary';
+type SortOption = 'score' | 'date';
 
-interface VacancyResult {
-  id: string;
-  initials: string;
-  bg: string;
-  title: string;
-  company: string;
-  location: string;
-  salaryLabel: string;
-  stack: string[];
-  source: string;
-  postedLabel: string;
-  matchScore: number;
-}
-
-// ─── MOCK-MOCK: search results - replace with POST /api/v1/search + GET /api/v1/search/results ─
-const MOCK_MOCK_results: VacancyResult[] = [
-  {
-    id: '1',
-    initials: 'YD',
-    bg: '#5b3df5',
-    title: 'Senior Python Developer',
-    company: 'Яндекс',
-    location: 'Москва - можно удалённо',
-    salaryLabel: 'от 350 000 руб.',
-    stack: ['Python', 'FastAPI', 'PostgreSQL', 'Kafka'],
-    source: 'hh.ru',
-    postedLabel: '2 часа назад',
-    matchScore: 94,
-  },
-  {
-    id: '2',
-    initials: 'AV',
-    bg: '#0a7c3f',
-    title: 'Backend Engineer (Python/Go)',
-    company: 'Avito',
-    location: 'удалённо',
-    salaryLabel: '300 000 - 420 000 руб.',
-    stack: ['Python', 'Go', 'Docker', 'k8s'],
-    source: 'SuperJob',
-    postedLabel: 'вчера',
-    matchScore: 88,
-  },
-  {
-    id: '3',
-    initials: 'OZ',
-    bg: '#d6001c',
-    title: 'Python Developer (Middle+)',
-    company: 'Ozon Tech',
-    location: 'Москва',
-    salaryLabel: 'от 250 000 руб.',
-    stack: ['Python', 'Django', 'PostgreSQL'],
-    source: 'hh.ru',
-    postedLabel: '3 дня назад',
-    matchScore: 71,
-  },
-];
-
-// ─── MOCK-MOCK: filter defaults - replace with user profile / saved search ────
+// Stack chips offered in the filter panel (UI affordance, sent to POST /search).
 const STACK_OPTIONS = ['Python', 'FastAPI', 'PostgreSQL', 'Go', 'Docker', 'Celery', 'Redis'];
 const DEFAULT_STACK_ON = new Set(['Python', 'FastAPI', 'PostgreSQL']);
 
@@ -94,31 +41,6 @@ function IconSquare() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
       <rect x="3" y="3" width="18" height="18" rx="3" />
-    </svg>
-  );
-}
-
-function IconTimeClock() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  );
-}
-
-function IconChevLeft() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 6l-6 6 6 6" />
-    </svg>
-  );
-}
-
-function IconChevRight() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 6l6 6-6 6" />
     </svg>
   );
 }
@@ -289,42 +211,54 @@ function FilterPanel({
   );
 }
 
-// ─── Vacancy card (result item) ───────────────────────────────────────────────
+// ─── Vacancy card (real scored result from POST /search) ─────────────────────
 
-function VacancyCard({ vac }: { vac: VacancyResult }) {
+function colorFor(seed: string): string {
+  const palette = ['#5b3df5', '#0a7c3f', '#d6001c', '#b6553a', '#1f6feb', '#7d5621'];
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return palette[h % palette.length];
+}
+
+function VacancyCard({ item, resumeId }: { item: SearchItem; resumeId: string | null }) {
+  const company = item.company ?? item.source;
+  const initials = (company || item.title).slice(0, 2).toUpperCase();
+  // The vacancy detail has no standalone endpoint, so carry the scored item
+  // through router state for /vacancy to render + apply against.
+  const to = { pathname: `/vacancy/${encodeURIComponent(item.external_id)}`, search: '' };
+  const navState = { vacancy: item, resumeId };
   return (
     <div className="card vac">
-      <span className="vac-logo" style={{ background: vac.bg }}>
-        {vac.initials}
+      <span className="vac-logo" style={{ background: colorFor(company) }}>
+        {initials}
       </span>
       <div className="vac-main">
         <div className="vac-top">
           <div>
-            <div className="vac-title">{vac.title}</div>
-            <div className="vac-co">{vac.company} - {vac.location}</div>
+            <div className="vac-title">{item.title}</div>
+            <div className="vac-co">{company}</div>
           </div>
-          <div className="vac-sal">{vac.salaryLabel}</div>
+          <Score value={item.score} />
         </div>
-        <div className="vac-tags">
-          {vac.stack.map((tag) => (
-            <Chip key={tag}>{tag}</Chip>
-          ))}
-        </div>
+        {item.reasons.length > 0 && (
+          <div className="vac-tags">
+            {item.reasons.slice(0, 4).map((reason, i) => (
+              <Chip key={i}>{reason}</Chip>
+            ))}
+          </div>
+        )}
         <div className="vac-foot">
           <span className="meta">
             <IconSquare />
-            {vac.source}
+            {item.source}
           </span>
-          <span className="meta">
-            <IconTimeClock />
-            {vac.postedLabel}
-          </span>
-          <Score value={vac.matchScore} />
           <span className="sp" style={{ flex: 1 }} />
-          <Link className="btn btn-ghost btn-sm" to={`/vacancy/${vac.id}`}>
-            Открыть
-          </Link>
-          <Link className="btn btn-primary btn-sm" to={`/vacancy/${vac.id}`}>
+          {item.url && (
+            <a className="btn btn-ghost btn-sm" href={item.url} target="_blank" rel="noreferrer">
+              На сайте
+            </a>
+          )}
+          <Link className="btn btn-primary btn-sm" to={to} state={navState}>
             <IconBolt />
             Откликнуться
           </Link>
@@ -353,35 +287,6 @@ function VacancySkeleton() {
   );
 }
 
-// ─── Pagination ───────────────────────────────────────────────────────────────
-
-function Pager({
-  current,
-  total,
-  onChange,
-}: {
-  current: number;
-  total: number;
-  onChange: (page: number) => void;
-}) {
-  const pages = Array.from({ length: total }, (_, i) => i + 1);
-  return (
-    <div className="pager">
-      <button onClick={() => onChange(Math.max(1, current - 1))}>
-        <IconChevLeft />
-      </button>
-      {pages.map((p) => (
-        <button key={p} className={p === current ? 'on' : ''} onClick={() => onChange(p)}>
-          {p}
-        </button>
-      ))}
-      <button onClick={() => onChange(Math.min(total, current + 1))}>
-        <IconChevRight />
-      </button>
-    </div>
-  );
-}
-
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 const DEFAULT_FILTERS: FilterState = {
@@ -396,37 +301,58 @@ const DEFAULT_FILTERS: FilterState = {
 export function SearchPage() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [sort, setSort] = useState<SortOption>('score');
-  const [page, setPage] = useState(1);
   const [filterOpen, setFilterOpen] = useState(false);
-  // MOCK-MOCK: loading state wires to POST /api/v1/search mutation
-  const [loading, setLoading] = useState(false);
+  const [resumeId, setResumeId] = useState<string>('');
+  const [source, setSource] = useState<string>('');
+
+  const resumesQ = useResumes();
+  const sourcesQ = useSources();
+  const search = useSearch();
+
+  const resumes = resumesQ.data ?? [];
+  const sources = sourcesQ.data ?? [];
+
+  // Default the pickers to the user's first resume + first available source.
+  const effectiveResumeId = resumeId || resumes.find((r) => r.is_default)?.id || resumes[0]?.id || '';
+  const effectiveSource = source || sources[0]?.name || '';
+
+  const searchData = search.data;
+  const items = useMemo(() => {
+    const raw = searchData?.items ?? [];
+    if (sort !== 'score') return raw;
+    return [...raw].sort((a, b) => b.score - a.score);
+  }, [searchData, sort]);
 
   function handleSearch() {
-    // MOCK-MOCK: replace with useMutation POST /api/v1/search
-    setLoading(true);
-    setTimeout(() => setLoading(false), 800);
+    if (!effectiveResumeId || !effectiveSource) return;
     setFilterOpen(false);
+    search.mutate({
+      resume_id: effectiveResumeId,
+      source: effectiveSource,
+      role: filters.role || null,
+      stack: [...filters.activeStack],
+      salary_from: filters.salaryFrom ? Number(filters.salaryFrom) : null,
+      location: filters.location || null,
+      is_remote: filters.remoteOnly,
+      limit: 20,
+    });
   }
 
   function handleReset() {
-    setFilters({
-      ...DEFAULT_FILTERS,
-      activeStack: new Set(DEFAULT_STACK_ON),
-    });
+    setFilters({ ...DEFAULT_FILTERS, activeStack: new Set(DEFAULT_STACK_ON) });
   }
+
+  const errorMessage =
+    search.error instanceof Error ? search.error.message : search.error ? 'Не удалось выполнить поиск' : null;
 
   return (
     <>
       <PageHeader
         crumb="Вакансии"
         title="Поиск вакансий"
-        // MOCK-MOCK: source count from GET /api/v1/sources (connected count)
-        sub="по 2 подключённым источникам"
+        sub={sources.length ? `${sources.length} доступных источников` : 'Подключите источник в разделе Источники'}
         actions={
-          <button
-            className="btn btn-secondary filter-fab"
-            onClick={() => setFilterOpen((p) => !p)}
-          >
+          <button className="btn btn-secondary filter-fab" onClick={() => setFilterOpen((p) => !p)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ width: 15, height: 15 }}>
               <path d="M4 6h16M7 12h10M10 18h4" />
             </svg>
@@ -436,7 +362,6 @@ export function SearchPage() {
       />
 
       <div className="search-layout">
-        {/* FILTERS */}
         <FilterPanel
           filters={filters}
           setFilters={setFilters}
@@ -445,41 +370,72 @@ export function SearchPage() {
           onReset={handleReset}
         />
 
-        {/* RESULTS */}
         <section>
-          <div className="res-head">
-            {/* MOCK-MOCK: total count from GET /api/v1/search/results */}
-            <div className="cnt">
-              Найдено <b>{MOCK_MOCK_results.length}</b> вакансий - дубли убраны
+          <div className="res-head" style={{ flexWrap: 'wrap', gap: 12 }}>
+            <div className="sortbar">
+              Резюме{' '}
+              <select className="input" value={effectiveResumeId} onChange={(e) => setResumeId(e.target.value)}>
+                {resumes.length === 0 && <option value="">нет резюме</option>}
+                {resumes.map((r) => (
+                  <option key={r.id} value={r.id}>{r.title}</option>
+                ))}
+              </select>
+            </div>
+            <div className="sortbar">
+              Источник{' '}
+              <select className="input" value={effectiveSource} onChange={(e) => setSource(e.target.value)}>
+                {sources.length === 0 && <option value="">нет источников</option>}
+                {sources.map((s) => (
+                  <option key={s.name} value={s.name}>{s.name}</option>
+                ))}
+              </select>
             </div>
             <div className="sortbar">
               Сортировка{' '}
-              <select
-                className="input"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortOption)}
-              >
+              <select className="input" value={sort} onChange={(e) => setSort(e.target.value as SortOption)}>
                 <option value="score">по матч-скору</option>
-                <option value="date">по дате</option>
-                <option value="salary">по зарплате</option>
+                <option value="date">по источнику</option>
               </select>
             </div>
+            <span className="sp" style={{ flex: 1 }} />
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={handleSearch}
+              disabled={search.isPending || !effectiveResumeId || !effectiveSource}
+            >
+              {search.isPending ? 'Поиск...' : 'Найти'}
+            </button>
           </div>
 
+          {resumes.length === 0 && (
+            <Card style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>
+              Добавьте резюме на странице <Link className="link" to="/resumes">Резюме</Link>, чтобы искать вакансии под него.
+            </Card>
+          )}
+
+          {errorMessage && (
+            <Card style={{ padding: 20, borderColor: 'var(--danger)', color: 'var(--danger)' }}>
+              {errorMessage}. Проверьте, что подключён источник и AI-ключ в разделе Источники.
+            </Card>
+          )}
+
           <div className="vac-list">
-            {loading ? (
+            {search.isPending ? (
               <>
                 <VacancySkeleton />
                 <VacancySkeleton />
                 <VacancySkeleton />
               </>
+            ) : search.isSuccess && items.length === 0 ? (
+              <Card style={{ padding: 24, textAlign: 'center', color: 'var(--muted)' }}>
+                Ничего не найдено. Поменяйте фильтры или источник.
+              </Card>
             ) : (
-              MOCK_MOCK_results.map((vac) => <VacancyCard key={vac.id} vac={vac} />)
+              items.map((item) => (
+                <VacancyCard key={`${item.source}:${item.external_id}`} item={item} resumeId={effectiveResumeId} />
+              ))
             )}
           </div>
-
-          {/* MOCK-MOCK: pagination from GET /api/v1/search/results (meta.total_pages) */}
-          <Pager current={page} total={4} onChange={setPage} />
         </section>
       </div>
     </>
