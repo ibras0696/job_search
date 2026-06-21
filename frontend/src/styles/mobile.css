@@ -1,16 +1,57 @@
 /* Mobile layer (TZ §13.2 / CONVENTIONS §6): native bottom nav, not a squeezed
    desktop. Uses the same design tokens. */
 
+/* #root is the desktop flex shell (.side + .main). On mobile the shell is the
+   only child; as a flex item it grows to its content's max width (the kanban,
+   wide tab rows...) instead of the viewport, causing page-wide horizontal
+   scroll. Make #root a block on the mobile route so the shell is viewport-width
+   and inner overflow (e.g. the kanban) scrolls inside its own container. */
+#root:has(.mobile-shell) {
+  display: block;
+  /* #root is a flex item of the flex body; min-width:auto would let its
+     min-content (a wide tab row) force it past the viewport. Allow it to
+     shrink so inner scroll containers (tabs) actually scroll. */
+  min-width: 0;
+}
+
 .mobile-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
+  min-width: 0;
+  /* Hard guarantee against page-level horizontal scroll: clip anything that
+     still exceeds the viewport. `clip` (not `hidden`) does not create a scroll
+     container, so it has no side effects (no sticky pages on mobile anyway).
+     Scrollable rows (tabs) keep their own overflow-x:auto. */
+  overflow-x: clip;
 }
 .mobile-main {
   flex: 1;
   min-width: 0;
   padding: 18px 16px calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Funnel kanban: 5 fixed columns scroll sideways on desktop; on mobile stack
+   them into one column so the page never scrolls horizontally. */
+.mobile-main .kanban {
+  grid-template-columns: 1fr;
+  overflow-x: visible;
+}
+
+/* Tab rows (filters on notifications/analytics/admin) have a min-content wider
+   than the phone; without internal scroll they force the whole page wide. Let
+   the row scroll horizontally instead. */
+.mobile-main .tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+.mobile-main .tabs::-webkit-scrollbar {
+  display: none;
+}
+.mobile-main .tabs > * {
+  flex: 0 0 auto;
 }
 .bottom-nav {
   position: fixed;

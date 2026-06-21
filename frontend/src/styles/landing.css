@@ -9,6 +9,10 @@
    landing route so it is a normal full-width block (mirrors the auth page). */
 #root:has(.iso-landing) {
   display: block;
+  /* Flex item of the flex body: min-width:auto would let the wide isometric
+     stack force #root past the viewport (overflow-x:clip does not clamp
+     min-content). Allow it to shrink so the clip actually contains the scene. */
+  min-width: 0;
 }
 
 .iso-landing {

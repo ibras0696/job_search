@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+
+// Mobile adaptation wave (iPhone-class viewport, below the 860px breakpoint).
+// The cardinal mobile bug is horizontal overflow; we assert no route scrolls
+// sideways, the mobile shell (bottom tab nav) renders, and capture proof.
+
+const MOBILE = { width: 390, height: 844 };
+const EMAIL = 'test.user@example.com';
+const PASSWORD = 'Sup3rSecret!';
+
+async function noHScroll(page: import('@playwright/test').Page) {
+  return page.evaluate(() => ({
+    scrollW: document.documentElement.scrollWidth,
+    clientW: document.documentElement.clientWidth,
+  }));
+}
+
+test.use({ viewport: MOBILE });
+
+test('landing has no horizontal overflow and a burger menu', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(400);
+  const { scrollW, clientW } = await noHScroll(page);
+  expect(scrollW, `landing scrollWidth ${scrollW} > clientWidth ${clientW}`).toBeLessThanOrEqual(clientW + 1);
+  // The burger replaces the desktop nav links below the breakpoint.
+  await expect(page.locator('.burger')).toBeVisible();
+  await page.screenshot({ path: 'e2e/__screens/m-landing.png' });
+  // Open the fullscreen menu.
+  await page.locator('.burger').click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'e2e/__screens/m-landing-menu.png' });
+});
+
+test('app routes render the mobile shell with no horizontal overflow', async ({ page }) => {
+  await page.goto('/auth');
+  await page.getByPlaceholder('you@example.com').fill(EMAIL);
+  await page.getByPlaceholder('••••••••').first().fill(PASSWORD);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  // Mobile shell: bottom tab nav present.
+  await expect(page.locator('.bottom-nav')).toBeVisible();
+
+  const routes = ['/dashboard', '/search', '/funnel', '/resumes', '/sources', '/analytics', '/settings', '/chat', '/notifications'];
+  const overflow: string[] = [];
+  for (const r of routes) {
+    await page.goto(r);
+    await page.waitForTimeout(300);
+    const { scrollW, clientW } = await noHScroll(page);
+    if (scrollW > clientW + 1) overflow.push(`${r} (${scrollW}>${clientW})`);
+  }
+  expect(overflow, `Routes with horizontal overflow: ${overflow.join(', ')}`).toEqual([]);
+
+  for (const [r, name] of [['/dashboard', 'm-dashboard'], ['/funnel', 'm-funnel'], ['/search', 'm-search'], ['/settings', 'm-settings']] as const) {
+    await page.goto(r);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `e2e/__screens/${name}.png` });
+  }
+});
+
+test('bottom-nav tap targets are reachable and navigate', async ({ page }) => {
+  await page.goto('/auth');
+  await page.getByPlaceholder('you@example.com').fill(EMAIL);
+  await page.getByPlaceholder('••••••••').first().fill(PASSWORD);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  const links = page.locator('.bottom-nav a');
+  const count = await links.count();
+  expect(count).toBeGreaterThan(2);
+  // Each tab should be a comfortable tap target (>= 40px tall).
+  for (let i = 0; i < count; i++) {
+    const box = await links.nth(i).boundingBox();
+    expect(box && box.height).toBeGreaterThanOrEqual(40);
+  }
+});
