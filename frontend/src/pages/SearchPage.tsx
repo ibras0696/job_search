@@ -7,8 +7,9 @@ import { useSources } from '@/lib/hooks/useSources';
 import { useSearch } from '@/lib/hooks/useSearch';
 import type { SearchItem } from '@/lib/api/search';
 
-// ─── SearchPage - 1:1 with design/app/search.html (TZ §22) ───────────────────
-// All data is MOCK-MOCK (TZ §23). Endpoints listed per block.
+// ─── SearchPage - wired to POST /search (AI-scored) ──────────────────────────
+// Resume picker (GET /resumes) + source picker (GET /sources) + filters ->
+// POST /search. Results carry their scored SearchItem to /vacancy via router state.
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

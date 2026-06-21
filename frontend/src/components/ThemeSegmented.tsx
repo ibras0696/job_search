@@ -2,7 +2,7 @@ import { Moon, Sun } from '@phosphor-icons/react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/components/ui/cn';
 
-// Maps to .themeseg in base.css — sidebar light/dark segmented control.
+// Maps to .themeseg in base.css - sidebar light/dark segmented control.
 
 export function ThemeSegmented() {
   const { theme, setTheme } = useTheme();

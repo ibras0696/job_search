@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button, Input } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
 
-// ─── Auth page: login / register / pending — 1:1 with design/app/auth.html ───
+// ─── Auth page: login / register / pending - 1:1 with design/app/auth.html ───
 // Theme toggle writes to localStorage + document.documentElement.dataset.theme
 // exactly as the design HTML does.
 

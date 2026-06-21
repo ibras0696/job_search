@@ -1,4 +1,4 @@
-// Mirrors backend src/common/schemas.py — ApiResponse[T] = {ok, data, error, meta}.
+// Mirrors backend src/common/schemas.py - ApiResponse[T] = {ok, data, error, meta}.
 
 export interface ApiError {
   code: string;

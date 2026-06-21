@@ -4,7 +4,7 @@ import { useDevice } from '@/contexts/DeviceContext';
 import { DesktopLayout } from './DesktopLayout';
 import { MobileLayout } from './MobileLayout';
 
-// One codebase, two UI layers — `useDevice()` picks the shell (CONVENTIONS §6).
+// One codebase, two UI layers - `useDevice()` picks the shell (CONVENTIONS §6).
 // Gated on a live session: unauthenticated visitors are sent to /auth.
 
 export function AppLayout() {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-// Maps to .top / .crumb / .sub in base.css — the standard page header.
+// Maps to .top / .crumb / .sub in base.css - the standard page header.
 
 export function PageHeader({
   crumb,
