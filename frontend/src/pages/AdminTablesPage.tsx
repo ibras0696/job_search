@@ -10,105 +10,21 @@ import {
   Users,
 } from '@phosphor-icons/react';
 import { PageHeader } from '@/components/PageHeader';
-import { Card } from '@/components/ui';
+import { Badge, Card } from '@/components/ui';
+import { useSuperadminUsers, useSuperadminOverview } from '@/lib/hooks/useSuperadmin';
+import type { SuperadminUser } from '@/lib/api/superadmin';
 
-// ─── AdminTablesPage - 1:1 with design/app/admin-tables.html ─────────────────
-// All table data is MOCK-MOCK (TZ §23) until GET /api/v1/admin/tables/* lands.
+// ─── AdminTablesPage ──────────────────────────────────────────────────────────
+// MOCK-MOCK (full page, partial real): No generic /admin/tables/* endpoint exists
+// (API_CONTRACT.md "No endpoint exists"). The Users tab is wired to the real
+// GET /superadmin/users. All other entity tabs (applications, vacancies,
+// credentials, auditlog) show placeholders - no browseable table endpoint exists.
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type EntityType = 'users' | 'applications' | 'vacancies' | 'credentials' | 'auditlog';
 type UserRole = 'seeker' | 'superadmin';
 type UserStatus = 'active' | 'pending' | 'blocked';
-
-interface UserRow {
-  id: string;
-  initials: string;
-  avatarBg: string;
-  avatarColor: string;
-  email: string;
-  role: UserRole;
-  status: UserStatus;
-  applications: number | null;
-  lastLogin: string;
-  registeredAt: string;
-}
-
-// ─── MOCK-MOCK dataset - replace with GET /api/v1/admin/tables/users ──────────
-const MOCK_MOCK_users: UserRow[] = [
-  {
-    id: 'u1',
-    initials: 'ИА',
-    avatarBg: 'var(--accent-soft)',
-    avatarColor: 'var(--accent)',
-    email: 'davea5201@zohomail.com',
-    role: 'seeker',
-    status: 'active',
-    applications: 142,
-    lastLogin: 'сегодня 09:14',
-    registeredAt: '12.04.2026',
-  },
-  {
-    id: 'u2',
-    initials: 'ам',
-    avatarBg: 'var(--accent-soft)',
-    avatarColor: 'var(--accent)',
-    email: 'a.morozov@gmail.com',
-    role: 'seeker',
-    status: 'pending',
-    applications: 0,
-    lastLogin: '-',
-    registeredAt: '19.06.2026',
-  },
-  {
-    id: 'u3',
-    initials: 'SA',
-    avatarBg: 'var(--warn-soft)',
-    avatarColor: 'var(--warn)',
-    email: 'root@jobpilot.io',
-    role: 'superadmin',
-    status: 'active',
-    applications: null,
-    lastLogin: 'сегодня 08:00',
-    registeredAt: '01.01.2026',
-  },
-  {
-    id: 'u4',
-    initials: 'tt',
-    avatarBg: 'var(--danger-soft)',
-    avatarColor: 'var(--danger)',
-    email: 'test12834@tempmail.io',
-    role: 'seeker',
-    status: 'blocked',
-    applications: 3,
-    lastLogin: '15.06.2026',
-    registeredAt: '14.06.2026',
-  },
-  {
-    id: 'u5',
-    initials: 'ек',
-    avatarBg: 'var(--accent-soft)',
-    avatarColor: 'var(--accent)',
-    email: 'e.kuznetsova@yandex.ru',
-    role: 'seeker',
-    status: 'active',
-    applications: 67,
-    lastLogin: 'вчера 21:30',
-    registeredAt: '02.05.2026',
-  },
-  {
-    id: 'u6',
-    initials: 'ди',
-    avatarBg: 'var(--accent-soft)',
-    avatarColor: 'var(--accent)',
-    email: 'd.ivanov@mail.ru',
-    role: 'seeker',
-    status: 'active',
-    applications: 211,
-    lastLogin: 'сегодня 07:02',
-    registeredAt: '18.03.2026',
-  },
-];
 
 // ─── Entity tab definitions ───────────────────────────────────────────────────
 
@@ -118,15 +34,6 @@ interface EntityTab {
   count: string;
   icon: React.ReactNode;
 }
-
-// MOCK-MOCK: entity counts from GET /api/v1/admin/tables/counts
-const MOCK_MOCK_entity_tabs: EntityTab[] = [
-  { id: 'users', label: 'Users', count: '1 284', icon: <Users size={15} /> },
-  { id: 'applications', label: 'Applications', count: '18.2k', icon: <Lightning size={15} /> },
-  { id: 'vacancies', label: 'Vacancies', count: '42.7k', icon: <MagnifyingGlass size={15} /> },
-  { id: 'credentials', label: 'Credentials', count: '2 940', icon: <Lock size={15} /> },
-  { id: 'auditlog', label: 'AuditLog', count: '94.1k', icon: <FileText size={15} /> },
-];
 
 // ─── Status cell ──────────────────────────────────────────────────────────────
 
@@ -150,7 +57,7 @@ function RolePill({ role }: { role: UserRole }) {
   );
 }
 
-// ─── Users table ──────────────────────────────────────────────────────────────
+// ─── Users table (real data from GET /superadmin/users) ──────────────────────
 
 function UsersTable({
   rows,
@@ -158,17 +65,34 @@ function UsersTable({
   statusFilter,
   roleFilter,
 }: {
-  rows: UserRow[];
+  rows: SuperadminUser[];
   searchQuery: string;
   statusFilter: string;
   roleFilter: string;
 }) {
   const filtered = rows.filter((r) => {
-    const matchSearch = r.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchSearch = r.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (r.display_name ?? '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchStatus = statusFilter === 'all' || r.status === statusFilter;
     const matchRole = roleFilter === 'all' || r.role === roleFilter;
     return matchSearch && matchStatus && matchRole;
   });
+
+  if (filtered.length === 0) {
+    return (
+      <Card>
+        <div className="empty">
+          <div className="empty-icon">
+            <Users size={26} color="var(--faint)" />
+          </div>
+          <h4>Нет пользователей</h4>
+          <p style={{ color: 'var(--muted)', fontSize: 13 }}>
+            {rows.length > 0 ? 'Нет результатов по фильтру' : 'Пользователи ещё не зарегистрированы'}
+          </p>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -177,72 +101,66 @@ function UsersTable({
           <thead>
             <tr>
               <th>Email</th>
+              <th>Имя</th>
               <th>Роль</th>
               <th>Статус</th>
-              <th>Откликов</th>
               <th>Последний вход</th>
               <th>Регистрация</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((row) => (
-              <tr key={row.id}>
-                <td>
-                  <div className="cell-company">
-                    <span
-                      className="logo-sq"
-                      style={{
-                        background: row.avatarBg,
-                        color: row.avatarColor,
-                      }}
-                    >
-                      {row.initials}
-                    </span>
-                    {row.email}
-                  </div>
-                </td>
-                <td><RolePill role={row.role} /></td>
-                <td><StatusCell status={row.status} /></td>
-                <td className="mono">
-                  {row.applications === null ? (
-                    <span style={{ color: 'var(--faint)' }}>-</span>
-                  ) : (
-                    row.applications
-                  )}
-                </td>
-                <td className="mono" style={{ color: row.lastLogin === '-' ? 'var(--faint)' : 'var(--muted)' }}>
-                  {row.lastLogin}
-                </td>
-                <td className="mono" style={{ color: 'var(--muted)' }}>{row.registeredAt}</td>
-                <td>
-                  <Link to={`/admin/users/${row.id}`} className="rowmenu" aria-label="Открыть пользователя">
-                    <ArrowRight size={15} />
-                  </Link>
-                </td>
-              </tr>
-            ))}
+            {filtered.map((row) => {
+              const registeredAt = new Date(row.created_at).toLocaleDateString('ru-RU');
+              const lastLogin = row.last_login_at
+                ? new Date(row.last_login_at).toLocaleDateString('ru-RU')
+                : '-';
+              const initials = row.display_name
+                ? row.display_name.split(' ').map((p) => p[0] ?? '').join('').slice(0, 2).toUpperCase()
+                : row.email.slice(0, 2).toUpperCase();
+
+              return (
+                <tr key={row.id}>
+                  <td>
+                    <div className="cell-company">
+                      <span
+                        className="logo-sq"
+                        style={{
+                          background: row.status === 'blocked' ? 'var(--danger-soft)' : 'var(--accent-soft)',
+                          color: row.status === 'blocked' ? 'var(--danger)' : 'var(--accent)',
+                        }}
+                      >
+                        {initials}
+                      </span>
+                      {row.email}
+                    </div>
+                  </td>
+                  <td>{row.display_name ?? '-'}</td>
+                  <td><RolePill role={row.role as UserRole} /></td>
+                  <td><StatusCell status={row.status} /></td>
+                  <td className="mono" style={{ color: lastLogin === '-' ? 'var(--faint)' : 'var(--muted)' }}>
+                    {lastLogin}
+                  </td>
+                  <td className="mono" style={{ color: 'var(--muted)' }}>{registeredAt}</td>
+                  <td>
+                    <Link to={`/admin/users/${row.id}`} className="rowmenu" aria-label="Открыть пользователя">
+                      <ArrowRight size={15} />
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      {/* MOCK-MOCK: pagination wires to GET /api/v1/admin/tables/users?page=N */}
       <div className="tfoot">
-        <span data-mock="MOCK-MOCK">Показано 1-{filtered.length} из 1 284</span>
-        <div className="pager">
-          <button aria-label="Назад">&#8249;</button>
-          <button className="on">1</button>
-          <button>2</button>
-          <button>3</button>
-          <button>...</button>
-          <button>214</button>
-          <button aria-label="Вперёд">&#8250;</button>
-        </div>
+        <span>Показано {filtered.length} из {rows.length}</span>
       </div>
     </Card>
   );
 }
 
-// ─── Placeholder for non-Users entities ──────────────────────────────────────
+// ─── Placeholder for non-Users entities (MOCK-MOCK: no endpoint) ──────────────
 
 function EntityPlaceholder({ entity }: { entity: EntityType }) {
   const labels: Record<EntityType, string> = {
@@ -254,14 +172,16 @@ function EntityPlaceholder({ entity }: { entity: EntityType }) {
   };
 
   return (
-    <Card>
-      {/* MOCK-MOCK: replace with GET /api/v1/admin/tables/{entity} */}
+    // MOCK-MOCK: no /admin/tables/{entity} endpoint exists (API_CONTRACT.md)
+    <Card data-mock="MOCK-MOCK">
       <div className="empty">
         <div className="empty-icon">
           <Briefcase size={26} color="var(--faint)" />
         </div>
         <h4>{labels[entity]}</h4>
-        <p data-mock="MOCK-MOCK">Данные MOCK - таблица {labels[entity]} появится при подключении GET /api/v1/admin/tables/{entity}</p>
+        <p style={{ color: 'var(--muted)', fontSize: 13 }}>
+          Нет endpoint для просмотра таблицы {labels[entity]} (API_CONTRACT.md)
+        </p>
       </div>
     </Card>
   );
@@ -275,18 +195,33 @@ export function AdminTablesPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
 
+  const { data: usersEnvelope, isLoading: usersLoading } = useSuperadminUsers({ limit: 200 });
+  const { data: overviewEnvelope } = useSuperadminOverview();
+  const users = usersEnvelope?.data?.items ?? [];
+  const totalUsers = overviewEnvelope?.data?.total_users ?? users.length;
+  const totalApps = overviewEnvelope?.data?.total_applications;
+
+  // MOCK-MOCK: entity counts for non-user entities - no endpoint exists (API_CONTRACT.md)
+  const entityTabs: EntityTab[] = [
+    { id: 'users', label: 'Users', count: String(totalUsers), icon: <Users size={15} /> },
+    // MOCK-MOCK counts below: no /superadmin/tables/counts endpoint
+    { id: 'applications', label: 'Applications', count: totalApps != null ? String(totalApps) : '-', icon: <Lightning size={15} /> },
+    { id: 'vacancies', label: 'Vacancies', count: '-', icon: <MagnifyingGlass size={15} /> },
+    { id: 'credentials', label: 'Credentials', count: '-', icon: <Lock size={15} /> },
+    { id: 'auditlog', label: 'AuditLog', count: '-', icon: <FileText size={15} /> },
+  ];
+
   return (
     <>
       <PageHeader
         crumb="Данные"
         title="Таблицы данных"
-        // MOCK-MOCK: "только чтение" note is informational, not from API
-        sub="только чтение · правка чужих секретов запрещена"
+        sub="только чтение - правка чужих секретов запрещена"
       />
 
       {/* Entity switcher */}
       <div className="entity-tabs">
-        {MOCK_MOCK_entity_tabs.map((et) => (
+        {entityTabs.map((et) => (
           <button
             key={et.id}
             className={`etab${activeEntity === et.id ? ' act' : ''}`}
@@ -299,7 +234,7 @@ export function AdminTablesPage() {
         ))}
       </div>
 
-      {/* Toolbar - only shown for Users since others are placeholders */}
+      {/* Toolbar - only shown for Users */}
       {activeEntity === 'users' && (
         <div className="table-toolbar">
           <div className="input-icon-wrap">
@@ -344,17 +279,22 @@ export function AdminTablesPage() {
         </div>
       )}
 
+      {/* Users loading state */}
+      {activeEntity === 'users' && usersLoading && (
+        <Badge tone="faint">Загрузка...</Badge>
+      )}
+
       {/* Content area */}
-      {activeEntity === 'users' ? (
+      {activeEntity === 'users' && !usersLoading ? (
         <UsersTable
-          rows={MOCK_MOCK_users}
+          rows={users}
           searchQuery={searchQuery}
           statusFilter={statusFilter}
           roleFilter={roleFilter}
         />
-      ) : (
+      ) : activeEntity !== 'users' ? (
         <EntityPlaceholder entity={activeEntity} />
-      )}
+      ) : null}
     </>
   );
 }

@@ -2,7 +2,7 @@ import type { AuthUser, UserRole, UserStatus } from '@/contexts/AuthContext';
 import { client } from './core/client';
 import type { ApiResponse } from './core/types';
 
-// Auth API — typed against the live backend contract (snake_case, ApiResponse envelope).
+// Auth API - typed against the live backend contract (snake_case, ApiResponse envelope).
 
 export interface LoginPayload {
   email: string;

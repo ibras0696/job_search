@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import {
   ArrowUp,
   ArrowDown,
@@ -8,41 +8,32 @@ import { Card, Skeleton } from '@/components/ui';
 import { useAnalyticsOverview, useAnalyticsFunnel } from '@/lib/hooks/useAnalytics';
 import type { FunnelStage } from '@/lib/api/analytics';
 
-// AnalyticsPage - 1:1 with design/app/analytics.html (TZ §22).
-// KPI data: GET /api/v1/analytics/me/overview (real endpoint).
-// Funnel data: GET /api/v1/analytics/me/funnel (real endpoint).
-// Line chart and donut: MOCK-MOCK (no timeseries/platform endpoint yet).
-// Platform bars: MOCK-MOCK.
+// AnalyticsPage - wired to real backend per API_CONTRACT.md.
+// KPI data: GET /analytics/overview (real).
+// Funnel data: GET /analytics/funnel (real).
+// MOCK-MOCK blocks documented with reasons below.
 
 // ─── MOCK-MOCK: timeseries for line chart ─────────────────────────────────────
-// Replace with GET /api/v1/analytics/me/timeseries?metric=sent&period=month
+// No /analytics/timeseries endpoint exists per API_CONTRACT.md - keep as static sample.
 const MOCK_MOCK_sent = [8, 12, 9, 14, 18, 15, 20, 17, 22, 19, 25, 21, 28, 24, 30, 27, 33, 29, 35, 31, 38, 34, 40, 37, 42, 39, 45, 41, 48, 44];
 const MOCK_MOCK_replied = [2, 4, 3, 5, 7, 5, 8, 6, 9, 7, 11, 8, 12, 10, 13, 11, 15, 12, 16, 13, 18, 15, 19, 16, 21, 18, 22, 19, 24, 21];
 
 // ─── MOCK-MOCK: platform breakdown ────────────────────────────────────────────
-// Replace with GET /api/v1/analytics/me/by-platform?period=month
+// No /analytics/by-platform endpoint exists per API_CONTRACT.md - keep as static sample.
 const MOCK_MOCK_platforms = [
   { source: 'hh.ru', rate: 58 },
   { source: 'SuperJob', rate: 40 },
-  { source: 'Хабр', rate: 33 },
+  { source: 'Habr', rate: 33 },
   { source: 'Avito', rate: 22 },
 ];
 
 // ─── MOCK-MOCK: lead source donut ─────────────────────────────────────────────
-// Replace with GET /api/v1/analytics/me/by-platform?metric=leads
+// No /analytics/by-platform?metric=leads endpoint exists per API_CONTRACT.md - keep as static sample.
 const MOCK_MOCK_leadSources = [
   { label: 'hh.ru', pct: 54, color: 'var(--accent)' },
   { label: 'SuperJob', pct: 27, color: 'var(--ok)' },
-  { label: 'Хабр', pct: 13, color: 'var(--accent2)' },
-  { label: 'прочее', pct: 6, color: 'var(--surface2)' },
-];
-
-// ─── Period selector ─────────────────────────────────────────────────────────
-
-const PERIODS = [
-  { id: 'week', label: 'Неделя' },
-  { id: 'month', label: 'Месяц' },
-  { id: 'quarter', label: 'Квартал' },
+  { label: 'Habr', pct: 13, color: 'var(--accent2)' },
+  { label: 'other', pct: 6, color: 'var(--surface2)' },
 ];
 
 // ─── KPI cards ───────────────────────────────────────────────────────────────
@@ -85,7 +76,7 @@ function KpiSkeleton() {
   );
 }
 
-// ─── Line chart (SVG) ────────────────────────────────────────────────────────
+// ─── Line chart (SVG) - MOCK-MOCK data ───────────────────────────────────────
 
 function buildPath(data: number[], W: number, H: number, pad: number, maxV: number): string {
   return data
@@ -134,7 +125,7 @@ function LineChart({ sent, replied }: { sent: number[]; replied: number[] }) {
       width="100%"
       height="210"
       role="img"
-      aria-label="Динамика откликов и ответов"
+      aria-label="Application and reply trend (sample data)"
     >
       <defs>
         <linearGradient id="an-g1" x1="0" y1="0" x2="0" y2="1">
@@ -154,7 +145,7 @@ function LineChart({ sent, replied }: { sent: number[]; replied: number[] }) {
   );
 }
 
-// ─── Donut chart (SVG) ───────────────────────────────────────────────────────
+// ─── Donut chart (SVG) - MOCK-MOCK data ──────────────────────────────────────
 
 function DonutChart({ data }: { data: typeof MOCK_MOCK_leadSources; total: number }) {
   const R = 46;
@@ -164,7 +155,7 @@ function DonutChart({ data }: { data: typeof MOCK_MOCK_leadSources; total: numbe
   const leadsTotal = data.reduce((s, d) => s + d.pct, 0);
 
   return (
-    <svg viewBox="0 0 120 120" width="128" height="128" role="img" aria-label="Источники лидов">
+    <svg viewBox="0 0 120 120" width="128" height="128" role="img" aria-label="Lead sources (sample data)">
       <circle cx="60" cy="60" r={R} fill="none" stroke="var(--surface2)" strokeWidth="13" />
       {data.map((d, i) => {
         const len = C * (d.pct / leadsTotal);
@@ -187,13 +178,13 @@ function DonutChart({ data }: { data: typeof MOCK_MOCK_leadSources; total: numbe
         offset += len;
         return el;
       })}
-      <text x="60" y="57" textAnchor="middle" fontFamily="Geist" fontSize="20" fontWeight="600" fill="var(--ink)">38</text>
-      <text x="60" y="72" textAnchor="middle" fontFamily="Geist Mono" fontSize="8.5" fill="var(--muted)">лидов</text>
+      <text x="60" y="57" textAnchor="middle" fontFamily="Geist" fontSize="20" fontWeight="600" fill="var(--ink)">-</text>
+      <text x="60" y="72" textAnchor="middle" fontFamily="Geist Mono" fontSize="8.5" fill="var(--muted)">leads</text>
     </svg>
   );
 }
 
-// ─── Platform bars ───────────────────────────────────────────────────────────
+// ─── Platform bars (MOCK-MOCK) ────────────────────────────────────────────────
 
 function PlatformBars({ data }: { data: { source: string; rate: number }[] }) {
   return (
@@ -210,26 +201,26 @@ function PlatformBars({ data }: { data: { source: string; rate: number }[] }) {
   );
 }
 
-// ─── Funnel bars ─────────────────────────────────────────────────────────────
+// ─── Funnel bars (REAL data from GET /analytics/funnel) ──────────────────────
 
 const FUNNEL_STAGE_LABELS: Record<string, string> = {
-  sent: 'отправлено',
-  viewed: 'просмотрено',
-  replied: 'ответы',
-  invited: 'приглашения',
-  rejected: 'офферы',
+  sent: 'Sent',
+  viewed: 'Viewed',
+  replied: 'Replied',
+  invited: 'Invited',
+  rejected: 'Rejected',
+  failed: 'Failed',
+  draft: 'Draft',
 };
 
-// MOCK-MOCK: fallback funnel data when GET /api/v1/analytics/me/funnel returns null
-const MOCK_MOCK_funnel: FunnelStage[] = [
-  { stage: 'sent', count: 214, conversion_from_prev: 100 },
-  { stage: 'viewed', count: 158, conversion_from_prev: 74 },
-  { stage: 'replied', count: 91, conversion_from_prev: 57 },
-  { stage: 'invited', count: 38, conversion_from_prev: 42 },
-  { stage: 'rejected', count: 5, conversion_from_prev: 13 },
-];
-
 function FunnelBars({ stages }: { stages: FunnelStage[] }) {
+  if (stages.length === 0) {
+    return (
+      <div style={{ padding: '24px 0', color: 'var(--muted)', fontSize: 13, textAlign: 'center' }}>
+        No applications yet - start applying to see your funnel.
+      </div>
+    );
+  }
   const maxCount = Math.max(...stages.map((s) => s.count), 1);
   return (
     <div style={{ marginTop: 8 }}>
@@ -255,51 +246,39 @@ function FunnelBars({ stages }: { stages: FunnelStage[] }) {
 // ─── Root export ─────────────────────────────────────────────────────────────
 
 export function AnalyticsPage() {
-  const [period, setPeriod] = useState('month');
+  const { data: overviewEnv, isLoading: loadingOverview } = useAnalyticsOverview();
+  const { data: funnelEnv, isLoading: loadingFunnel } = useAnalyticsFunnel();
 
-  const { data: overview, isLoading: loadingOverview } = useAnalyticsOverview(period);
-  const { data: funnelData, isLoading: loadingFunnel } = useAnalyticsFunnel(period);
+  const overview = overviewEnv?.data;
+  const funnelData = funnelEnv?.data;
 
-  // Map overview to KPI display items. Use API data when available; MOCK-MOCK otherwise.
-  // MOCK-MOCK: KPI values - replace with real data from GET /api/v1/analytics/me/overview
-  const kpis: KpiItem[] = overview?.data
+  // Build KPI items from real GET /analytics/overview data.
+  // No delta values exist in the API - show n/a.
+  const kpis: KpiItem[] = overview
     ? [
-        { label: 'Откликов', value: overview.data.sent ?? 0, delta: '+18%', up: true },
-        { label: 'Response-rate', value: `${overview.data.conversion_sent_replied ?? 0}%`, delta: '+6 п.п.', up: true },
-        { label: 'Лидов', value: overview.data.invited ?? 0, delta: '+9 новых', up: true },
-        { label: 'Ср. матч-скор', value: overview.data.avg_match_score ?? 0, delta: '-2', up: false },
+        { label: 'Applications', value: overview.total_applications, delta: 'total sent', up: true },
+        { label: 'Response rate', value: `${Math.round(overview.response_rate * 100)}%`, delta: 'of sent', up: overview.response_rate > 0 },
+        { label: 'Responses', value: overview.responses, delta: 'received', up: overview.responses > 0 },
+        { label: 'Active searches', value: overview.active_searches, delta: 'running', up: overview.active_searches > 0 },
       ]
     : [
-        // MOCK-MOCK: fallback KPIs
-        { label: 'Откликов', value: 214, delta: '+18%', up: true },
-        { label: 'Response-rate', value: '42%', delta: '+6 п.п.', up: true },
-        { label: 'Лидов', value: 38, delta: '+9 новых', up: true },
-        { label: 'Ср. матч-скор', value: 81, delta: '-2', up: false },
+        { label: 'Applications', value: 0, delta: 'loading', up: true },
+        { label: 'Response rate', value: '0%', delta: 'loading', up: true },
+        { label: 'Responses', value: 0, delta: 'loading', up: true },
+        { label: 'Active searches', value: 0, delta: 'loading', up: true },
       ];
 
-  const funnelStages = funnelData?.data ?? MOCK_MOCK_funnel;
+  const funnelStages = funnelData?.stages ?? [];
 
   return (
     <>
       <PageHeader
-        crumb="Профиль"
-        title="Аналитика"
-        actions={
-          <div className="an-seg">
-            {PERIODS.map((p) => (
-              <button
-                key={p.id}
-                className={period === p.id ? 'on' : ''}
-                onClick={() => setPeriod(p.id)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        }
+        crumb="Analytics"
+        title="Analytics"
+        actions={null}
       />
 
-      {/* KPI row */}
+      {/* KPI row - real data from GET /analytics/overview */}
       {loadingOverview ? (
         <KpiSkeleton />
       ) : (
@@ -310,19 +289,19 @@ export function AnalyticsPage() {
         </div>
       )}
 
-      {/* Row 1: line chart + lead sources donut */}
+      {/* Row 1: line chart (MOCK-MOCK) + lead sources donut (MOCK-MOCK) */}
       <div className="an-grid" style={{ marginBottom: 18 }}>
         <Card>
           <div style={{ padding: '22px 24px' }}>
             <h2 style={{ fontFamily: "'Bricolage Grotesque', Geist, sans-serif", fontWeight: 600, fontSize: 17 }}>
-              Динамика откликов и ответов
+              Application trend
             </h2>
-            <div className="an-sub">последние 30 дней</div>
-            {/* MOCK-MOCK: timeseries data - replace with GET /api/v1/analytics/me/timeseries */}
+            {/* MOCK-MOCK: timeseries data - no /analytics/timeseries endpoint per API_CONTRACT.md */}
+            <div className="an-sub">sample data (no timeseries endpoint)</div>
             <LineChart sent={MOCK_MOCK_sent} replied={MOCK_MOCK_replied} />
             <div className="an-legend">
-              <span><i className="an-d2" style={{ background: 'var(--accent)' }} />отправлено</span>
-              <span><i className="an-d2" style={{ background: 'var(--ok)' }} />ответы</span>
+              <span><i className="an-d2" style={{ background: 'var(--accent)' }} />sent</span>
+              <span><i className="an-d2" style={{ background: 'var(--ok)' }} />replies</span>
             </div>
           </div>
         </Card>
@@ -330,12 +309,12 @@ export function AnalyticsPage() {
         <Card>
           <div style={{ padding: '22px 24px' }}>
             <h2 style={{ fontFamily: "'Bricolage Grotesque', Geist, sans-serif", fontWeight: 600, fontSize: 17 }}>
-              Источники лидов
+              Lead sources
             </h2>
-            <div className="an-sub">по платформам</div>
-            {/* MOCK-MOCK: lead source breakdown - replace with GET /api/v1/analytics/me/by-platform */}
+            {/* MOCK-MOCK: platform breakdown - no /analytics/by-platform endpoint per API_CONTRACT.md */}
+            <div className="an-sub">sample data (no by-platform endpoint)</div>
             <div className="an-donut">
-              <DonutChart data={MOCK_MOCK_leadSources} total={38} />
+              <DonutChart data={MOCK_MOCK_leadSources} total={0} />
               <div style={{ flex: 1 }}>
                 {MOCK_MOCK_leadSources.map((d) => (
                   <div key={d.label} className="an-dl">
@@ -352,15 +331,15 @@ export function AnalyticsPage() {
         </Card>
       </div>
 
-      {/* Row 2: platform effectiveness + funnel */}
+      {/* Row 2: platform effectiveness (MOCK-MOCK) + funnel (REAL) */}
       <div className="an-grid">
         <Card>
           <div style={{ padding: '22px 24px' }}>
             <h2 style={{ fontFamily: "'Bricolage Grotesque', Geist, sans-serif", fontWeight: 600, fontSize: 17 }}>
-              Эффективность платформ
+              Platform effectiveness
             </h2>
-            <div className="an-sub">response-rate по источнику</div>
-            {/* MOCK-MOCK: platform effectiveness - replace with GET /api/v1/analytics/me/by-platform */}
+            {/* MOCK-MOCK: platform effectiveness - no /analytics/by-platform endpoint per API_CONTRACT.md */}
+            <div className="an-sub">sample data (no by-platform endpoint)</div>
             <PlatformBars data={MOCK_MOCK_platforms} />
           </div>
         </Card>
@@ -368,9 +347,9 @@ export function AnalyticsPage() {
         <Card>
           <div style={{ padding: '22px 24px' }}>
             <h2 style={{ fontFamily: "'Bricolage Grotesque', Geist, sans-serif", fontWeight: 600, fontSize: 17 }}>
-              Воронка
+              Funnel
             </h2>
-            <div className="an-sub">конверсия по этапам</div>
+            <div className="an-sub">stage conversion - real data from GET /analytics/funnel</div>
             {loadingFunnel ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
                 {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} height={32} width={`${100 - i * 15}%`} />)}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { resumesApi } from '@/lib/api/resumes';
-import type { ResumeDetail } from '@/lib/api/resumes';
+import type { CreateResumePayload, UpdateResumePayload } from '@/lib/api/resumes';
 
 // Hook for GET /api/v1/resumes - list of all resumes.
 export function useResumes() {
@@ -11,7 +11,7 @@ export function useResumes() {
   });
 }
 
-// Hook for GET /api/v1/resumes/{id} - full resume detail.
+// Hook for GET /api/v1/resumes/{id} - single resume detail.
 export function useResumeDetail(id: string | null) {
   return useQuery({
     queryKey: ['resumes', id],
@@ -21,41 +21,49 @@ export function useResumeDetail(id: string | null) {
   });
 }
 
-// Mutation for POST /api/v1/resumes/{id}/analyze
+// Mutation for POST /api/v1/resumes - create a resume.
+export function useCreateResume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateResumePayload) =>
+      resumesApi.create(data).then((r) => r.data?.data ?? null),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['resumes'] });
+    },
+  });
+}
+
+// Mutation for PATCH /api/v1/resumes/{id} - update a resume.
+export function useUpdateResume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateResumePayload }) =>
+      resumesApi.update(id, data).then((r) => r.data?.data ?? null),
+    onSuccess: (_data, { id }) => {
+      void qc.invalidateQueries({ queryKey: ['resumes', id] });
+      void qc.invalidateQueries({ queryKey: ['resumes'] });
+    },
+  });
+}
+
+// Mutation for DELETE /api/v1/resumes/{id} - remove a resume.
+export function useDeleteResume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => resumesApi.remove(id).then((r) => r.data),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['resumes'] });
+    },
+  });
+}
+
+// Mutation for POST /api/v1/resumes/{id}/analyze - AI analysis (needs an llm credential).
 export function useAnalyzeResume() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => resumesApi.analyze(id).then((r) => r.data?.data ?? null),
     onSuccess: (_data, id) => {
       void qc.invalidateQueries({ queryKey: ['resumes', id] });
-    },
-  });
-}
-
-// Mutation for POST /api/v1/resumes/{id}/ats-check
-export function useAtsCheck() {
-  return useMutation({
-    mutationFn: (id: string) => resumesApi.atsCheck(id).then((r) => r.data?.data ?? null),
-  });
-}
-
-// Mutation for POST /api/v1/resumes/{id}/export-pdf
-export function useExportPdf() {
-  return useMutation({
-    mutationFn: ({ id, mode }: { id: string; mode: 'pretty' | 'ats' }) =>
-      resumesApi.exportPdf(id, mode).then((r) => r.data?.data ?? null),
-  });
-}
-
-// Mutation for PATCH /api/v1/resumes/{id}
-export function useUpdateResume() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<ResumeDetail> }) =>
-      resumesApi.update(id, data).then((r) => r.data?.data ?? null),
-    onSuccess: (_data, { id }) => {
-      void qc.invalidateQueries({ queryKey: ['resumes', id] });
-      void qc.invalidateQueries({ queryKey: ['resumes'] });
     },
   });
 }

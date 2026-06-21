@@ -9,35 +9,25 @@ export type { SourceInfo } from './sources';
 export { applicationsApi } from './applications';
 export type {
   Application,
+  ApplicationStage,
   ApplicationStatus,
-  ApplicationDetail,
-  ApplicationListItem,
-  ApplicationVacancy,
-  ApplicationEvent,
-  ApplicationMessage,
-  FollowupSettings,
-  FollowupAttempt,
-  FunnelData,
-  FunnelColumn,
+  ApplicationFunnelCounts,
+  ApplicationFunnelData,
 } from './applications';
 export { aiApi } from './ai';
 export type { MatchResult } from './ai';
 export { analyticsApi } from './analytics';
-export type { KpiCard, OverviewData, FunnelStage, PlatformStat } from './analytics';
+export type { OverviewData, FunnelStage, AnalyticsFunnelData } from './analytics';
 export { notificationsApi } from './notifications';
-export type { Notification, NotificationPage, UnreadCount, NotificationType, NotificationTone } from './notifications';
+export type { Notification, UnreadCount, NotificationType, ReadAllResult } from './notifications';
 export { interviewApi } from './interview';
 export type {
   InterviewSession,
-  InterviewSessionDetail,
+  InterviewSessionSummary,
   InterviewQuestion,
-  InterviewQA,
   InterviewFeedback,
-  CreateSessionPayload,
-  AnswerPayload,
-  QuestionKind,
-  SessionMode,
-  SessionStatus,
+  PrepPayload,
+  FeedbackPayload,
 } from './interview';
 export { credentialsApi } from './credentials';
 export { settingsApi } from './settings';
@@ -57,7 +47,7 @@ export type {
 } from './resumes';
 export { chatApi } from './chat';
 export type {
-  ChatConversation,
+  ChatConversationSummary,
   ChatMessage,
   ChatRole,
   ConversationDetail,
@@ -66,7 +56,8 @@ export type {
 } from './chat';
 export { complianceApi } from './compliance';
 export type {
-  PolicyInfo,
-  ConsentRecord,
+  ConsentType,
+  Consent,
   ConsentPayload,
+  AuditEntry,
 } from './compliance';

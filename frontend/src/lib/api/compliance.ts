@@ -1,41 +1,48 @@
 import { client } from './core/client';
 import type { ApiResponse } from './core/types';
 
-// Compliance API - wired to:
-// GET  /api/v1/compliance/policy      - current policy version
-// POST /api/v1/compliance/consent     - record consent
-// POST /api/v1/compliance/export      - request personal data export
-// POST /api/v1/compliance/erase       - request account erasure
+// Compliance API - wired to live contract in API_CONTRACT.md:
+// GET  /compliance/consents                    -> [{consent_type,granted,version,active,granted_at,revoked_at}]
+// POST /compliance/consents                    REQ {consent_type,version,granted} -> consent
+// POST /compliance/consents/{consent_type}/revoke -> consent
+// GET  /compliance/audit                       -> [{id,action,entity_type,entity_id,meta,created_at}]
 
-export interface PolicyInfo {
+export type ConsentType = 'personal_data' | 'marketing' | 'auto_apply';
+
+export interface Consent {
+  consent_type: ConsentType;
+  granted: boolean;
   version: string;
-  effective_date: string;
-  content: string | null;
-}
-
-export interface ConsentRecord {
-  id: string;
-  type: 'pdn_processing' | 'privacy_policy';
-  policy_version: string;
-  granted_at: string;
+  active: boolean;
+  granted_at: string | null;
   revoked_at: string | null;
 }
 
 export interface ConsentPayload {
-  type: 'pdn_processing' | 'privacy_policy';
-  policy_version: string;
+  consent_type: ConsentType;
+  version: string;
+  granted: boolean;
+}
+
+export interface AuditEntry {
+  id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  meta: Record<string, unknown> | null;
+  created_at: string;
 }
 
 export const complianceApi = {
-  getPolicy: () =>
-    client.get<ApiResponse<PolicyInfo>>('/compliance/policy'),
+  listConsents: () =>
+    client.get<ApiResponse<Consent[]>>('/compliance/consents'),
 
-  recordConsent: (payload: ConsentPayload) =>
-    client.post<ApiResponse<ConsentRecord>>('/compliance/consent', payload),
+  upsertConsent: (payload: ConsentPayload) =>
+    client.post<ApiResponse<Consent>>('/compliance/consents', payload),
 
-  requestExport: () =>
-    client.post<ApiResponse<{ task_id: string }>>('/compliance/export', {}),
+  revokeConsent: (consent_type: ConsentType) =>
+    client.post<ApiResponse<Consent>>(`/compliance/consents/${consent_type}/revoke`),
 
-  requestErase: () =>
-    client.post<ApiResponse<{ task_id: string }>>('/compliance/erase', {}),
+  listAudit: () =>
+    client.get<ApiResponse<AuditEntry[]>>('/compliance/audit'),
 };

@@ -1,23 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { applicationsApi } from '@/lib/api/applications';
 
-// Hook for GET /api/v1/applications/funnel - kanban funnel data.
+// Hook for GET /applications/funnel - stage counts.
 export function useFunnel() {
   return useQuery({
     queryKey: ['applications', 'funnel'],
-    queryFn: () => applicationsApi.funnel().then((r) => r.data?.data ?? null),
+    queryFn: () => applicationsApi.funnel().then((r) => r.data),
     staleTime: 30 * 1000,
   });
 }
 
-// Hook for GET /api/v1/applications - list with optional status filter.
-export function useApplicationsList(status?: string) {
+// Hook for GET /applications - full list for kanban grouping.
+export function useApplicationsList() {
   return useQuery({
-    queryKey: ['applications', 'list', status],
-    queryFn: () =>
-      applicationsApi
-        .list(status ? { status: status as import('@/lib/api/applications').ApplicationStatus } : undefined)
-        .then((r) => r.data?.data?.items ?? []),
+    queryKey: ['applications', 'list'],
+    queryFn: () => applicationsApi.list().then((r) => r.data),
     staleTime: 30 * 1000,
   });
 }

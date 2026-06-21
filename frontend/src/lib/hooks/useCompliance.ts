@@ -1,33 +1,41 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { complianceApi } from '@/lib/api/compliance';
-import type { ConsentPayload } from '@/lib/api/compliance';
+import type { ConsentPayload, ConsentType } from '@/lib/api/compliance';
 
-// Hooks for compliance / 152-FZ (design/app/policy.html, TZ section 5.12).
-// Access payload via .data on the returned ApiResponse envelope.
-
-export function usePolicy() {
+// Hook for GET /compliance/consents
+export function useConsents() {
   return useQuery({
-    queryKey: ['compliance', 'policy'],
-    queryFn: () => complianceApi.getPolicy().then((r) => r.data),
-    staleTime: 60 * 60 * 1000,
+    queryKey: ['compliance', 'consents'],
+    queryFn: () => complianceApi.listConsents().then((r) => r.data),
+    staleTime: 5 * 60 * 1000,
   });
 }
 
-export function useRecordConsent() {
+// Hook for POST /compliance/consents
+export function useUpsertConsent() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (payload: ConsentPayload) =>
-      complianceApi.recordConsent(payload).then((r) => r.data),
+      complianceApi.upsertConsent(payload).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['compliance', 'consents'] }),
   });
 }
 
-export function useRequestExport() {
+// Hook for POST /compliance/consents/{consent_type}/revoke
+export function useRevokeConsent() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => complianceApi.requestExport().then((r) => r.data),
+    mutationFn: (consent_type: ConsentType) =>
+      complianceApi.revokeConsent(consent_type).then((r) => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['compliance', 'consents'] }),
   });
 }
 
-export function useRequestErase() {
-  return useMutation({
-    mutationFn: () => complianceApi.requestErase().then((r) => r.data),
+// Hook for GET /compliance/audit
+export function useComplianceAudit() {
+  return useQuery({
+    queryKey: ['compliance', 'audit'],
+    queryFn: () => complianceApi.listAudit().then((r) => r.data),
+    staleTime: 2 * 60 * 1000,
   });
 }

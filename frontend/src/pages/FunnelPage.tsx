@@ -2,155 +2,78 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Skeleton } from '@/components/ui';
-import { useFunnel } from '@/lib/hooks/useFunnel';
-import type { ApplicationStatus, ApplicationListItem } from '@/lib/api/applications';
+import { useFunnel, useApplicationsList } from '@/lib/hooks/useFunnel';
+import { useTransitionApplication } from '@/lib/hooks/useApplication';
+import type { ApplicationStage, Application } from '@/lib/api/applications';
 
-// FunnelPage - 1:1 with design/app/funnel.html (TZ §22).
-// Data loaded from GET /api/v1/applications/funnel.
+// FunnelPage - wired to real backend per API_CONTRACT.md.
+// Kanban columns: GET /applications (grouped by stage field)
+// Funnel counts: GET /applications/funnel (counts per stage)
+// Transitions: POST /applications/{id}/transition
 
-// ─── MOCK-MOCK: funnel data - replace with GET /api/v1/applications/funnel ─────
-const MOCK_MOCK_funnel = {
-  columns: [
-    {
-      status: 'sent' as ApplicationStatus,
-      count: 44,
-      items: [
-        {
-          id: '1',
-          vacancy: { id: 'v1', title: 'Python Developer', company: 'Ozon Tech', company_initials: 'OZ', company_color: '#d6001c', source: 'hh.ru' },
-          status: 'sent' as ApplicationStatus,
-          sent_at: '16 июн',
-          match_score: 71,
-          source: 'hh.ru',
-        },
-        {
-          id: '2',
-          vacancy: { id: 'v2', title: 'Backend Engineer', company: 'Avito', company_initials: 'AV', company_color: '#0a7c3f', source: 'SJ' },
-          status: 'sent' as ApplicationStatus,
-          sent_at: '15 июн',
-          match_score: 88,
-          source: 'SJ',
-        },
-      ] as ApplicationListItem[],
-    },
-    {
-      status: 'viewed' as ApplicationStatus,
-      count: 35,
-      items: [
-        {
-          id: '3',
-          vacancy: { id: 'v3', title: 'Senior Backend', company: 'Сбер', company_initials: 'SB', company_color: '#5b3df5', source: 'hh.ru' },
-          status: 'viewed' as ApplicationStatus,
-          sent_at: '14 июн',
-          match_score: 85,
-          source: 'hh.ru',
-        },
-      ] as ApplicationListItem[],
-    },
-    {
-      status: 'replied' as ApplicationStatus,
-      count: 35,
-      items: [
-        {
-          id: '4',
-          vacancy: { id: 'v4', title: 'Senior Python Dev', company: 'Яндекс', company_initials: 'YD', company_color: '#5b3df5', source: 'hh.ru' },
-          status: 'replied' as ApplicationStatus,
-          sent_at: '18 июн',
-          match_score: 94,
-          source: 'hh.ru',
-        },
-        {
-          id: '5',
-          vacancy: { id: 'v5', title: 'Python Engineer', company: 'Tinkoff', company_initials: 'TN', company_color: '#ff6a00', source: 'hh.ru' },
-          status: 'replied' as ApplicationStatus,
-          sent_at: '17 июн',
-          match_score: 82,
-          source: 'hh.ru',
-        },
-      ] as ApplicationListItem[],
-    },
-    {
-      status: 'invited' as ApplicationStatus,
-      count: 9,
-      items: [
-        {
-          id: '6',
-          vacancy: { id: 'v6', title: 'Backend Lead', company: 'VK', company_initials: 'VK', company_color: '#5b3df5', source: 'hh.ru' },
-          status: 'invited' as ApplicationStatus,
-          sent_at: '19 июн',
-          match_score: null,
-          source: 'hh.ru',
-        },
-      ] as ApplicationListItem[],
-    },
-    {
-      status: 'rejected' as ApplicationStatus,
-      count: 12,
-      items: [] as ApplicationListItem[],
-    },
-  ],
-  totals: { sent: 142, viewed: 98, replied: 44, invited: 9 },
-  conversions: { view_rate: 69, reply_rate: 31, invite_rate: 20 },
-};
+// vacancy_ref is freeform: a URL, or our "source:id:title" form. Derive a human
+// title + a short source label from whichever shape it is.
+function parseVacancy(ref: string): { title: string; source: string } {
+  if (/^https?:\/\//i.test(ref)) {
+    try {
+      const u = new URL(ref);
+      return { title: decodeURIComponent(u.pathname.slice(1)) || u.hostname, source: u.hostname.replace('www.', '') };
+    } catch {
+      // fall through to the colon form
+    }
+  }
+  const parts = ref.split(':');
+  if (parts.length >= 3) return { title: parts.slice(2).join(':').trim(), source: parts[0] };
+  return { title: ref.length > 48 ? ref.slice(0, 48) + '...' : ref, source: '' };
+}
 
 // ─── Column config ────────────────────────────────────────────────────────────
 
 interface ColConfig {
-  status: ApplicationStatus;
+  status: ApplicationStage;
   label: string;
   dotColor: string;
 }
 
 const COL_CONFIGS: ColConfig[] = [
-  { status: 'sent', label: 'Отправлено', dotColor: 'var(--accent)' },
-  { status: 'viewed', label: 'Просмотрено', dotColor: '#7c8499' },
-  { status: 'replied', label: 'Ответили', dotColor: 'var(--accent2)' },
-  { status: 'invited', label: 'Приглашение', dotColor: 'var(--ok)' },
-  { status: 'rejected', label: 'Отказ', dotColor: 'var(--danger)' },
+  { status: 'draft', label: 'Draft', dotColor: '#7c8499' },
+  { status: 'sent', label: 'Sent', dotColor: 'var(--accent)' },
+  { status: 'viewed', label: 'Viewed', dotColor: '#7c8499' },
+  { status: 'replied', label: 'Replied', dotColor: 'var(--accent2)' },
+  { status: 'invited', label: 'Invited', dotColor: 'var(--ok)' },
+  { status: 'rejected', label: 'Rejected', dotColor: 'var(--danger)' },
 ];
-
-// ─── Match score badge ────────────────────────────────────────────────────────
-
-function ScoreBadge({ score }: { score: number }) {
-  const cls = score >= 80 ? 'score-high' : score >= 60 ? 'score-mid' : 'score-low';
-  return <span className={`score ${cls}`}>{score}%</span>;
-}
 
 // ─── Kanban card ──────────────────────────────────────────────────────────────
 
-function KanbanCard({ item }: { item: ApplicationListItem }) {
-  const isLead = item.status === 'replied' || item.status === 'invited';
-  const hasInterview = item.status === 'invited';
+function KanbanCard({ item }: { item: Application }) {
+  const isLead = item.stage === 'replied' || item.stage === 'invited';
+  const hasInterview = item.stage === 'invited';
+
+  const { title: vacancyLabel, source } = parseVacancy(item.vacancy_ref);
+  const initial = vacancyLabel.charAt(0).toUpperCase();
 
   return (
     <Link className="kcard" to={`/application/${item.id}`}>
       <div className="kt">
-        <span
-          className="klogo"
-          style={{ background: item.vacancy.company_color }}
-        >
-          {item.vacancy.company_initials}
+        <span className="klogo" style={{ background: 'var(--accent)' }}>
+          {initial}
         </span>
         <div>
-          <div className="ktitle">{item.vacancy.title}</div>
-          <div className="kco">{item.vacancy.company}</div>
+          <div className="ktitle">{vacancyLabel}</div>
+          <div className="kco">{item.external_ref ?? source ?? ''}</div>
         </div>
       </div>
       <div className="kfoot">
-        {item.match_score !== null && <ScoreBadge score={item.match_score} />}
         {isLead && !hasInterview && (
-          <span className="badge badge-blue" style={{ fontSize: 10, padding: '2px 6px' }}>лид</span>
+          <span className="badge badge-blue" style={{ fontSize: 10, padding: '2px 6px' }}>lead</span>
         )}
         {hasInterview && (
           <span className="badge badge-green" style={{ fontSize: 10, padding: '2px 6px' }}>
             <span className="dot" />
-            интервью
+            interview
           </span>
         )}
-        {item.source && !isLead && (
-          <span className="chip" style={{ fontSize: 10.5, padding: '2px 7px' }}>{item.source}</span>
-        )}
-        <span className="kdate">{item.sent_at}</span>
       </div>
     </Link>
   );
@@ -166,11 +89,11 @@ function IconX() {
   );
 }
 
-function ColEmpty({ label }: { label: string }) {
+function ColEmpty() {
   return (
     <div className="kcol-empty">
       <IconX />
-      {label === 'Отказ' ? 'Отказы скрыты\nв свернутом виде' : 'Пусто'}
+      Empty
     </div>
   );
 }
@@ -184,7 +107,7 @@ function KanbanColumn({
 }: {
   config: ColConfig;
   count: number;
-  items: ApplicationListItem[];
+  items: Application[];
 }) {
   return (
     <div className="kcol">
@@ -195,7 +118,7 @@ function KanbanColumn({
       </div>
       <div className="kcol-body">
         {items.length === 0 ? (
-          <ColEmpty label={config.label} />
+          <ColEmpty />
         ) : (
           items.map((item) => <KanbanCard key={item.id} item={item} />)
         )}
@@ -204,7 +127,7 @@ function KanbanColumn({
   );
 }
 
-// ─── Conversion strip ─────────────────────────────────────────────────────────
+// ─── Conversion strip (real funnel counts) ────────────────────────────────────
 
 interface ConvItem {
   label: string;
@@ -212,17 +135,23 @@ interface ConvItem {
   pct: number | null;
 }
 
-function ConvStrip({ totals, conversions }: { totals: typeof MOCK_MOCK_funnel.totals; conversions: typeof MOCK_MOCK_funnel.conversions }) {
+interface ConvStripProps {
+  sent: number;
+  viewed: number;
+  replied: number;
+  invited: number;
+}
+
+function ConvStrip({ sent, viewed, replied, invited }: ConvStripProps) {
   const items: ConvItem[] = [
-    { label: 'Отправлено', value: totals.sent, pct: null },
-    { label: 'Просмотрено', value: totals.viewed, pct: conversions.view_rate },
-    { label: 'Ответов', value: totals.replied, pct: conversions.reply_rate },
-    { label: 'Приглашений', value: totals.invited, pct: conversions.invite_rate },
+    { label: 'Sent', value: sent, pct: null },
+    { label: 'Viewed', value: viewed, pct: sent > 0 ? Math.round((viewed / sent) * 100) : null },
+    { label: 'Replied', value: replied, pct: sent > 0 ? Math.round((replied / sent) * 100) : null },
+    { label: 'Invited', value: invited, pct: replied > 0 ? Math.round((invited / replied) * 100) : null },
   ];
 
   return (
     <div className="conv-strip">
-      {/* MOCK-MOCK: conversion data from GET /api/v1/applications/funnel */}
       {items.map((item, i) => (
         <Card key={item.label} className="conv">
           {i > 0 && <div className="ar">-&gt;</div>}
@@ -234,6 +163,49 @@ function ConvStrip({ totals, conversions }: { totals: typeof MOCK_MOCK_funnel.to
         </Card>
       ))}
     </div>
+  );
+}
+
+// ─── List view status badge ───────────────────────────────────────────────────
+
+function StatusBadge({ status }: { status: ApplicationStage }) {
+  const map: Record<ApplicationStage, [string, string]> = {
+    draft: ['badge-faint', 'Draft'],
+    sent: ['badge-blue', 'Sent'],
+    viewed: ['badge-faint', 'Viewed'],
+    replied: ['badge-blue', 'Replied'],
+    invited: ['badge-green', 'Invited'],
+    rejected: ['badge-red', 'Rejected'],
+    failed: ['badge-red', 'Failed'],
+  };
+  const [cls, label] = map[status] ?? ['badge-faint', status];
+  return <span className={`badge ${cls}`}>{label}</span>;
+}
+
+// ─── Transition button ────────────────────────────────────────────────────────
+
+function TransitionButton({ appId, currentStage }: { appId: string; currentStage: ApplicationStage }) {
+  const transition = useTransitionApplication();
+  const NEXT: Partial<Record<ApplicationStage, ApplicationStage>> = {
+    draft: 'sent',
+    sent: 'viewed',
+    viewed: 'replied',
+    replied: 'invited',
+  };
+  const next = NEXT[currentStage];
+  if (!next) return null;
+  return (
+    <button
+      className="btn btn-ghost btn-sm"
+      style={{ fontSize: 11 }}
+      disabled={transition.isPending}
+      onClick={(e) => {
+        e.preventDefault();
+        transition.mutate({ id: appId, target: next });
+      }}
+    >
+      Mark {next}
+    </button>
   );
 }
 
@@ -260,23 +232,32 @@ function FunnelSkeleton() {
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 export function FunnelPage() {
-  const { data: funnelData, isLoading } = useFunnel();
+  const { data: funnelEnv, isLoading: loadingFunnel } = useFunnel();
+  const { data: listEnv, isLoading: loadingList } = useApplicationsList();
   const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban');
-  const [sourceFilter, setSourceFilter] = useState('all');
 
-  // MOCK-MOCK: funnel data from GET /api/v1/applications/funnel
-  const funnel = funnelData ?? MOCK_MOCK_funnel;
+  const isLoading = loadingFunnel || loadingList;
 
-  const totalSent = funnel.totals.sent;
-  const totalReplied = funnel.totals.replied;
+  const funnelData = funnelEnv?.data;
+  const applications: Application[] = listEnv?.data ?? [];
+
+  // Group applications by stage for kanban columns
+  const byStage: Record<string, Application[]> = {};
+  for (const app of applications) {
+    if (!byStage[app.stage]) byStage[app.stage] = [];
+    byStage[app.stage].push(app);
+  }
+
+  const counts = funnelData?.counts;
+  const totalSent = counts?.sent ?? 0;
+  const totalReplied = counts?.replied ?? 0;
 
   return (
     <>
       <PageHeader
-        crumb="Отклики"
-        title="Воронка"
-        // MOCK-MOCK: totals from GET /api/v1/applications/funnel
-        sub={`${totalSent} откликов - ${totalReplied} ответов`}
+        crumb="Applications"
+        title="Funnel"
+        sub={`${totalSent} sent - ${totalReplied} replied`}
         actions={
           <>
             <div className="tabs viewtabs">
@@ -289,7 +270,7 @@ export function FunnelPage() {
                   <rect x="10" y="4" width="5" height="16" rx="1" />
                   <rect x="17" y="4" width="4" height="16" rx="1" />
                 </svg>
-                Канбан
+                Kanban
               </button>
               <button
                 className={`tab${viewMode === 'list' ? ' act' : ''}`}
@@ -298,20 +279,9 @@ export function FunnelPage() {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
-                Список
+                List
               </button>
             </div>
-            {/* MOCK-MOCK: source filter options from GET /api/v1/sources */}
-            <select
-              className="input"
-              style={{ width: 'auto' }}
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
-            >
-              <option value="all">Все площадки</option>
-              <option value="hh">hh.ru</option>
-              <option value="superjob">SuperJob</option>
-            </select>
           </>
         }
       />
@@ -320,91 +290,75 @@ export function FunnelPage() {
         <FunnelSkeleton />
       ) : (
         <>
-          {/* Conversion metrics */}
-          {/* MOCK-MOCK: conversions from GET /api/v1/applications/funnel */}
-          <ConvStrip totals={funnel.totals} conversions={funnel.conversions} />
+          {/* Conversion metrics - real data from GET /applications/funnel */}
+          <ConvStrip
+            sent={counts?.sent ?? 0}
+            viewed={counts?.viewed ?? 0}
+            replied={counts?.replied ?? 0}
+            invited={counts?.invited ?? 0}
+          />
 
           {viewMode === 'kanban' ? (
-            <div className="kanban" data-mock="MOCK-MOCK">
+            <div className="kanban">
               {COL_CONFIGS.map((cfg) => {
-                const col = funnel.columns.find((c) => c.status === cfg.status);
+                const items = byStage[cfg.status] ?? [];
+                const count = counts?.[cfg.status] ?? items.length;
                 return (
                   <KanbanColumn
                     key={cfg.status}
                     config={cfg}
-                    count={col?.count ?? 0}
-                    items={col?.items ?? []}
+                    count={count}
+                    items={items}
                   />
                 );
               })}
             </div>
           ) : (
-            // List view - simple table of all applications
-            <Card>
-              <div className="table-wrap" data-mock="MOCK-MOCK">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>Вакансия</th>
-                      <th>Статус</th>
-                      <th>Матч</th>
-                      <th>Площадка</th>
-                      <th>Дата</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {funnel.columns.flatMap((col) =>
-                      col.items.map((item) => (
-                        <tr key={item.id}>
-                          <td>
-                            <div className="cell-company">
-                              <span className="logo-sq" style={{ background: item.vacancy.company_color, color: '#fff', fontWeight: 700, fontSize: 11 }}>
-                                {item.vacancy.company_initials}
-                              </span>
-                              <div>
-                                <Link to={`/application/${item.id}`} style={{ fontWeight: 500 }}>{item.vacancy.title}</Link>
-                                <div style={{ fontSize: 12, color: 'var(--muted)' }}>{item.vacancy.company}</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td>
-                            <StatusBadge status={item.status} />
-                          </td>
-                          <td>
-                            {item.match_score !== null ? <ScoreBadge score={item.match_score} /> : '-'}
-                          </td>
-                          <td>
-                            <span className="chip" style={{ fontSize: 10.5 }}>{item.source}</span>
-                          </td>
-                          <td style={{ fontFamily: 'Geist Mono', fontSize: 12, color: 'var(--faint)' }}>
-                            {item.sent_at}
-                          </td>
-                        </tr>
-                      )),
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+            // List view
+            applications.length === 0 ? (
+              <Card>
+                <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
+                  No applications yet. Start applying to see your list here.
+                </div>
+              </Card>
+            ) : (
+              <Card>
+                <div className="table-wrap">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Vacancy</th>
+                        <th>Stage</th>
+                        <th>Reference</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {applications.map((item) => {
+                        const label = parseVacancy(item.vacancy_ref).title;
+                        return (
+                          <tr key={item.id}>
+                            <td>
+                              <Link to={`/application/${item.id}`} style={{ fontWeight: 500 }}>{label}</Link>
+                            </td>
+                            <td><StatusBadge status={item.stage} /></td>
+                            <td style={{ fontFamily: 'Geist Mono', fontSize: 12, color: 'var(--faint)' }}>
+                              {item.external_ref ?? '-'}
+                            </td>
+                            <td>
+                              <TransitionButton appId={item.id} currentStage={item.stage} />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )
           )}
         </>
       )}
     </>
   );
-}
-
-// ─── Status badge helper (list view) ─────────────────────────────────────────
-
-function StatusBadge({ status }: { status: ApplicationStatus }) {
-  const map: Record<ApplicationStatus, [string, string]> = {
-    draft: ['badge-faint', 'Черновик'],
-    sent: ['badge-blue', 'Отправлен'],
-    viewed: ['badge-faint', 'Просмотрен'],
-    replied: ['badge-blue', 'Ответил'],
-    invited: ['badge-green', 'Приглашение'],
-    rejected: ['badge-red', 'Отказ'],
-    failed: ['badge-red', 'Ошибка'],
-  };
-  const [cls, label] = map[status] ?? ['badge-faint', status];
-  return <span className={`badge ${cls}`}>{label}</span>;
 }

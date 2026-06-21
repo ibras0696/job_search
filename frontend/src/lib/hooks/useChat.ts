@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { chatApi } from '@/lib/api/chat';
 import type { CreateConversationPayload, SendMessagePayload } from '@/lib/api/chat';
 
-// Hooks for AI-chat (TZ section 5.13, design/app/chat.html).
-// All hooks return ApiResponse<T> envelopes - access payload via .data (never .length/.map on the hook result).
+// Hooks for AI-chat. All hooks return ApiResponse<T> envelopes.
+// Access payload via .data?.data (envelope -> payload).
 
 const CONV_KEY = ['chat', 'conversations'] as const;
 

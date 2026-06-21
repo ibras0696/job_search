@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   BellSimple,
   Lightning,
   Info,
   Checks,
+  Shield,
 } from '@phosphor-icons/react';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Tabs, Skeleton, Empty } from '@/components/ui';
@@ -12,26 +12,38 @@ import type { TabItem } from '@/components/ui';
 import { useNotifications, useMarkRead, useReadAll } from '@/lib/hooks/useNotifications';
 import type { Notification, NotificationType } from '@/lib/api/notifications';
 
-// NotificationsPage - 1:1 with design/app/notifications.html (TZ §22).
-// Data from GET /api/v1/notifications + POST /notifications/{id}/read + read-all.
-// WS live push: basic hook wired as TODO (MOCK-MOCK live items).
-
-// MOCK-MOCK: WS live push - replace with real useNotificationWS() hook wired to
-// WS /api/v1/ws/?token=... that pushes {type, data} events.
-// For now REST polling covers the list; WS hook is TODO.
+// NotificationsPage - wired to live backend:
+// GET /notifications -> [{id,type,title,body,payload,is_read,created_at}]
+// POST /notifications/{id}/read
+// POST /notifications/read-all -> {count}
+// Empty state shown when list is [].
+// MOCK-MOCK: WS live push - no /ws endpoint wired yet; REST polling covers updates.
 
 const TABS: TabItem[] = [
   { id: 'all', label: 'Все' },
   { id: 'application', label: 'Отклики' },
   { id: 'ai', label: 'AI-задачи' },
+  { id: 'moderation', label: 'Модерация' },
   { id: 'system', label: 'Система' },
 ];
+
+// ─── Tab filter logic ─────────────────────────────────────────────────────────
+
+function matchesTab(n: Notification, tab: string): boolean {
+  if (tab === 'all') return true;
+  if (tab === 'application') return n.type === 'application.status_changed';
+  if (tab === 'ai') return n.type === 'ai.task_done';
+  if (tab === 'moderation') return n.type === 'moderation.new' || n.type === 'moderation.decided';
+  if (tab === 'system') return n.type === 'system.alert';
+  return false;
+}
 
 // ─── Tone mapping by notification type ───────────────────────────────────────
 
 function toneForType(type: NotificationType): 'ok' | 'ac' | 'wn' | 'sy' {
-  if (type === 'application') return 'ac';
-  if (type === 'ai') return 'ac';
+  if (type === 'application.status_changed') return 'ac';
+  if (type === 'ai.task_done') return 'ac';
+  if (type === 'moderation.new' || type === 'moderation.decided') return 'wn';
   return 'sy';
 }
 
@@ -39,28 +51,19 @@ function toneForType(type: NotificationType): 'ok' | 'ac' | 'wn' | 'sy' {
 
 function NfIcon({ type, tone }: { type: NotificationType; tone: 'ok' | 'ac' | 'wn' | 'sy' }) {
   const cls = `ic ${tone}`;
-  if (type === 'application') {
-    return (
-      <span className={cls}>
-        <BellSimple size={18} weight="duotone" />
-      </span>
-    );
+  if (type === 'application.status_changed') {
+    return <span className={cls}><BellSimple size={18} weight="duotone" /></span>;
   }
-  if (type === 'ai') {
-    return (
-      <span className={cls}>
-        <Lightning size={18} weight="duotone" />
-      </span>
-    );
+  if (type === 'ai.task_done') {
+    return <span className={cls}><Lightning size={18} weight="duotone" /></span>;
   }
-  return (
-    <span className={cls}>
-      <Info size={18} weight="duotone" />
-    </span>
-  );
+  if (type === 'moderation.new' || type === 'moderation.decided') {
+    return <span className={cls}><Shield size={18} weight="duotone" /></span>;
+  }
+  return <span className={cls}><Info size={18} weight="duotone" /></span>;
 }
 
-// ─── Skeleton loading state ────────────────────────────────────────────────────
+// ─── Skeleton loading state ───────────────────────────────────────────────────
 
 function NfSkeleton() {
   return (
@@ -79,31 +82,31 @@ function NfSkeleton() {
   );
 }
 
+// ─── Format time from ISO string ─────────────────────────────────────────────
+
+function formatTime(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
 // ─── Single notification row ──────────────────────────────────────────────────
 
 function NfRow({ item, onRead }: { item: Notification; onRead: (id: string) => void }) {
   const tone = toneForType(item.type);
   const cls = `nf${item.is_read ? '' : ' unread'}`;
-
   const timeLabel = formatTime(item.created_at);
 
   return (
-    <div className={cls} onClick={() => !item.is_read && onRead(item.id)} style={{ cursor: item.is_read ? 'default' : 'pointer' }}>
+    <div
+      className={cls}
+      onClick={() => !item.is_read && onRead(item.id)}
+      style={{ cursor: item.is_read ? 'default' : 'pointer' }}
+    >
       <NfIcon type={item.type} tone={tone} />
       <div className="body">
         <div className="tt">{item.title}</div>
         <div className="ds">{item.body}</div>
-        <div className="tm">
-          {timeLabel}
-          {item.link && (
-            <>
-              {' '}
-              <Link to={item.link} onClick={(e) => e.stopPropagation()}>
-                Открыть
-              </Link>
-            </>
-          )}
-        </div>
+        <div className="tm">{timeLabel}</div>
       </div>
       {!item.is_read && <span className="udot" />}
     </div>
@@ -135,81 +138,9 @@ function groupByDay(items: Notification[]): [string, Notification[]][] {
   return Array.from(map.entries());
 }
 
-// ─── Format time from ISO string ─────────────────────────────────────────────
-
-function formatTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-}
-
-// ─── MOCK-MOCK fallback data (used when API returns empty / loading error) ────
-// MOCK-MOCK: replace with real data from GET /api/v1/notifications
-const MOCK_MOCK_notifications: Notification[] = [
-  {
-    id: 'mock-1',
-    type: 'application',
-    title: 'Ответ работодателя',
-    body: 'Яндекс ответил на ваш отклик "Senior Python Developer". Засчитано как лид.',
-    is_read: false,
-    link: '/application/mock-1',
-    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-2',
-    type: 'application',
-    title: 'Приглашение на интервью',
-    body: 'VK приглашает вас на собеседование по вакансии "Backend Lead".',
-    is_read: false,
-    link: '/application/mock-2',
-    created_at: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-3',
-    type: 'ai',
-    title: 'AI-задача завершена',
-    body: 'Скоринг 24 вакансий завершён. 6 с матчем выше 85%.',
-    is_read: false,
-    link: '/search',
-    created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-4',
-    type: 'ai',
-    title: 'Автопилот отправил 12 откликов',
-    body: 'Дневной лимит соблюдён, ошибок нет.',
-    is_read: true,
-    link: '/autopilot',
-    created_at: new Date(Date.now() - 27 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-5',
-    type: 'system',
-    title: 'Ключ TheirStack недействителен',
-    body: 'Тест подключения вернул 401. Источник пропущен при поиске.',
-    is_read: true,
-    link: '/sources',
-    created_at: new Date(Date.now() - 29 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'mock-6',
-    type: 'system',
-    title: 'Аккаунт активирован',
-    body: 'Суперадмин одобрил вашу регистрацию. Добро пожаловать!',
-    is_read: true,
-    link: null,
-    created_at: new Date(Date.now() - 34 * 60 * 60 * 1000).toISOString(),
-  },
-];
-
 // ─── Notification list section ────────────────────────────────────────────────
 
-function NfList({
-  items,
-  onRead,
-}: {
-  items: Notification[];
-  onRead: (id: string) => void;
-}) {
+function NfList({ items, onRead }: { items: Notification[]; onRead: (id: string) => void }) {
   if (items.length === 0) {
     return (
       <Card>
@@ -243,32 +174,23 @@ function NfList({
 export function NotificationsPage() {
   const [tab, setTab] = useState<string>('all');
 
-  const { data: page, isLoading, isError } = useNotifications({ page_size: 50 });
+  const { data: resp, isLoading } = useNotifications();
   const { mutate: markRead } = useMarkRead();
   const { mutate: readAll } = useReadAll();
 
-  // Resolve items: use API data or MOCK-MOCK fallback while API is not ready.
-  // MOCK-MOCK: remove fallback once GET /api/v1/notifications is confirmed working
-  const allItems: Notification[] = (isError || (!isLoading && page === null))
-    ? MOCK_MOCK_notifications
-    : (page?.data?.items ?? MOCK_MOCK_notifications);
+  // Real flat array from API; empty state when [].
+  const allItems: Notification[] = resp?.data ?? [];
 
   const unreadCount = allItems.filter((n) => !n.is_read).length;
 
-  const filtered = tab === 'all'
-    ? allItems
-    : allItems.filter((n) => n.type === tab);
+  const filtered = allItems.filter((n) => matchesTab(n, tab));
 
   const handleRead = (id: string) => {
-    // If using mock data, do nothing (no real id to send)
-    if (id.startsWith('mock-')) return;
     markRead(id);
   };
 
   const handleReadAll = () => {
-    // If any real items exist, call API
-    const hasReal = allItems.some((n) => !n.id.startsWith('mock-'));
-    if (hasReal) readAll();
+    if (unreadCount > 0) readAll();
   };
 
   return (

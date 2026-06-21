@@ -1,18 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { notificationsApi } from '@/lib/api/notifications';
 
-// Hook for GET /api/v1/notifications - paginated notification feed.
-
-export function useNotifications(params?: { page?: number; page_size?: number; unread_only?: boolean }) {
+// Hook for GET /notifications - flat list
+export function useNotifications() {
   return useQuery({
-    queryKey: ['notifications', params],
-    queryFn: () => notificationsApi.list(params).then((r) => r.data),
+    queryKey: ['notifications', 'list'],
+    queryFn: () => notificationsApi.list().then((r) => r.data),
     staleTime: 30 * 1000,
   });
 }
 
-// Hook for GET /api/v1/notifications/unread-count.
-
+// Hook for GET /notifications/unread-count -> {count}
 export function useUnreadCount() {
   return useQuery({
     queryKey: ['notifications', 'unread-count'],
@@ -22,26 +20,24 @@ export function useUnreadCount() {
   });
 }
 
-// Hook for POST /api/v1/notifications/{id}/read.
-
+// Hook for POST /notifications/{id}/read
 export function useMarkRead() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => notificationsApi.markRead(id).then((r) => r.data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['notifications'] });
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 }
 
-// Hook for POST /api/v1/notifications/read-all.
-
+// Hook for POST /notifications/read-all -> {count}
 export function useReadAll() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => notificationsApi.readAll().then((r) => r.data),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['notifications'] });
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 }

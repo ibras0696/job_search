@@ -1,46 +1,47 @@
 import { client } from './core/client';
 import type { ApiResponse } from './core/types';
 
-// Notifications API wired to:
-// GET  /api/v1/notifications
-// GET  /api/v1/notifications/unread-count
-// POST /api/v1/notifications/{id}/read
-// POST /api/v1/notifications/read-all
-// WS   /api/v1/ws/ (real-time push)
+// Notifications API - wired to live contract in API_CONTRACT.md:
+// GET  /notifications                -> [{id,type,title,body,payload,is_read,created_at}]
+// GET  /notifications/unread-count   -> {count}
+// POST /notifications/{id}/read      -> notification
+// POST /notifications/read-all       -> {count}
 
-export type NotificationType = 'application' | 'ai' | 'system';
-export type NotificationTone = 'ok' | 'ac' | 'wn' | 'sy';
+export type NotificationType =
+  | 'moderation.new'
+  | 'moderation.decided'
+  | 'application.status_changed'
+  | 'ai.task_done'
+  | 'system.alert';
 
 export interface Notification {
   id: string;
   type: NotificationType;
   title: string;
   body: string;
+  payload: Record<string, unknown> | null;
   is_read: boolean;
-  link: string | null;
   created_at: string;
 }
 
-export interface NotificationPage {
-  items: Notification[];
-  total: number;
-  unread_count: number;
+export interface UnreadCount {
+  count: number;
 }
 
-export interface UnreadCount {
-  unread_count: number;
+export interface ReadAllResult {
+  count: number;
 }
 
 export const notificationsApi = {
-  list: (params?: { page?: number; page_size?: number; unread_only?: boolean }) =>
-    client.get<ApiResponse<NotificationPage>>('/notifications', { params }),
+  list: () =>
+    client.get<ApiResponse<Notification[]>>('/notifications'),
 
   unreadCount: () =>
     client.get<ApiResponse<UnreadCount>>('/notifications/unread-count'),
 
   markRead: (id: string) =>
-    client.post<ApiResponse<{ ok: boolean }>>(`/notifications/${id}/read`),
+    client.post<ApiResponse<Notification>>(`/notifications/${id}/read`),
 
   readAll: () =>
-    client.post<ApiResponse<{ ok: boolean }>>('/notifications/read-all'),
+    client.post<ApiResponse<ReadAllResult>>('/notifications/read-all'),
 };

@@ -1,130 +1,35 @@
-import { useState } from 'react';
 import {
   CheckCircle,
   ShieldCheck,
+  Spinner,
 } from '@phosphor-icons/react';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge, Button, Card, Tabs } from '@/components/ui';
+import {
+  useSuperadminUsers,
+  useApproveUser,
+  useBlockUser,
+  useUnblockUser,
+} from '@/lib/hooks/useSuperadmin';
+import type { SuperadminUser } from '@/lib/api/superadmin';
+import { useState } from 'react';
 
-// ─── AdminModerationPage - 1:1 with design/app/admin-moderation.html ─────────
-// All moderation request data is MOCK-MOCK (TZ §23) until the real endpoints land.
-// Replaces with: GET /api/v1/admin/moderation?status=pending|approved|blacklisted
+// ─── AdminModerationPage - wired to GET /superadmin/users ────────────────────
+// Pending tab: filter status == 'pending' -> approve/block actions.
+// Active/Blocked tabs: filter by respective status.
+// All actions wired to POST /superadmin/users/{id}/approve|block|unblock.
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Tab definitions ──────────────────────────────────────────────────────────
 
-type ModStatus = 'pending' | 'approved' | 'rejected' | 'blacklisted';
-
-interface ModerationRequest {
-  id: string;
-  requestNo: number;
-  email: string;
-  initials: string;
-  avatarBg?: string;
-  avatarColor?: string;
-  date: string;
-  consentVersion?: string;
-  suspicious?: boolean;
-  suspiciousNote?: string;
-  status: ModStatus;
-}
-
-// ─── MOCK-MOCK dataset - replace with GET /api/v1/admin/moderation ────────────
-const MOCK_MOCK_requests: ModerationRequest[] = [
-  {
-    id: 'req-1',
-    requestNo: 4821,
-    email: 'a.morozov@gmail.com',
-    initials: 'am',
-    date: '19 июня, 08:14',
-    consentVersion: 'v3',
-    status: 'pending',
-  },
-  {
-    id: 'req-2',
-    requestNo: 4820,
-    email: 'e.kuznetsova@yandex.ru',
-    initials: 'ek',
-    date: '19 июня, 07:52',
-    consentVersion: 'v3',
-    status: 'pending',
-  },
-  {
-    id: 'req-3',
-    requestNo: 4819,
-    email: 'test12834@tempmail.io',
-    initials: 'tt',
-    avatarBg: 'var(--warn-soft)',
-    avatarColor: 'var(--warn)',
-    date: '19 июня, 06:30',
-    suspicious: true,
-    suspiciousNote: 'временный домен',
-    status: 'pending',
-  },
-  {
-    id: 'req-4',
-    requestNo: 4818,
-    email: 'd.ivanov@mail.ru',
-    initials: 'di',
-    date: '18 июня, 22:10',
-    consentVersion: 'v3',
-    status: 'pending',
-  },
-  {
-    id: 'req-5',
-    requestNo: 4817,
-    email: 'o.novikova@outlook.com',
-    initials: 'on',
-    date: '18 июня, 19:45',
-    consentVersion: 'v3',
-    status: 'pending',
-  },
-];
-
-// ─── MOCK-MOCK approved/blacklisted stubs ─────────────────────────────────────
-const MOCK_MOCK_approved: ModerationRequest[] = [
-  {
-    id: 'req-a1',
-    requestNo: 4816,
-    email: 'approved.user@example.com',
-    initials: 'au',
-    date: '17 июня, 14:00',
-    consentVersion: 'v3',
-    status: 'approved',
-  },
-];
-
-const MOCK_MOCK_blacklisted: ModerationRequest[] = [
-  {
-    id: 'req-b1',
-    requestNo: 4812,
-    email: 'spam.bot@mailinator.com',
-    initials: 'sb',
-    avatarBg: 'var(--danger-soft)',
-    avatarColor: 'var(--danger)',
-    date: '12 июня, 09:11',
-    suspicious: true,
-    suspiciousNote: 'спам-регистрации',
-    status: 'blacklisted',
-  },
-];
-
-// ─── Tab definitions ───────────────────────────────────────────────────────────
+type TabId = 'pending' | 'active' | 'blocked';
 
 const TAB_ITEMS = [
   { id: 'pending', label: 'Ожидают' },
-  { id: 'approved', label: 'Одобренные' },
-  { id: 'blacklisted', label: 'ЧС' },
+  { id: 'active', label: 'Активные' },
+  { id: 'blocked', label: 'Заблокированные' },
 ];
 
 // ─── Icon helpers ─────────────────────────────────────────────────────────────
-
-function IconConsent() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ width: 12, height: 12 }}>
-      <path d="M5 12l5 5L20 7" />
-    </svg>
-  );
-}
 
 function IconX() {
   return (
@@ -134,95 +39,147 @@ function IconX() {
   );
 }
 
-// ─── Single moderation card ───────────────────────────────────────────────────
+// ─── Initials helper ──────────────────────────────────────────────────────────
 
-function ModCard({
-  req,
+function getInitials(user: SuperadminUser): string {
+  if (user.display_name) {
+    return user.display_name
+      .split(' ')
+      .map((p) => p[0] ?? '')
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+  }
+  return user.email.slice(0, 2).toUpperCase();
+}
+
+// ─── Pending user card ────────────────────────────────────────────────────────
+
+function PendingCard({
+  user,
   onApprove,
-  onReject,
-  onBlacklist,
+  onBlock,
+  approving,
+  blocking,
 }: {
-  req: ModerationRequest;
+  user: SuperadminUser;
   onApprove: (id: string) => void;
-  onReject: (id: string) => void;
-  onBlacklist: (id: string) => void;
+  onBlock: (id: string) => void;
+  approving: boolean;
+  blocking: boolean;
 }) {
+  const initials = getInitials(user);
+  const date = new Date(user.created_at).toLocaleDateString('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
   return (
     <Card className="mod">
-      <span
-        className="av"
-        style={{
-          background: req.avatarBg ?? 'var(--accent-soft)',
-          color: req.avatarColor ?? 'var(--accent)',
-        }}
-      >
-        {req.initials}
+      <span className="av" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+        {initials}
       </span>
 
       <div className="info">
-        <div className="em">
-          {req.email}
-          {req.suspicious && (
-            <Badge tone="warn" dot>подозрительно</Badge>
-          )}
-        </div>
+        <div className="em">{user.email}</div>
         <div className="mt">
-          <span>заявка #{req.requestNo}</span>
-          <span>{req.date}</span>
-          {req.consentVersion ? (
-            <span className="ck">
-              <IconConsent />
-              согласие 152-ФЗ {req.consentVersion}
-            </span>
-          ) : req.suspiciousNote ? (
-            <span>{req.suspiciousNote}</span>
-          ) : null}
+          <span>ID: {user.id.slice(0, 8)}</span>
+          <span>{date}</span>
+          <span style={{ color: 'var(--muted)' }}>роль: {user.role}</span>
         </div>
       </div>
 
       <div className="mod-actions">
-        <Button variant="ok" size="sm" onClick={() => onApprove(req.id)}>
-          <CheckCircle weight="bold" size={14} />
+        <Button variant="ok" size="sm" onClick={() => onApprove(user.id)} disabled={approving || blocking}>
+          {approving ? <Spinner size={14} className="spin" /> : <CheckCircle weight="bold" size={14} />}
           Одобрить
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => onReject(req.id)}>
-          Отклонить
-        </Button>
-        <Button variant="danger" size="sm" onClick={() => onBlacklist(req.id)}>
-          <IconX />
-          В ЧС
+        <Button variant="danger" size="sm" onClick={() => onBlock(user.id)} disabled={approving || blocking}>
+          {blocking ? <Spinner size={14} className="spin" /> : <IconX />}
+          Заблокировать
         </Button>
       </div>
     </Card>
   );
 }
 
-// ─── Status-only card (approved / blacklisted tabs) ───────────────────────────
+// ─── Active user card ─────────────────────────────────────────────────────────
 
-function ModCardReadonly({ req }: { req: ModerationRequest }) {
-  const statusLabel = req.status === 'approved' ? 'одобрен' : 'в ЧС';
-  const tone = req.status === 'approved' ? 'green' : 'red';
+function ActiveCard({
+  user,
+  onBlock,
+  blocking,
+}: {
+  user: SuperadminUser;
+  onBlock: (id: string) => void;
+  blocking: boolean;
+}) {
+  const initials = getInitials(user);
+  const lastLogin = user.last_login_at
+    ? new Date(user.last_login_at).toLocaleDateString('ru-RU')
+    : '-';
 
   return (
     <Card className="mod">
-      <span
-        className="av"
-        style={{
-          background: req.avatarBg ?? 'var(--accent-soft)',
-          color: req.avatarColor ?? 'var(--accent)',
-        }}
-      >
-        {req.initials}
+      <span className="av" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+        {initials}
       </span>
       <div className="info">
         <div className="em">
-          {req.email}
-          <Badge tone={tone} dot>{statusLabel}</Badge>
+          {user.email}
+          <Badge tone="green" dot>active</Badge>
         </div>
         <div className="mt">
-          <span>заявка #{req.requestNo}</span>
-          <span>{req.date}</span>
+          <span>ID: {user.id.slice(0, 8)}</span>
+          <span>последний вход: {lastLogin}</span>
+          <span style={{ color: 'var(--muted)' }}>роль: {user.role}</span>
         </div>
+      </div>
+      <div className="mod-actions">
+        <Button variant="danger" size="sm" onClick={() => onBlock(user.id)} disabled={blocking}>
+          {blocking ? <Spinner size={14} className="spin" /> : <IconX />}
+          Заблокировать
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+// ─── Blocked user card ────────────────────────────────────────────────────────
+
+function BlockedCard({
+  user,
+  onUnblock,
+  unblocking,
+}: {
+  user: SuperadminUser;
+  onUnblock: (id: string) => void;
+  unblocking: boolean;
+}) {
+  const initials = getInitials(user);
+
+  return (
+    <Card className="mod">
+      <span className="av" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>
+        {initials}
+      </span>
+      <div className="info">
+        <div className="em">
+          {user.email}
+          <Badge tone="red" dot>blocked</Badge>
+        </div>
+        <div className="mt">
+          <span>ID: {user.id.slice(0, 8)}</span>
+          <span style={{ color: 'var(--muted)' }}>роль: {user.role}</span>
+        </div>
+      </div>
+      <div className="mod-actions">
+        <Button variant="ghost" size="sm" onClick={() => onUnblock(user.id)} disabled={unblocking}>
+          {unblocking ? <Spinner size={14} className="spin" /> : null}
+          Разблокировать
+        </Button>
       </div>
     </Card>
   );
@@ -231,103 +188,152 @@ function ModCardReadonly({ req }: { req: ModerationRequest }) {
 // ─── Root export ──────────────────────────────────────────────────────────────
 
 export function AdminModerationPage() {
-  const [activeTab, setActiveTab] = useState<string>('pending');
+  const [activeTab, setActiveTab] = useState<TabId>('pending');
 
-  // MOCK-MOCK: these lists come from GET /api/v1/admin/moderation?status=<tab>
-  const [pending, setPending] = useState<ModerationRequest[]>(MOCK_MOCK_requests);
-  const approved = MOCK_MOCK_approved;
-  const blacklisted = MOCK_MOCK_blacklisted;
+  const { data: envelope, isLoading, isError } = useSuperadminUsers({ limit: 200 });
+  const allUsers = envelope?.data?.items ?? [];
 
-  // MOCK-MOCK: approve wires to POST /api/v1/admin/moderation/{id}/approve
+  const pendingUsers = allUsers.filter((u) => u.status === 'pending');
+  const activeUsers = allUsers.filter((u) => u.status === 'active');
+  const blockedUsers = allUsers.filter((u) => u.status === 'blocked');
+
+  // Track per-user optimistic mutation state
+  const [actingId, setActingId] = useState<string | null>(null);
+  const [actingKind, setActingKind] = useState<'approve' | 'block' | 'unblock' | null>(null);
+
+  const approveUser = useApproveUser();
+  const blockUser = useBlockUser();
+  const unblockUser = useUnblockUser();
+
   function handleApprove(id: string) {
-    setPending((prev) => prev.filter((r) => r.id !== id));
+    setActingId(id);
+    setActingKind('approve');
+    approveUser.mutate(id, {
+      onSettled: () => { setActingId(null); setActingKind(null); },
+    });
   }
 
-  // MOCK-MOCK: reject wires to POST /api/v1/admin/moderation/{id}/reject
-  function handleReject(id: string) {
-    setPending((prev) => prev.filter((r) => r.id !== id));
+  function handleBlock(id: string) {
+    setActingId(id);
+    setActingKind('block');
+    blockUser.mutate({ id }, {
+      onSettled: () => { setActingId(null); setActingKind(null); },
+    });
   }
 
-  // MOCK-MOCK: blacklist wires to POST /api/v1/admin/moderation/{id}/blacklist
-  function handleBlacklist(id: string) {
-    setPending((prev) => prev.filter((r) => r.id !== id));
+  function handleUnblock(id: string) {
+    setActingId(id);
+    setActingKind('unblock');
+    unblockUser.mutate(id, {
+      onSettled: () => { setActingId(null); setActingKind(null); },
+    });
   }
 
-  const pendingCount = pending.length;
+  const tabItems = TAB_ITEMS.map((t) => {
+    if (t.id === 'pending' && pendingUsers.length > 0) {
+      return { ...t, label: `${t.label} (${pendingUsers.length})` };
+    }
+    return t;
+  });
 
-  const tabItems = TAB_ITEMS.map((t) =>
-    t.id === 'pending' && pendingCount > 0
-      ? { ...t, label: `${t.label}` }
-      : t,
-  );
+  const pendingCount = pendingUsers.length;
 
   return (
     <>
       <PageHeader
         crumb="Управление"
         title="Модерация регистраций"
-        // MOCK-MOCK: pending count from GET /api/v1/admin/moderation?status=pending
-        sub={`${pendingCount} заявок ждут решения`}
+        sub={
+          isLoading
+            ? 'Загрузка...'
+            : isError
+            ? 'Ошибка загрузки'
+            : `${pendingCount} заявок ждут решения`
+        }
         actions={
           <div className="tactions">
             <Tabs
               items={tabItems}
               active={activeTab}
-              onChange={setActiveTab}
+              onChange={(v) => setActiveTab(v as TabId)}
             />
           </div>
         }
       />
 
       <div className="mod-wrap">
-        {activeTab === 'pending' && (
+        {isLoading && (
+          <Card style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--muted)' }}>
+            <Spinner size={24} style={{ marginBottom: 12 }} />
+            <p>Загрузка...</p>
+          </Card>
+        )}
+
+        {isError && (
+          <Card style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--danger)' }}>
+            <p>Ошибка загрузки данных</p>
+          </Card>
+        )}
+
+        {!isLoading && !isError && activeTab === 'pending' && (
           <>
-            {pending.length === 0 ? (
+            {pendingUsers.length === 0 ? (
               <Card className="card-body" style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--muted)' }}>
                 <ShieldCheck size={40} color="var(--ok)" style={{ marginBottom: 12 }} />
                 <p>Все заявки обработаны</p>
               </Card>
             ) : (
-              pending.map((req) => (
-                <ModCard
-                  key={req.id}
-                  req={req}
+              pendingUsers.map((user) => (
+                <PendingCard
+                  key={user.id}
+                  user={user}
                   onApprove={handleApprove}
-                  onReject={handleReject}
-                  onBlacklist={handleBlacklist}
+                  onBlock={handleBlock}
+                  approving={actingId === user.id && actingKind === 'approve'}
+                  blocking={actingId === user.id && actingKind === 'block'}
                 />
               ))
             )}
           </>
         )}
 
-        {activeTab === 'approved' && (
+        {!isLoading && !isError && activeTab === 'active' && (
           <>
-            {approved.length === 0 ? (
+            {activeUsers.length === 0 ? (
               <Card>
                 <div className="empty">
-                  <p>Нет одобренных заявок</p>
+                  <p>Нет активных пользователей</p>
                 </div>
               </Card>
             ) : (
-              approved.map((req) => (
-                <ModCardReadonly key={req.id} req={req} />
+              activeUsers.map((user) => (
+                <ActiveCard
+                  key={user.id}
+                  user={user}
+                  onBlock={handleBlock}
+                  blocking={actingId === user.id && actingKind === 'block'}
+                />
               ))
             )}
           </>
         )}
 
-        {activeTab === 'blacklisted' && (
+        {!isLoading && !isError && activeTab === 'blocked' && (
           <>
-            {blacklisted.length === 0 ? (
+            {blockedUsers.length === 0 ? (
               <Card>
                 <div className="empty">
-                  <p>Чёрный список пуст</p>
+                  <p>Заблокированных нет</p>
                 </div>
               </Card>
             ) : (
-              blacklisted.map((req) => (
-                <ModCardReadonly key={req.id} req={req} />
+              blockedUsers.map((user) => (
+                <BlockedCard
+                  key={user.id}
+                  user={user}
+                  onUnblock={handleUnblock}
+                  unblocking={actingId === user.id && actingKind === 'unblock'}
+                />
               ))
             )}
           </>

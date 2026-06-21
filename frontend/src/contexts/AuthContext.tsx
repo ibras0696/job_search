@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(mapUser(res.data.data));
         }
       } catch {
-        // No valid session — stay logged out.
+        // No valid session - stay logged out.
       } finally {
         if (!cancelled) setIsBootstrapping(false);
       }

@@ -1,86 +1,61 @@
 import { client } from './core/client';
 import type { ApiResponse } from './core/types';
 
-// Interview API wired to:
-// POST /api/v1/interview/sessions          - start a session, AI generates questions
-// GET  /api/v1/interview/sessions          - list all sessions
-// GET  /api/v1/interview/sessions/{id}     - session detail with QA + feedback
-// POST /api/v1/interview/sessions/{id}/answer - submit answer, receive feedback
+// Interview API - wired to live contract in API_CONTRACT.md:
+// GET  /interview/sessions           -> [{id,resume_id,vacancy_title,model,question_count}]
+// POST /interview/prep               REQ {resume_id,vacancy_title,vacancy_text} -> session with questions:[]
+// GET  /interview/sessions/{id}      -> session with questions:[]
+// POST /interview/sessions/{id}/feedback  REQ {question,answer} -> {id,model,feedback}
 
-export type QuestionKind = 'tech' | 'beh' | 'exp';
-export type SessionMode = 'list' | 'dialog';
-export type SessionStatus = 'active' | 'done';
+export interface InterviewSessionSummary {
+  id: string;
+  resume_id: string;
+  vacancy_title: string;
+  model: string;
+  question_count: number;
+}
 
 export interface InterviewQuestion {
-  id: string;
-  kind: QuestionKind;
+  id?: string;
   question: string;
-  order: number;
-}
-
-export interface InterviewQA {
-  id: string;
-  order: number;
-  kind: QuestionKind;
-  question: string;
-  answer: string | null;
-  feedback: InterviewFeedback | null;
-  followup: string | null;
-  parent_id: string | null;
-}
-
-export interface InterviewFeedback {
-  score: number;
-  score_label: string;
-  what_good: string[];
-  improve: string[];
-  reference: string;
-  followup_question: string | null;
 }
 
 export interface InterviewSession {
   id: string;
-  role: string;
-  stack: string[];
-  mode: SessionMode;
-  status: SessionStatus;
-  created_at: string;
-  questions?: InterviewQuestion[];
+  resume_id: string;
+  vacancy_title: string;
+  vacancy_text?: string;
+  model: string;
+  questions: InterviewQuestion[];
 }
 
-export interface InterviewSessionDetail {
+export interface InterviewFeedback {
   id: string;
-  role: string;
-  stack: string[];
-  mode: SessionMode;
-  status: SessionStatus;
-  created_at: string;
-  qa: InterviewQA[];
+  model: string;
+  feedback: string;
 }
 
-export interface CreateSessionPayload {
-  vacancy_id?: string;
-  application_id?: string;
-  role?: string;
-  stack?: string[];
-  mode?: SessionMode;
+export interface PrepPayload {
+  resume_id: string;
+  vacancy_title: string;
+  vacancy_text: string;
 }
 
-export interface AnswerPayload {
-  question_id: string;
+export interface FeedbackPayload {
+  question: string;
   answer: string;
 }
 
 export const interviewApi = {
-  createSession: (data: CreateSessionPayload) =>
-    client.post<ApiResponse<InterviewSession>>('/interview/sessions', data),
-
   listSessions: () =>
-    client.get<ApiResponse<InterviewSession[]>>('/interview/sessions'),
+    client.get<ApiResponse<InterviewSessionSummary[]>>('/interview/sessions'),
+
+  prep: (data: PrepPayload) =>
+    client.post<ApiResponse<InterviewSession>>('/interview/prep', data),
 
   getSession: (id: string) =>
-    client.get<ApiResponse<InterviewSessionDetail>>(`/interview/sessions/${id}`),
+    client.get<ApiResponse<InterviewSession>>(`/interview/sessions/${id}`),
 
-  submitAnswer: (id: string, data: AnswerPayload) =>
-    client.post<ApiResponse<InterviewFeedback>>(`/interview/sessions/${id}/answer`, data),
+  submitFeedback: (id: string, data: FeedbackPayload) =>
+    client.post<ApiResponse<InterviewFeedback>>(`/interview/sessions/${id}/feedback`, data),
 };

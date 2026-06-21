@@ -11,11 +11,16 @@ const client: AxiosInstance = axios.create({
 });
 
 let isRefreshing = false;
-let refreshWaiters: Array<() => void> = [];
+// Each queued 401 carries both outcomes: resolve -> replay the request,
+// reject -> fail it. Settling with reject is essential: if the single refresh
+// fails, queued waiters must be rejected, not silently dropped (dropping left
+// them pending forever, hanging the caller - e.g. the auth bootstrap).
+let refreshWaiters: Array<{ resolve: () => void; reject: (err: unknown) => void }> = [];
 
-function onRefreshed(): void {
-  refreshWaiters.forEach((resume) => resume());
+function settleWaiters(err?: unknown): void {
+  const waiters = refreshWaiters;
   refreshWaiters = [];
+  waiters.forEach((w) => (err ? w.reject(err) : w.resolve()));
 }
 
 async function refreshToken(): Promise<void> {
@@ -34,17 +39,18 @@ client.interceptors.response.use(
     original._retry = true;
 
     if (isRefreshing) {
-      await new Promise<void>((resolve) => refreshWaiters.push(resolve));
+      // Wait for the in-flight refresh; if it fails, this rejects too.
+      await new Promise<void>((resolve, reject) => refreshWaiters.push({ resolve, reject }));
       return client(original);
     }
 
     isRefreshing = true;
     try {
       await refreshToken();
-      onRefreshed();
+      settleWaiters();
       return client(original);
     } catch (refreshError) {
-      refreshWaiters = [];
+      settleWaiters(refreshError);
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

@@ -1,45 +1,35 @@
 import { client } from './core/client';
 import type { ApiResponse } from './core/types';
 
-// Chat API - wired to:
-// POST   /api/v1/chat/conversations
-// GET    /api/v1/chat/conversations
-// GET    /api/v1/chat/conversations/{id}
-// POST   /api/v1/chat/conversations/{id}/messages
-// DELETE /api/v1/chat/conversations/{id}
-// (Backend uses /chat/conversations based on actual routes; TZ §5.13 says /chat/sessions
-//  but the real backend at commit 7b9e280 exposes /chat/conversations.)
+// Chat API - wired to live contract in API_CONTRACT.md:
+// GET    /chat/conversations          -> [{id,title,message_count}]
+// POST   /chat/conversations          REQ {title} -> {id,title,messages:[{id,role,content}]}
+// GET    /chat/conversations/{id}     -> {id,title,messages:[{id,role,content}]}
+// POST   /chat/conversations/{id}/messages  REQ {content} -> {id,role,content} (assistant reply)
+// DELETE /chat/conversations/{id}     -> {}
 
-export interface ChatConversation {
+export interface ChatConversationSummary {
   id: string;
   title: string;
-  context: {
-    source_ids: string[];
-    resume_id: string | null;
-  };
-  created_at: string;
-  updated_at: string;
+  message_count: number;
 }
 
-export type ChatRole = 'user' | 'assistant' | 'tool';
+export type ChatRole = 'user' | 'assistant';
 
 export interface ChatMessage {
   id: string;
-  conversation_id: string;
   role: ChatRole;
   content: string;
-  tool_calls: Record<string, unknown> | null;
-  tool_result: Record<string, unknown> | null;
-  created_at: string;
 }
 
-export interface ConversationDetail extends ChatConversation {
+export interface ConversationDetail {
+  id: string;
+  title: string;
   messages: ChatMessage[];
 }
 
 export interface CreateConversationPayload {
-  source_ids?: string[];
-  resume_id?: string | null;
+  title: string;
 }
 
 export interface SendMessagePayload {
@@ -47,11 +37,11 @@ export interface SendMessagePayload {
 }
 
 export const chatApi = {
-  create: (payload: CreateConversationPayload) =>
-    client.post<ApiResponse<ChatConversation>>('/chat/conversations', payload),
-
   list: () =>
-    client.get<ApiResponse<ChatConversation[]>>('/chat/conversations'),
+    client.get<ApiResponse<ChatConversationSummary[]>>('/chat/conversations'),
+
+  create: (payload: CreateConversationPayload) =>
+    client.post<ApiResponse<ConversationDetail>>('/chat/conversations', payload),
 
   get: (id: string) =>
     client.get<ApiResponse<ConversationDetail>>(`/chat/conversations/${id}`),
@@ -60,5 +50,5 @@ export const chatApi = {
     client.post<ApiResponse<ChatMessage>>(`/chat/conversations/${id}/messages`, payload),
 
   remove: (id: string) =>
-    client.delete<ApiResponse<null>>(`/chat/conversations/${id}`),
+    client.delete<ApiResponse<Record<string, never>>>(`/chat/conversations/${id}`),
 };

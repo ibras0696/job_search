@@ -18,14 +18,16 @@ import {
 } from '@/lib/hooks/useChat';
 import type { ChatMessage } from '@/lib/api/chat';
 
-// ChatPage - 1:1 with design/app/chat.html (TZ section 22).
-// Real backend: POST/GET/DELETE /api/v1/chat/conversations, POST /api/v1/chat/conversations/{id}/messages.
-// Platform chips (source_ids) are MOCK-MOCK until sources are wired into this context.
+// ChatPage - wired to live backend:
+// GET /chat/conversations, POST /chat/conversations {title},
+// GET /chat/conversations/{id}, POST /chat/conversations/{id}/messages {content},
+// DELETE /chat/conversations/{id}.
+// Platform chips: MOCK-MOCK - no /sources wiring in chat context yet.
 
-// MOCK-MOCK: platform chips - replace with GET /api/v1/sources when source_ids wiring is ready
-const MOCK_MOCK_platforms = ['hh.ru', 'SuperJob', 'Хабр'];
+// MOCK-MOCK: platform chips - replace with GET /sources when source_ids wiring is ready
+const MOCK_MOCK_platforms = ['hh.ru', 'SuperJob', 'Habr'];
 
-// ─── Suggestion chips ───────────────────────────────────────────────────────
+// ─── Suggestion chips ────────────────────────────────────────────────────────
 
 const SUGGESTIONS = [
   'Подбери под мой опыт',
@@ -33,7 +35,7 @@ const SUGGESTIONS = [
   'Сравни топ-3 по зарплате',
 ];
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function initials(name: string | null): string {
   if (!name) return 'ИА';
@@ -45,11 +47,7 @@ function initials(name: string | null): string {
     .toUpperCase();
 }
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-}
-
-// ─── Message bubble ─────────────────────────────────────────────────────────
+// ─── Message bubble ──────────────────────────────────────────────────────────
 
 function MessageBubble({ msg, userInitials }: { msg: ChatMessage; userInitials: string }) {
   const isMe = msg.role === 'user';
@@ -64,13 +62,12 @@ function MessageBubble({ msg, userInitials }: { msg: ChatMessage; userInitials: 
       </div>
       <div className="ch-bub">
         {msg.content}
-        <div className="ch-bub-time">{formatTime(msg.created_at)}</div>
       </div>
     </div>
   );
 }
 
-// ─── Thinking indicator ─────────────────────────────────────────────────────
+// ─── Thinking indicator ──────────────────────────────────────────────────────
 
 function ThinkingBubble() {
   return (
@@ -86,7 +83,7 @@ function ThinkingBubble() {
   );
 }
 
-// ─── Conversation list sidebar ───────────────────────────────────────────────
+// ─── Conversation list sidebar ────────────────────────────────────────────────
 
 interface ConvListProps {
   activeId: string | null;
@@ -145,7 +142,7 @@ function ConvList({ activeId, onSelect, onCreate, onDelete, isCreating }: ConvLi
   );
 }
 
-// ─── Platform selector ───────────────────────────────────────────────────────
+// ─── Platform selector (MOCK-MOCK) ───────────────────────────────────────────
 
 function PlatformChips({
   active,
@@ -155,7 +152,7 @@ function PlatformChips({
   onToggle: (p: string) => void;
 }) {
   return (
-    // MOCK-MOCK: platform list - replace with GET /api/v1/sources
+    // MOCK-MOCK: platform list - replace with GET /sources
     <div className="ch-plat" data-mock="MOCK-MOCK">
       <span className="ch-plat-lb mono">площадки</span>
       {MOCK_MOCK_platforms.map((p) => (
@@ -171,7 +168,7 @@ function PlatformChips({
   );
 }
 
-// ─── Message feed ────────────────────────────────────────────────────────────
+// ─── Message feed ─────────────────────────────────────────────────────────────
 
 interface FeedProps {
   conversationId: string | null;
@@ -227,7 +224,7 @@ function MessageFeed({ conversationId, userInitials, isPending }: FeedProps) {
   );
 }
 
-// ─── Composer ───────────────────────────────────────────────────────────────
+// ─── Composer ────────────────────────────────────────────────────────────────
 
 interface ComposerProps {
   onSend: (text: string) => void;
@@ -296,7 +293,7 @@ function Composer({ onSend, disabled, onSuggestion }: ComposerProps) {
   );
 }
 
-// ─── Root page ───────────────────────────────────────────────────────────────
+// ─── Root page ────────────────────────────────────────────────────────────────
 
 export function ChatPage() {
   const { user } = useAuth();
@@ -311,7 +308,7 @@ export function ChatPage() {
 
   function handleCreate() {
     createConv(
-      { source_ids: activePlatforms, resume_id: null },
+      { title: 'Новый диалог' },
       { onSuccess: (resp) => { if (resp?.data) setActiveId(resp.data.id); } },
     );
   }
@@ -332,7 +329,7 @@ export function ChatPage() {
     (text: string) => {
       if (!activeId) {
         createConv(
-          { source_ids: activePlatforms, resume_id: null },
+          { title: text.slice(0, 60) },
           {
             onSuccess: (resp) => {
               const newId = resp?.data?.id ?? null;
@@ -347,7 +344,7 @@ export function ChatPage() {
         sendMsg({ content: text });
       }
     },
-    [activeId, activePlatforms, createConv, sendMsg],
+    [activeId, createConv, sendMsg],
   );
 
   function handleSuggestion(s: string) {
