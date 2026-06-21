@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { authApi } from '@/lib/api/auth';
+import { authApi, mapUser } from '@/lib/api/auth';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Input } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
@@ -166,7 +166,7 @@ function LoginView() {
     try {
       const res = await authApi.login({ email, password, remember });
       if (res.data.ok && res.data.data) {
-        setUser(res.data.data);
+        setUser(mapUser(res.data.data.user));
         navigate('/dashboard', { replace: true });
       } else {
         setError(res.data.error?.message ?? 'Ошибка входа');

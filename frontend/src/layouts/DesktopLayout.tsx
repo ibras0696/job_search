@@ -1,14 +1,24 @@
-import { Lightning } from '@phosphor-icons/react';
+import { Lightning, SignOut } from '@phosphor-icons/react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { ThemeSegmented } from '@/components/ThemeSegmented';
 import { Avatar } from '@/components/ui';
 import { cn } from '@/components/ui/cn';
+import { useAuth } from '@/contexts/AuthContext';
 import { NAV_GROUPS } from './nav';
+
+// Initials from the display name (or email local-part) for the sidebar avatar.
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0]?.slice(0, 2) ?? '??').toUpperCase();
+}
 
 // Sidebar shell from base.css (.side / .snav / .ni / .sfoot). Page content
 // renders into <main class="main"> via <Outlet>.
 
 export function DesktopLayout() {
+  const { user, logout } = useAuth();
+  const name = user?.displayName ?? user?.email ?? 'Аккаунт';
   return (
     <>
       <aside className="side">
@@ -38,12 +48,14 @@ export function DesktopLayout() {
         </nav>
         <ThemeSegmented />
         <div className="sfoot">
-          {/* MOCK-MOCK: replace with the authenticated user from GET /auth/me */}
-          <Avatar initials="JP" />
-          <div>
-            <div className="nm">Гость MOCK</div>
-            <div className="rl">seeker</div>
+          <Avatar initials={initialsOf(name)} />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="nm">{name}</div>
+            <div className="rl">{user?.role ?? ''}</div>
           </div>
+          <button className="ni" type="button" onClick={() => void logout()} aria-label="Выйти" style={{ padding: 6 }}>
+            <SignOut />
+          </button>
         </div>
       </aside>
       <main className="main">

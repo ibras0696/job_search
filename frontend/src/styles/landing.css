@@ -14,7 +14,10 @@
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
   min-height: 100vh;
-  overflow-x: hidden;
+  /* `clip` (not `hidden`) contains the glow/parallax horizontally WITHOUT
+     turning this element into a scroll container - `hidden` forces overflow-y
+     to compute as `auto`, which breaks `position: sticky` on the scene. */
+  overflow-x: clip;
 }
 :root[data-theme="dark"] .iso-landing {
   --bg: #0b0c11; --surface: #15171f; --ink: #eef0f6; --muted: #9aa0b4; --faint: #5f6478;
