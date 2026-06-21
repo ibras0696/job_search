@@ -2,6 +2,15 @@
    Everything is scoped under .iso-landing so the marketing page is fully
    self-contained and never leaks variables into the app shell. */
 
+/* #root is the app's flex shell (.side + .main side by side). The landing is a
+   single child, so as a flex item it shrinks to content width and is left
+   aligned - which makes .wrap center on the shrunk block, not the viewport, and
+   drift left as zoom changes the intrinsic width. Drop the flex shell on the
+   landing route so it is a normal full-width block (mirrors the auth page). */
+#root:has(.iso-landing) {
+  display: block;
+}
+
 .iso-landing {
   --bg: #eef0f5; --surface: #ffffff; --ink: #14161d; --muted: #5e6273; --faint: #9a9eb0;
   --line: rgba(20, 22, 40, .09); --line2: rgba(20, 22, 40, .16);
