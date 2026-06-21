@@ -14,6 +14,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { FunnelPage } from '@/pages/FunnelPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { LandingPage } from '@/pages/LandingPage';
+import { RequireSuperadmin } from '@/layouts/RequireSuperadmin';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { PolicyPage } from '@/pages/PolicyPage';
 import { ResumesPage } from '@/pages/ResumesPage';
@@ -43,11 +44,16 @@ export const router = createBrowserRouter([
       { path: '/analytics', element: <AnalyticsPage /> },
       { path: '/notifications', element: <NotificationsPage /> },
       { path: '/settings', element: <SettingsPage /> },
-      { path: '/admin/moderation', element: <AdminModerationPage /> },
-      { path: '/admin/analytics', element: <AdminAnalyticsPage /> },
-      { path: '/admin/tables', element: <AdminTablesPage /> },
-      { path: '/admin/security', element: <AdminSecurityPage /> },
-      { path: '/admin/users/:id?', element: <AdminUserPage /> },
+      {
+        element: <RequireSuperadmin />,
+        children: [
+          { path: '/admin/moderation', element: <AdminModerationPage /> },
+          { path: '/admin/analytics', element: <AdminAnalyticsPage /> },
+          { path: '/admin/tables', element: <AdminTablesPage /> },
+          { path: '/admin/security', element: <AdminSecurityPage /> },
+          { path: '/admin/users/:id?', element: <AdminUserPage /> },
+        ],
+      },
     ],
   },
   { path: '*', element: <Navigate to="/dashboard" replace /> },
