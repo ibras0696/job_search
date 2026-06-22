@@ -1,33 +1,78 @@
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
-import { Badge, Button, Card, CardHead, Kpi, Progress, Skeleton, Toggle } from '@/components/ui';
-import { useState } from 'react';
+import { Badge, Button, Card, CardHead, Kpi, Progress, Skeleton } from '@/components/ui';
 import { useDashboardOverview, useDashboardFunnel } from '@/lib/hooks/useDashboard';
+import { useNotifications } from '@/lib/hooks/useNotifications';
+import type { Notification, NotificationType } from '@/lib/api/notifications';
+import type { ApplicationFunnelCounts } from '@/lib/api/applications';
 
-// DashboardPage - wired to real backend per API_CONTRACT.md.
-// KPI cards: GET /analytics/overview
-// Funnel strip: GET /applications/funnel
-// MOCK-MOCK blocks are marked with reason comments.
+// DashboardPage - every panel is backed by a real endpoint:
+//   KPI cards + donut : GET /analytics/overview + GET /applications/funnel
+//   Stage breakdown   : GET /applications/funnel
+//   Activity feed     : GET /notifications
+//   Export            : client-side CSV of the live stats above
+// There is no autopilot / timeseries / by-platform endpoint, so those panels
+// were dropped rather than faked.
 
-// ─── MOCK-MOCK: platform platform effectiveness - no /analytics/by-platform endpoint ─
-const MOCK_MOCK_platforms = [
-  { name: 'hh.ru', rate: 34 },
-  { name: 'SuperJob', rate: 28 },
-  { name: 'Avito', rate: 19 },
-] as const;
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-// ─── MOCK-MOCK: activity feed - notifications wiring is outside this task's scope ─
-type FeedTone = 'ok' | 'ac' | 'wn';
-const MOCK_MOCK_feed: { tone: FeedTone; text: React.ReactNode; time: string; icon: React.ReactNode }[] = [
-  {
-    tone: 'ac',
-    text: <><b>Activity</b> feed will appear here</>,
-    time: 'pending real data',
-    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" /></svg>,
-  },
-];
+function timeAgo(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '';
+  const s = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  if (s < 60) return 'только что';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} мин назад`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} ч назад`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d} дн назад`;
+  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+}
 
-// ─── KPI skeleton (loading state) ────────────────────────────────────────────
+function downloadCsv(filename: string, rows: (string | number)[][]) {
+  const body = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + body], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── Icons ────────────────────────────────────────────────────────────────────
+
+const svg = (d: string, w = 24) => (
+  <svg viewBox="0 0 24 24" width={w} height={w} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+const ICON = {
+  bolt: svg('M13 3L4 14h7l-1 7 10-12h-7l0-6Z'),
+  reply: svg('M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z'),
+  star: svg('M12 3l2.5 5 5.5.8-4 3.9 1 5.5L12 16l-5 2.7 1-5.5-4-3.9 5.5-.8Z'),
+  clock: svg('M21 12a9 9 0 1 1-9-9M12 7v5l3 2'),
+  export: svg('M12 3v12M8 11l4 4 4-4M4 19h16'),
+  bell: svg('M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0'),
+  check: svg('M5 12l5 5L20 7'),
+  alert: svg('M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z'),
+};
+
+// ─── Autopilot entry card (honest: no auto-apply engine endpoint yet) ─────────
+
+function AutopilotCard() {
+  return (
+    <Card className="autopilot">
+      <span className="ap-ic">{ICON.bolt}</span>
+      <div style={{ flex: 1 }}>
+        <div className="ap-t">Авто-отклики</div>
+        <div className="ap-d">Настройте фильтры и резюме, чтобы откликаться автоматически</div>
+      </div>
+      <Link to="/autopilot" className="btn btn-secondary btn-sm">Настроить</Link>
+    </Card>
+  );
+}
+
+// ─── KPI skeleton ─────────────────────────────────────────────────────────────
 
 function KpiSkeleton() {
   return (
@@ -43,186 +88,127 @@ function KpiSkeleton() {
   );
 }
 
-// ─── Autopilot status card (MOCK-MOCK: no /autopilot endpoint) ───────────────
+// ─── Status donut (real funnel counts) ────────────────────────────────────────
 
-function AutopilotCard() {
-  // MOCK-MOCK: autopilot state - no /autopilot endpoint per API_CONTRACT.md
-  const [active, setActive] = useState(false);
-
-  return (
-    <Card className="autopilot">
-      <span className="ap-ic">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" />
-        </svg>
-      </span>
-      <div style={{ flex: 1 }}>
-        <div className="ap-t">Autopilot {active ? 'active' : 'disabled'}</div>
-        {/* MOCK-MOCK: autopilot stats - no /autopilot endpoint per API_CONTRACT.md */}
-        <div className="ap-d">configure to enable auto-sending</div>
-      </div>
-      <Link to="/autopilot" className="btn btn-secondary btn-sm">Configure</Link>
-      <Toggle checked={active} onChange={setActive} ariaLabel="Toggle autopilot" />
-    </Card>
-  );
-}
-
-// ─── Applications line chart (MOCK-MOCK: no timeseries endpoint) ──────────────
-
-function ApplicationsChart() {
-  return (
-    <Card>
-      <CardHead
-        title="Applications and replies"
-        actions={
-          <div style={{ display: 'flex', gap: 16, fontFamily: "'Geist Mono'", fontSize: 11.5, color: 'var(--muted)' }}>
-            <span><i style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, marginRight: 6, background: 'var(--accent)' }} />Sent</span>
-            <span><i style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, marginRight: 6, background: 'var(--accent2)' }} />Replies</span>
-          </div>
-        }
-      />
-      {/* MOCK-MOCK: timeseries chart - no /analytics/timeseries endpoint per API_CONTRACT.md */}
-      <div className="card-body">
-        <svg className="chart" viewBox="0 0 600 200" role="img" aria-label="Applications and replies over time (sample)">
-          <line className="gline" x1="30" y1="20" x2="580" y2="20" />
-          <line className="gline" x1="30" y1="70" x2="580" y2="70" />
-          <line className="gline" x1="30" y1="120" x2="580" y2="120" />
-          <line className="gline" x1="30" y1="170" x2="580" y2="170" />
-          <polygon className="area" points="30,170 580,170 580,170 30,170" />
-          <text className="axt" x="30" y="188">Mon</text>
-          <text className="axt" x="120" y="188">Tue</text>
-          <text className="axt" x="210" y="188">Wed</text>
-          <text className="axt" x="302" y="188">Thu</text>
-          <text className="axt" x="394" y="188">Fri</text>
-          <text className="axt" x="485" y="188">Sat</text>
-          <text className="axt" x="566" y="188">Sun</text>
-          <text x="305" y="100" textAnchor="middle" fontFamily="Geist" fontSize="12" fill="var(--muted)">No timeseries data available yet</text>
-        </svg>
-      </div>
-    </Card>
-  );
-}
-
-// ─── Status donut - built from real funnel counts ─────────────────────────────
-
-interface StatusDonutProps {
-  total: number;
-  replied: number;
-  invited: number;
-}
-
-function StatusDonut({ total, replied, invited }: StatusDonutProps) {
+function StatusDonut({ total, replied, invited }: { total: number; replied: number; invited: number }) {
   const noReply = Math.max(0, total - replied - invited);
   const R = 54;
   const C = 2 * Math.PI * R;
-
-  const segments =
-    total === 0
-      ? []
-      : [
-          { value: noReply, color: 'var(--accent)' },
-          { value: replied, color: 'var(--ok)' },
-          { value: invited, color: 'var(--accent2)' },
-        ];
-
+  const segments = total === 0 ? [] : [
+    { value: noReply, color: 'var(--accent)' },
+    { value: replied, color: 'var(--ok)' },
+    { value: invited, color: 'var(--accent2)' },
+  ];
   let offset = 0;
-
   return (
     <Card>
-      <CardHead title="Application statuses" />
+      <CardHead title="Статусы откликов" />
       <div className="donut-wrap">
         <svg width="132" height="132" viewBox="0 0 132 132">
           <circle cx="66" cy="66" r={R} fill="none" stroke="var(--surface2)" strokeWidth="16" />
-          {total === 0 ? null : (
+          {total > 0 && (
             <g transform="rotate(-90 66 66)" fill="none" strokeWidth="16" strokeLinecap="butt">
               {segments.map((seg, i) => {
                 const len = C * (seg.value / total);
-                const el = (
-                  <circle
-                    key={i}
-                    cx="66"
-                    cy="66"
-                    r={R}
-                    fill="none"
-                    stroke={seg.color}
-                    strokeDasharray={`${len} ${C - len}`}
-                    strokeDashoffset={-offset}
-                  />
-                );
+                const el = <circle key={i} cx="66" cy="66" r={R} fill="none" stroke={seg.color} strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset} />;
                 offset += len;
                 return el;
               })}
             </g>
           )}
           <text x="66" y="62" textAnchor="middle" fontFamily="Geist" fontSize="26" fontWeight="600" fill="var(--ink)">{total}</text>
-          <text x="66" y="80" textAnchor="middle" fontFamily="Geist Mono" fontSize="10" fill="var(--muted)">total</text>
+          <text x="66" y="80" textAnchor="middle" fontFamily="Geist Mono" fontSize="10" fill="var(--muted)">всего</text>
         </svg>
         <div className="dleg">
-          <div className="r"><span className="sw" style={{ background: 'var(--accent)' }} /><span className="nm">No reply</span><span className="vv">{noReply}</span></div>
-          <div className="r"><span className="sw" style={{ background: 'var(--ok)' }} /><span className="nm">Replied</span><span className="vv">{replied}</span></div>
-          <div className="r"><span className="sw" style={{ background: 'var(--accent2)' }} /><span className="nm">Invited</span><span className="vv">{invited}</span></div>
+          <div className="r"><span className="sw" style={{ background: 'var(--accent)' }} /><span className="nm">Без ответа</span><span className="vv">{noReply}</span></div>
+          <div className="r"><span className="sw" style={{ background: 'var(--ok)' }} /><span className="nm">Ответили</span><span className="vv">{replied}</span></div>
+          <div className="r"><span className="sw" style={{ background: 'var(--accent2)' }} /><span className="nm">Приглашения</span><span className="vv">{invited}</span></div>
         </div>
       </div>
     </Card>
   );
 }
 
-// ─── Platform effectiveness (MOCK-MOCK: no by-platform endpoint) ──────────────
+// ─── Stage breakdown (real funnel counts, replaces the faked platform card) ───
 
-function PlatformCard() {
+const STAGES: { key: keyof ApplicationFunnelCounts; label: string }[] = [
+  { key: 'sent', label: 'Отправлено' },
+  { key: 'viewed', label: 'Просмотрено' },
+  { key: 'replied', label: 'Ответы' },
+  { key: 'invited', label: 'Приглашения' },
+  { key: 'rejected', label: 'Отказы' },
+];
+
+function StageCard({ counts }: { counts: ApplicationFunnelCounts | undefined }) {
+  const rows = STAGES.map((s) => ({ ...s, count: counts?.[s.key] ?? 0 }));
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  const any = rows.some((r) => r.count > 0);
   return (
     <Card>
-      <CardHead title="Platform effectiveness" actions={<Badge tone="faint">response-rate</Badge>} />
-      {/* MOCK-MOCK: platform rates - no /analytics/by-platform endpoint per API_CONTRACT.md */}
+      <CardHead title="Этапы откликов" actions={<Badge tone="faint">по статусу</Badge>} />
       <div className="card-body" style={{ paddingTop: 8 }}>
-        {MOCK_MOCK_platforms.map((p) => (
-          <div key={p.name} className="prow">
-            <span className="pn">{p.name}</span>
-            <Progress value={p.rate} />
-            <span className="pv">{p.rate}%</span>
+        {!any ? (
+          <div style={{ color: 'var(--muted)', fontSize: 13.5, padding: '12px 0' }}>
+            Пока нет откликов. Начните поиск, чтобы увидеть распределение по этапам.
           </div>
-        ))}
+        ) : (
+          rows.map((r) => (
+            <div key={r.key} className="prow">
+              <span className="pn">{r.label}</span>
+              <Progress value={(r.count / max) * 100} />
+              <span className="pv">{r.count}</span>
+            </div>
+          ))
+        )}
       </div>
     </Card>
   );
 }
 
-// ─── Activity feed (MOCK-MOCK: out-of-scope for this task) ───────────────────
+// ─── Activity feed (real notifications) ───────────────────────────────────────
+
+function feedTone(type: NotificationType): { tone: 'ok' | 'ac' | 'wn'; icon: React.ReactNode } {
+  switch (type) {
+    case 'application.status_changed': return { tone: 'ok', icon: ICON.check };
+    case 'system.alert': return { tone: 'wn', icon: ICON.alert };
+    case 'ai.task_done': return { tone: 'ac', icon: ICON.bolt };
+    default: return { tone: 'ac', icon: ICON.bell };
+  }
+}
 
 function ActivityCard() {
+  const { data: env, isLoading } = useNotifications();
+  const items: Notification[] = (env?.data ?? []).slice(0, 6);
   return (
     <Card>
-      <CardHead
-        title="Activity"
-        actions={<Link to="/notifications" className="badge badge-blue">all</Link>}
-      />
-      {/* MOCK-MOCK: activity feed - notifications wiring is outside scope of this task */}
+      <CardHead title="Активность" actions={<Link to="/notifications" className="badge badge-blue">все</Link>} />
       <div className="feed">
-        {MOCK_MOCK_feed.map((item, i) => (
-          <div key={i} className="fitem">
-            <span className={`fi ${item.tone}`}>{item.icon}</span>
-            <div>
-              <div className="ft">{item.text}</div>
-              <div className="tm">{item.time}</div>
-            </div>
+        {isLoading ? (
+          <div style={{ padding: 8 }}><Skeleton height={48} /></div>
+        ) : items.length === 0 ? (
+          <div style={{ color: 'var(--muted)', fontSize: 13.5, padding: '16px 4px' }}>
+            Здесь появятся события: модерация, ответы на отклики, готовые AI-задачи.
           </div>
-        ))}
+        ) : (
+          items.map((n) => {
+            const { tone, icon } = feedTone(n.type);
+            return (
+              <div key={n.id} className="fitem">
+                <span className={`fi ${tone}`}>{icon}</span>
+                <div>
+                  <div className="ft">{n.title}{n.body ? <> {' '}<span style={{ color: 'var(--muted)' }}>{n.body}</span></> : null}</div>
+                  <div className="tm">{timeAgo(n.created_at)}</div>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
     </Card>
   );
 }
 
-// ─── Export icon ──────────────────────────────────────────────────────────────
-
-function IconExport() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3v12M8 11l4 4 4-4M4 19h16" />
-    </svg>
-  );
-}
-
-// ─── Root export ──────────────────────────────────────────────────────────────
+// ─── Root ─────────────────────────────────────────────────────────────────────
 
 export function DashboardPage() {
   const { data: overviewEnv, isLoading: loadingOverview } = useDashboardOverview();
@@ -232,74 +218,42 @@ export function DashboardPage() {
   const funnel = funnelEnv?.data;
   const isLoading = loadingOverview || loadingFunnel;
 
-  // Build KPI items from real data
-  const kpis = overview
-    ? [
-        {
-          id: 'sent',
-          label: 'Applications sent',
-          value: overview.total_applications,
-          sub: <>{overview.active_searches} active searches</>,
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" />
-            </svg>
-          ),
-        },
-        {
-          id: 'replies',
-          label: 'Responses',
-          value: overview.responses,
-          sub: <><span className="up">{Math.round(overview.response_rate * 100)}%</span> response rate</>,
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
-            </svg>
-          ),
-        },
-        {
-          id: 'invited',
-          label: 'Invited',
-          value: funnel?.counts.invited ?? 0,
-          sub: <>from {funnel?.counts.replied ?? 0} replies</>,
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5L12 16l-5 2.7 1-5.5-4-3.9 5.5-.8Z" />
-            </svg>
-          ),
-        },
-        {
-          id: 'active',
-          label: 'Active searches',
-          value: overview.active_searches,
-          sub: 'running now',
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 12a9 9 0 1 1-9-9" /><path d="M12 7v5l3 2" />
-            </svg>
-          ),
-        },
-      ]
-    : null;
+  function handleExport() {
+    const rows: (string | number)[][] = [
+      ['Метрика', 'Значение'],
+      ['Отправлено откликов', overview?.total_applications ?? 0],
+      ['Ответы', overview?.responses ?? 0],
+      ['Доля ответов', `${Math.round((overview?.response_rate ?? 0) * 100)}%`],
+      ['Активные поиски', overview?.active_searches ?? 0],
+      [],
+      ['Этап', 'Количество'],
+      ...STAGES.map((s) => [s.label, funnel?.counts[s.key] ?? 0] as (string | number)[]),
+    ];
+    downloadCsv(`jobpilot-report-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
+  const kpis = overview ? [
+    { id: 'sent', label: 'Отправлено откликов', value: overview.total_applications, sub: <>{overview.active_searches} активных поисков</>, icon: ICON.bolt },
+    { id: 'replies', label: 'Ответы', value: overview.responses, sub: <><span className="up">{Math.round(overview.response_rate * 100)}%</span> доля ответов</>, icon: ICON.reply },
+    { id: 'invited', label: 'Приглашения', value: funnel?.counts.invited ?? 0, sub: <>из {funnel?.counts.replied ?? 0} ответов</>, icon: ICON.star },
+    { id: 'active', label: 'Активные поиски', value: overview.active_searches, sub: 'выполняются сейчас', icon: ICON.clock },
+  ] : null;
 
   return (
     <>
       <PageHeader
-        crumb="Overview"
-        title="Dashboard"
-        sub="Real-time data from backend"
+        crumb="Обзор"
+        title="Дешборд"
+        sub="Данные в реальном времени"
         actions={
           <>
-            <Link to="/notifications" className="tbtn notif-btn" aria-label="Notifications">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-              </svg>
+            <Link to="/notifications" className="tbtn notif-btn" aria-label="Уведомления">
+              {ICON.bell}
               <span className="notif-dot" />
             </Link>
-            {/* MOCK-MOCK: export - no export endpoint per API_CONTRACT.md */}
-            <Button trailingIcon={null}>
-              <IconExport />
-              Export report
+            <Button trailingIcon={null} onClick={handleExport} disabled={!overview}>
+              {ICON.export}
+              Скачать отчёт
             </Button>
           </>
         }
@@ -311,18 +265,16 @@ export function DashboardPage() {
         <KpiSkeleton />
       ) : kpis === null ? (
         <div className="kpis" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32, color: 'var(--muted)', fontSize: 14 }}>
-          No data yet - start searching and applying to see your KPIs here.
+          Данных пока нет - начните искать и откликаться, и здесь появятся метрики.
         </div>
       ) : (
         <div className="kpis">
-          {kpis.map((k) => (
-            <Kpi key={k.id} label={k.label} value={k.value} icon={k.icon} sub={k.sub} />
-          ))}
+          {kpis.map((k) => <Kpi key={k.id} label={k.label} value={k.value} icon={k.icon} sub={k.sub} />)}
         </div>
       )}
 
       <div className="grid2">
-        <ApplicationsChart />
+        <StageCard counts={funnel?.counts} />
         <StatusDonut
           total={overview?.total_applications ?? 0}
           replied={funnel?.counts.replied ?? 0}
@@ -330,10 +282,7 @@ export function DashboardPage() {
         />
       </div>
 
-      <div className="grid2">
-        <PlatformCard />
-        <ActivityCard />
-      </div>
+      <ActivityCard />
     </>
   );
 }
