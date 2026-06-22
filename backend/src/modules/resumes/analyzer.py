@@ -34,15 +34,16 @@ class ResumeAnalysis:
 
 
 async def analyze_resume(
-    *, content: str, provider: str, api_key: str, base_url: str | None = None
+    *, content: str, provider: str, api_key: str, base_url: str | None = None, model: str | None = None
 ) -> ResumeAnalysis:
     """Run an LLM analysis of resume ``content`` via the provider registry.
 
     Goes through ``LLMProvider.complete`` (DIP). The concrete model is resolved
-    from ``AiTask.RESUME_ANALYZE`` so heavy analysis lands on a strong model.
+    from ``AiTask.RESUME_ANALYZE`` so heavy analysis lands on a strong model,
+    unless the credential pins an explicit ``model``.
     """
     adapter = get_provider(provider)
-    model = resolve_model(provider, AiTask.RESUME_ANALYZE)
+    model = resolve_model(provider, AiTask.RESUME_ANALYZE, override=model)
     prompt = Prompt(system=_SYSTEM, messages=[{"role": "user", "content": content}])
     result = await adapter.complete(prompt, model=model, api_key=api_key, base_url=base_url)
     return ResumeAnalysis(fields=_parse_fields(result.text), model=result.model)

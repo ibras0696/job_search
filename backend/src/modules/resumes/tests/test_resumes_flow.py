@@ -77,7 +77,7 @@ async def test_create_analyze_and_delete_resume(client, db_session, random_email
     assert len(res.json()["data"]) == 1
 
     # Analyze: mock the LLM adapter so no network call happens (CONVENTIONS §5).
-    async def _fake_analyze(*, content, provider, api_key, base_url=None):
+    async def _fake_analyze(*, content, provider, api_key, base_url=None, model=None):
         assert "Python" in content
         assert provider == "anthropic"
         assert api_key  # the resolved credential key is passed through

@@ -57,7 +57,7 @@ async def test_cover_letter_from_inline_text(client, db_session, random_email, m
     await _llm_credential(client, auth)
 
     async def _fake_generate(
-        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None
+        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None, model=None
     ):
         assert "Python" in resume_content
         assert vacancy_title == "Senior Backend Engineer"
@@ -102,7 +102,7 @@ async def test_cover_letter_from_stored_resume(client, db_session, random_email,
     captured: dict = {}
 
     async def _fake_generate(
-        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None
+        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None, model=None
     ):
         captured["content"] = resume_content
         assert vacancy_title
@@ -166,7 +166,7 @@ async def test_analyze_resume_reuses_resumes_service(
     )
     resume_id = create.json()["data"]["id"]
 
-    async def _fake_analyze(*, content, provider, api_key, base_url=None):
+    async def _fake_analyze(*, content, provider, api_key, base_url=None, model=None):
         assert "Python" in content
         assert provider == "anthropic"
         assert api_key

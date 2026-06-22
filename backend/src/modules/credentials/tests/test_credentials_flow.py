@@ -37,9 +37,20 @@ async def _active_token(client, db_session, email: str) -> str:
     return res.json()["data"]["access_token"]
 
 
-async def test_credential_create_list_mask_test(client, db_session, random_email):
+async def test_credential_create_list_mask_test(client, db_session, random_email, monkeypatch):
     token = await _active_token(client, db_session, random_email)
     auth = {"Authorization": f"Bearer {token}"}
+
+    # Keep the healthcheck offline: stub the provider adapter so the test exercises
+    # the credentials->registry bridge without a real network call to the provider.
+    from src.modules.ai.llm.base import ProviderStatus
+
+    async def _fake_health(*_args, **_kwargs):
+        return ProviderStatus(ok=False, detail="Provider rejected the API key.")
+
+    monkeypatch.setattr(
+        "src.modules.ai.llm.anthropic.AnthropicProvider.healthcheck", _fake_health
+    )
 
     # Create an LLM credential. Response carries only the mask, never the secret.
     res = await client.post(
@@ -67,8 +78,8 @@ async def test_credential_create_list_mask_test(client, db_session, random_email
     assert items[0]["masked"] == "••••1234"
     assert _SECRET not in res.text
 
-    # Test runs the provider healthcheck. The adapter's real HTTP call is pending,
-    # so it reports is_valid=false with a clear reason (no silent failure).
+    # Test runs the provider healthcheck through the registry; the stubbed adapter
+    # reports is_valid=false with a clear reason (no silent failure).
     res = await client.post(f"/api/v1/credentials/{cred_id}/test", headers=auth)
     assert res.status_code == 200, res.text
     result = res.json()["data"]

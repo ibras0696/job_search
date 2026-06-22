@@ -57,6 +57,11 @@ PROVIDER_MODEL_BY_CLASS: dict[str, dict[ModelClass, str]] = {
         ModelClass.MEDIUM: "gpt-4o-mini",
         ModelClass.CHEAP: "gpt-4o-mini",
     },
+    "deepseek": {
+        ModelClass.STRONG: "deepseek-reasoner",
+        ModelClass.MEDIUM: "deepseek-chat",
+        ModelClass.CHEAP: "deepseek-chat",
+    },
 }
 
 

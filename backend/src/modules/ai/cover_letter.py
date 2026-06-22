@@ -40,14 +40,16 @@ async def generate_cover_letter(
     provider: str,
     api_key: str,
     base_url: str | None = None,
+    model: str | None = None,
 ) -> CoverLetter:
     """Generate a cover letter via the provider registry (DIP).
 
     Goes through ``LLMProvider.complete``. The concrete model is resolved from
-    ``AiTask.COVER_LETTER`` so this heavy task lands on a strong model (TZ §24.3).
+    ``AiTask.COVER_LETTER`` so this heavy task lands on a strong model (TZ §24.3),
+    unless the credential pins an explicit ``model``.
     """
     adapter = get_provider(provider)
-    model = resolve_model(provider, AiTask.COVER_LETTER)
+    model = resolve_model(provider, AiTask.COVER_LETTER, override=model)
     prompt = Prompt(system=_SYSTEM, messages=[{"role": "user", "content": _user_message(
         resume_content=resume_content, vacancy_title=vacancy_title, vacancy_text=vacancy_text
     )}])

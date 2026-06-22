@@ -30,6 +30,7 @@ class LLMCredential:
     provider: str
     api_key: str
     base_url: str | None
+    model: str | None = None
 
 
 async def resolve_llm_credential(session: AsyncSession, owner_id: uuid.UUID) -> LLMCredential:
@@ -47,4 +48,5 @@ async def resolve_llm_credential(session: AsyncSession, owner_id: uuid.UUID) -> 
         provider=cred.provider,
         api_key=api_key,
         base_url=cred.meta.get("base_url"),
+        model=cred.meta.get("model"),
     )

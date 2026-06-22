@@ -115,6 +115,7 @@ class ResumesService:
                 provider=cred.provider,
                 api_key=cred.api_key,
                 base_url=cred.base_url,
+                model=cred.model,
             )
             resume.meta = {**resume.meta, "analysis": analysis.fields}
             await uow.session.flush()
