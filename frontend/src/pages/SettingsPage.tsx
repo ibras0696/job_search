@@ -228,7 +228,8 @@ function AddAiKeyForm({ onDone }: { onDone: () => void }) {
           <option value="openai">OpenAI</option>
           <option value="anthropic">Anthropic</option>
           <option value="deepseek">DeepSeek</option>
-          <option value="gemini">Gemini</option>
+          <option value="timeweb">Timeweb Cloud</option>
+          <option value="custom">Custom (OpenAI-совместимый)</option>
         </select>
       </div>
       <div className="input-wrap">

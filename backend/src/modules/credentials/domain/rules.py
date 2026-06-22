@@ -12,7 +12,8 @@ from src.modules.credentials.models import CredentialKind
 # provider key -> the kind it belongs to (TZ §6 provider enum).
 _PROVIDER_KIND: dict[str, CredentialKind] = {
     "hh": CredentialKind.SOURCE,
-    "superjob": CredentialKind.SOURCE,
+    # superjob is intentionally absent until a SuperJobConnector exists - allowing
+    # the credential without a connector would let users "connect" a dead source.
     "openai": CredentialKind.LLM,
     "anthropic": CredentialKind.LLM,
     "deepseek": CredentialKind.LLM,

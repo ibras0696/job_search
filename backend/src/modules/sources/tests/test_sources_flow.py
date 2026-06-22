@@ -44,8 +44,8 @@ async def test_list_sources_returns_capabilities(client, db_session, random_emai
     hh = next(s for s in items if s["name"] == "hh")
     assert hh["capabilities"]["can_apply"] is True
     assert hh["capabilities"]["requires_oauth"] is True
-    assert hh["onboarding"]["auth_type"] == "oauth2"
-    assert "client_id" in hh["onboarding"]["required_fields"]
+    assert hh["onboarding"]["auth_type"] == "token"
+    assert "api_key" in hh["onboarding"]["required_fields"]
 
 
 async def test_search_returns_normalised_vacancies(client, db_session, random_email, monkeypatch):

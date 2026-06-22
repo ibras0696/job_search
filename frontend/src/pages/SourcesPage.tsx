@@ -17,6 +17,11 @@ import type { Credential } from '@/lib/api/credentials';
 //
 // Tier-3 parsing block: MOCK-MOCK - no /autopilot or /settings/parsing-tier3 endpoint exists.
 
+// Friendly labels for credential payload fields (the secret is stored as api_key).
+const FIELD_LABELS: Record<string, string> = {
+  api_key: 'Access token',
+};
+
 // ─── SVG icon helpers ─────────────────────────────────────────────────────────
 
 function IconLock() {
@@ -100,8 +105,6 @@ function ConnectModal({ source, onClose }: ConnectModalProps) {
     }
   }
 
-  const isOAuth = source.onboarding.auth_type === 'oauth2';
-
   return (
     <Modal
       open
@@ -110,24 +113,10 @@ function ConnectModal({ source, onClose }: ConnectModalProps) {
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Отмена</Button>
-          {isOAuth ? (
-            <Button
-              onClick={() => {
-                if (source.onboarding.setup_url) {
-                  window.open(source.onboarding.setup_url, '_blank');
-                }
-                onClose();
-              }}
-            >
-              <IconCheck />
-              Перейти к OAuth
-            </Button>
-          ) : (
-            <Button onClick={(e: React.MouseEvent) => { void handleConnect(e as unknown as React.FormEvent); }} disabled={createCred.isPending}>
-              <IconCheck />
-              {createCred.isPending ? 'Подключаем...' : 'Подключить и проверить'}
-            </Button>
-          )}
+          <Button onClick={(e: React.MouseEvent) => { void handleConnect(e as unknown as React.FormEvent); }} disabled={createCred.isPending}>
+            <IconCheck />
+            {createCred.isPending ? 'Подключаем...' : 'Подключить и проверить'}
+          </Button>
         </>
       }
     >
@@ -138,29 +127,25 @@ function ConnectModal({ source, onClose }: ConnectModalProps) {
         </div>
       )}
 
-      {isOAuth ? (
-        <p style={{ fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.6 }}>
-          {source.name} использует OAuth2. Нажмите кнопку ниже, чтобы перейти на страницу авторизации.
-          {source.onboarding.setup_url && (
-            <> Или откройте вручную: <a className="link" href={source.onboarding.setup_url} target="_blank" rel="noopener">{source.onboarding.setup_url}</a></>
-          )}
+      {source.onboarding.setup_url && (
+        <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>
+          Получить токен:{' '}
+          <a className="link" href={source.onboarding.setup_url} target="_blank" rel="noopener">{source.onboarding.setup_url}</a>
         </p>
-      ) : (
-        <>
-          {requiredFields.map((field) => (
-            <Input
-              key={field}
-              label={field}
-              type={field.toLowerCase().includes('key') || field.toLowerCase().includes('secret') || field.toLowerCase().includes('token') ? 'password' : 'text'}
-              placeholder={field}
-              value={fieldValues[field] ?? ''}
-              onChange={(e) => handleFieldChange(field, e.target.value)}
-            />
-          ))}
-          {requiredFields.length === 0 && (
-            <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Для подключения не требуются дополнительные поля.</p>
-          )}
-        </>
+      )}
+
+      {requiredFields.map((field) => (
+        <Input
+          key={field}
+          label={FIELD_LABELS[field] ?? field}
+          type="password"
+          placeholder={FIELD_LABELS[field] ?? field}
+          value={fieldValues[field] ?? ''}
+          onChange={(e) => handleFieldChange(field, e.target.value)}
+        />
+      ))}
+      {requiredFields.length === 0 && (
+        <p style={{ fontSize: 13.5, color: 'var(--muted)' }}>Для подключения не требуются дополнительные поля.</p>
       )}
 
       {error && (
@@ -246,7 +231,7 @@ function SourceCard({ source, cred }: SourceCardProps) {
         {cred && !cred.is_valid ? <IconInfo /> : <IconLock />}
         {cred
           ? (cred.masked ?? 'ключ добавлен')
-          : caps.requires_oauth ? 'требуется OAuth2' : 'не подключён'
+          : source.onboarding.auth_type === 'token' ? 'нужен access token' : 'не подключён'
         }
       </div>
 

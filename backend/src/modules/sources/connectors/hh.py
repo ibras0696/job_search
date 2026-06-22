@@ -36,11 +36,14 @@ class HHConnector(SourceConnector):
         can_read=True, can_apply=True, requires_oauth=True, rate_limit_per_min=30
     )
     onboarding = SourceOnboarding(
-        auth_type="oauth2",
+        auth_type="token",
         setup_url="https://dev.hh.ru/admin",
-        docs_url="https://github.com/hhru/api",
-        required_fields=["client_id", "client_secret"],
-        instructions="Create an app at dev.hh.ru, then authorise via OAuth.",
+        docs_url="https://github.com/hhru/api/blob/master/docs/authorization.md",
+        required_fields=["api_key"],
+        instructions=(
+            "Создайте приложение на dev.hh.ru, получите access token и вставьте его сюда. "
+            "Токен хранится зашифрованным и используется для поиска и откликов."
+        ),
     )
 
     async def search(self, query: SearchQuery, *, credential: Any) -> list[VacancyDTO]:
