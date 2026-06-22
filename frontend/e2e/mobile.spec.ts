@@ -58,6 +58,32 @@ test('app routes render the mobile shell with no horizontal overflow', async ({ 
   }
 });
 
+test('the "Ещё" sheet exposes every module (modules previously unreachable)', async ({ page }) => {
+  await page.goto('/auth');
+  await page.getByPlaceholder('you@example.com').fill(EMAIL);
+  await page.getByPlaceholder('••••••••').first().fill(PASSWORD);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page).toHaveURL(/\/admin\/moderation$/);
+
+  // Open the module sheet from the bottom nav.
+  await page.getByRole('button', { name: 'Ещё' }).click();
+  const sheet = page.locator('.more-sheet');
+  await expect(sheet).toBeVisible();
+
+  // Modules that have no bottom-nav tab must still be reachable here.
+  for (const label of ['Авто-отклики', 'Интервью', 'Источники', 'Уведомления', 'Настройки']) {
+    await expect(sheet.locator('.more-row', { hasText: label })).toBeVisible();
+  }
+  await page.screenshot({ path: 'e2e/__screens/m-more-sheet.png' });
+
+  // Tapping a previously-unreachable module navigates and closes the sheet.
+  await sheet.locator('.more-row', { hasText: 'Интервью' }).click();
+  await expect(page).toHaveURL(/\/interview$/);
+  // The sheet stays mounted for the slide-out animation; "closed" == overlay
+  // loses its .open class (opacity 0, pointer-events none).
+  await expect(page.locator('.more-overlay')).not.toHaveClass(/open/);
+});
+
 test('bottom-nav tap targets are reachable and navigate', async ({ page }) => {
   await page.goto('/auth');
   await page.getByPlaceholder('you@example.com').fill(EMAIL);

@@ -92,3 +92,148 @@
   border: none;
   padding: 0;
 }
+
+/* ── Top-bar "more" affordance ─────────────────────────────────────────────── */
+.topbar-more {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+.topbar-more svg { width: 20px; height: 20px; }
+
+/* ── "Ещё" module sheet: every module reachable on mobile ──────────────────── */
+.more-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 12, 20, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.more-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.more-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -10px 40px rgba(10, 12, 20, 0.25);
+  transform: translateY(100%);
+  transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 8px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.more-overlay.open .more-sheet { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .more-overlay, .more-sheet { transition: none; }
+}
+.more-grab {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--line2);
+  margin: 4px auto 10px;
+}
+.more-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 18px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.more-user { display: flex; align-items: center; gap: 12px; }
+.more-av {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 14px;
+  font-family: 'Geist Mono', monospace;
+}
+.more-nm { font-weight: 600; font-size: 15px; }
+.more-rl { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.more-close {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--muted);
+  background: var(--surface2);
+}
+.more-close svg { width: 18px; height: 18px; }
+.more-scroll { overflow-y: auto; padding: 8px 12px 4px; }
+.more-sec { margin-bottom: 6px; }
+.more-sec-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  font-weight: 600;
+  padding: 12px 8px 6px;
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 10px;
+  border-radius: 13px;
+  color: var(--ink);
+}
+.more-row:active { background: var(--surface2); }
+.more-row.on { background: var(--accent-soft); color: var(--accent); }
+.more-ic {
+  width: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.more-row.on .more-ic { color: var(--accent); }
+.more-ic svg { width: 21px; height: 21px; }
+.more-lb { flex: 1; font-size: 15px; font-weight: 500; }
+.more-cr { width: 16px; height: 16px; color: var(--faint); }
+.more-theme { padding: 4px 6px; }
+.more-theme .themeseg { width: 100%; }
+.more-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: calc(100% - 16px);
+  margin: 12px 8px 0;
+  padding: 13px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--danger);
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.more-logout svg { width: 19px; height: 19px; }
+
+/* ── App-like page headers: desktop uses a 28px title; on a phone that reads as
+   a website. Tighten the header so screens feel like app views. ───────────── */
+.mobile-main .top {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mobile-main .top h1 { font-size: 22px; margin-top: 4px; letter-spacing: -0.01em; }
+.mobile-main .sub { margin-top: 5px; font-size: 12px; }
+.mobile-main .tactions { flex-wrap: wrap; }

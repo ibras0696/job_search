@@ -72,20 +72,19 @@ export const NAV_ADMIN: NavGroup = {
   ],
 };
 
-// Primary destinations for the mobile bottom nav (TZ §13.2).
+// Primary destinations for the mobile bottom nav (4 tabs). The 5th slot is an
+// "Ещё" button that opens the full module sheet, so every module stays reachable.
 export const MOBILE_NAV: NavItem[] = [
   { to: '/dashboard', label: 'Дешборд', icon: <Gauge /> },
   { to: '/search', label: 'Поиск', icon: <MagnifyingGlass /> },
   { to: '/funnel', label: 'Воронка', icon: <Funnel /> },
-  { to: '/chat', label: 'Чат', icon: <ChatCircleDots /> },
-  { to: '/settings', label: 'Ещё', icon: <Gear /> },
+  { to: '/resumes', label: 'Резюме', icon: <ReadCvLogo /> },
 ];
 
-// Mobile bottom nav for superadmins: swap in the moderation queue.
+// Mobile bottom nav for superadmins: lead with the moderation queue.
 export const MOBILE_NAV_ADMIN: NavItem[] = [
   { to: '/admin/moderation', label: 'Модерация', icon: <ShieldCheck /> },
   { to: '/admin/users', label: 'Юзеры', icon: <Users /> },
   { to: '/dashboard', label: 'Дешборд', icon: <Gauge /> },
   { to: '/funnel', label: 'Воронка', icon: <Funnel /> },
-  { to: '/settings', label: 'Ещё', icon: <Gear /> },
 ];
