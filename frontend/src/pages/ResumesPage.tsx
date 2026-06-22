@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/PageHeader';
-import { Card, Skeleton } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCallbackRef } from '@/lib/hooks/useCallbackRef';
 import {
   useResumes,
   useCreateResume,
@@ -10,272 +11,434 @@ import {
 } from '@/lib/hooks/useResumes';
 import type { Resume } from '@/lib/api/resumes';
 
-// ResumesPage -- wired to real endpoints per API_CONTRACT.md.
-// GET /api/v1/resumes, POST /api/v1/resumes, PATCH /api/v1/resumes/{id},
-// DELETE /api/v1/resumes/{id}, POST /api/v1/resumes/{id}/analyze.
-// Note: the parsed contacts/skills/experience editor is MOCK-MOCK because no
-// endpoint returns structured parsed fields -- the API only stores raw_text/file_ref.
+// ResumesPage -- structured resume builder mirroring design/app/resumes.html.
+// Editor (contacts/skills/experience/education) + live paper preview (pretty/ATS)
+// + template gallery + client-side ATS score + AI analyze.
+// Structured data is persisted in resume.meta via PATCH /api/v1/resumes/{id}
+// (the backend stores meta as an opaque dict). raw_text is kept in sync so the
+// AI-analyze endpoint, which reads raw_text, has content to work with.
 
-// ─── Icon helpers ─────────────────────────────────────────────────────────────
+// ─── Structured meta model (stored in resume.meta) ────────────────────────────
 
-function IconPlus() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
+interface Contacts {
+  name: string;
+  role: string;
+  email: string;
+  phone: string;
+  location: string;
+  github: string;
 }
-
-function IconTrash() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-    </svg>
-  );
-}
-
-function IconBolt() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" />
-    </svg>
-  );
-}
-
-function IconStar() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-      <path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7Z" />
-    </svg>
-  );
-}
-
-function IconEdit() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z" />
-    </svg>
-  );
-}
-
-function IconX() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
-function IconDoc() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-      <polyline points="14,2 14,8 20,8" />
-      <line x1="8" y1="13" x2="16" y2="13" />
-      <line x1="8" y1="17" x2="12" y2="17" />
-    </svg>
-  );
-}
-
-// ─── Empty state ──────────────────────────────────────────────────────────────
-
-function EmptyState({ onAdd }: { onAdd: () => void }) {
-  return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      gap: 16, padding: '72px 24px', textAlign: 'center',
-    }}>
-      <span style={{ width: 48, height: 48, color: 'var(--muted)', opacity: 0.5 }}>
-        <IconDoc />
-      </span>
-      <div>
-        <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6 }}>Нет резюме</div>
-        <div style={{ color: 'var(--muted)', fontSize: 14 }}>
-          Добавьте резюме как текст или загрузите файл, чтобы начать откликаться.
-        </div>
-      </div>
-      <button className="btn btn-primary" onClick={onAdd}>
-        <IconPlus />
-        Добавить резюме
-      </button>
-    </div>
-  );
-}
-
-// ─── Create modal ─────────────────────────────────────────────────────────────
-
-function CreateModal({ onClose }: { onClose: () => void }) {
-  const createResume = useCreateResume();
-  const [title, setTitle] = useState('');
-  const [rawText, setRawText] = useState('');
-  const [error, setError] = useState('');
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    if (!title.trim()) { setError('Укажите название'); return; }
-    try {
-      await createResume.mutateAsync({
-        title: title.trim(),
-        source_kind: 'text',
-        raw_text: rawText,
-        is_default: false,
-      });
-      onClose();
-    } catch {
-      setError('Не удалось создать резюме. Попробуйте ещё раз.');
-    }
-  }
-
-  return (
-    <div
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 100,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
-      }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{ background: 'var(--surface)', borderRadius: 12, padding: 28, width: '100%', maxWidth: 540 }}>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 20 }}>
-          <h2 style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Новое резюме</h2>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}><IconX /></button>
-        </div>
-        <form onSubmit={handleSubmit}>
-          <div className="input-wrap" style={{ marginBottom: 14 }}>
-            <label className="input-label">Название</label>
-            <input
-              className="input"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="напр. Backend Engineer"
-              autoFocus
-            />
-          </div>
-          <div className="input-wrap" style={{ marginBottom: 14 }}>
-            <label className="input-label">Текст резюме</label>
-            <textarea
-              className="input"
-              rows={8}
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              placeholder="Вставьте текст вашего резюме..."
-              style={{ resize: 'vertical', fontFamily: 'inherit' }}
-            />
-          </div>
-          {error && (
-            <div style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 12 }}>{error}</div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="button" className="btn btn-ghost" onClick={onClose}>Отмена</button>
-            <button type="submit" className="btn btn-primary" disabled={createResume.isPending}>
-              {createResume.isPending ? 'Создание...' : 'Создать'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-// ─── Edit modal ────────────────────────────────────────────────────────────────
-
-function EditModal({ resume, onClose }: { resume: Resume; onClose: () => void }) {
-  const updateResume = useUpdateResume();
-  const [title, setTitle] = useState(resume.title);
-  const [rawText, setRawText] = useState(resume.raw_text ?? '');
-  const [error, setError] = useState('');
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError('');
-    if (!title.trim()) { setError('Укажите название'); return; }
-    try {
-      await updateResume.mutateAsync({
-        id: resume.id,
-        data: { title: title.trim(), raw_text: rawText },
-      });
-      onClose();
-    } catch {
-      setError('Не удалось сохранить. Попробуйте ещё раз.');
-    }
-  }
-
-  return (
-    <div
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 100,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
-      }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{ background: 'var(--surface)', borderRadius: 12, padding: 28, width: '100%', maxWidth: 540 }}>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 20 }}>
-          <h2 style={{ flex: 1, fontSize: 17, fontWeight: 700 }}>Редактировать резюме</h2>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}><IconX /></button>
-        </div>
-        <form onSubmit={handleSubmit}>
-          <div className="input-wrap" style={{ marginBottom: 14 }}>
-            <label className="input-label">Название</label>
-            <input
-              className="input"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-          <div className="input-wrap" style={{ marginBottom: 14 }}>
-            <label className="input-label">Текст резюме</label>
-            <textarea
-              className="input"
-              rows={8}
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              placeholder="Текст резюме..."
-              style={{ resize: 'vertical', fontFamily: 'inherit' }}
-            />
-          </div>
-          {error && (
-            <div style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 12 }}>{error}</div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="button" className="btn btn-ghost" onClick={onClose}>Отмена</button>
-            <button type="submit" className="btn btn-primary" disabled={updateResume.isPending}>
-              {updateResume.isPending ? 'Сохранение...' : 'Сохранить'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-// ─── Analysis result block ────────────────────────────────────────────────────
-
-interface AnalysisResult {
+interface ExpItem {
   id: string;
-  model: string;
-  fields: Record<string, unknown>;
+  title: string;
+  company: string;
+  period: string;
+  location: string;
+  description: string;
+}
+interface EduItem {
+  id: string;
+  school: string;
+  degree: string;
+  period: string;
+}
+type TemplateId = 'minimal' | 'sidebar' | 'center';
+interface ResumeMeta {
+  contacts: Contacts;
+  skills: string[];
+  experience: ExpItem[];
+  education: EduItem[];
+  template: TemplateId;
+  accent: string;
 }
 
-function AnalysisBlock({ analysis, onDismiss }: { analysis: AnalysisResult; onDismiss: () => void }) {
-  const entries = Object.entries(analysis.fields);
+const ACCENTS = ['#2f6bff', '#16b364', '#d97757', '#7c3aed', '#0f172a'];
+
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+function emptyMeta(fallback?: { name?: string; email?: string }): ResumeMeta {
+  return {
+    contacts: {
+      name: fallback?.name ?? '',
+      role: '',
+      email: fallback?.email ?? '',
+      phone: '',
+      location: '',
+      github: '',
+    },
+    skills: [],
+    experience: [],
+    education: [],
+    template: 'minimal',
+    accent: ACCENTS[0],
+  };
+}
+
+// Coerce whatever is stored in resume.meta into a complete ResumeMeta.
+function readMeta(resume: Resume, fallback?: { name?: string; email?: string }): ResumeMeta {
+  const base = emptyMeta(fallback);
+  const m = (resume.meta ?? {}) as Partial<ResumeMeta> & Record<string, unknown>;
+  return {
+    contacts: { ...base.contacts, ...(m.contacts as Contacts | undefined) },
+    skills: Array.isArray(m.skills) ? (m.skills as string[]) : base.skills,
+    experience: Array.isArray(m.experience) ? (m.experience as ExpItem[]) : base.experience,
+    education: Array.isArray(m.education) ? (m.education as EduItem[]) : base.education,
+    template: (m.template as TemplateId) ?? base.template,
+    accent: (m.accent as string) ?? base.accent,
+  };
+}
+
+// Render the structured resume to plain text -- this is what we store in
+// raw_text and what the AI-analyze endpoint consumes.
+function metaToRawText(title: string, m: ResumeMeta): string {
+  const lines: string[] = [];
+  const c = m.contacts;
+  if (c.name) lines.push(c.name);
+  if (c.role) lines.push(c.role);
+  const contactLine = [c.email, c.phone, c.location, c.github].filter(Boolean).join(' | ');
+  if (contactLine) lines.push(contactLine);
+  if (m.skills.length) lines.push('', 'Навыки: ' + m.skills.join(', '));
+  if (m.experience.length) {
+    lines.push('', 'Опыт работы:');
+    for (const e of m.experience) {
+      lines.push(`- ${[e.title, e.company].filter(Boolean).join(' / ')} (${e.period}${e.location ? ', ' + e.location : ''})`);
+      if (e.description) lines.push(`  ${e.description}`);
+    }
+  }
+  if (m.education.length) {
+    lines.push('', 'Образование:');
+    for (const ed of m.education) {
+      lines.push(`- ${[ed.degree, ed.school].filter(Boolean).join(', ')} (${ed.period})`);
+    }
+  }
+  return lines.join('\n') || title;
+}
+
+// ─── Client-side ATS heuristic ────────────────────────────────────────────────
+
+interface AtsIssue {
+  ok: boolean;
+  text: string;
+}
+interface AtsResult {
+  score: number;
+  issues: AtsIssue[];
+}
+
+function computeAts(m: ResumeMeta): AtsResult {
+  const issues: AtsIssue[] = [];
+  let score = 100;
+
+  issues.push({ ok: true, text: 'Одноколоночная структура - ATS прочитает' });
+  issues.push({ ok: true, text: 'Стандартные заголовки секций' });
+
+  if (m.education.length === 0) {
+    score -= 12;
+    issues.push({ ok: false, text: 'Добавьте раздел «Образование» - его ищут парсеры' });
+  }
+  if (m.skills.length < 4) {
+    score -= 10;
+    issues.push({ ok: false, text: 'Укажите минимум 4-6 ключевых навыков' });
+  }
+  const noDesc = m.experience.some((e) => !e.description.trim());
+  if (m.experience.length === 0) {
+    score -= 15;
+    issues.push({ ok: false, text: 'Добавьте хотя бы одно место работы' });
+  } else if (noDesc) {
+    score -= 8;
+    issues.push({ ok: false, text: 'У каждого опыта должно быть описание' });
+  }
+  const hasNumbers = m.experience.some((e) => /\d/.test(e.description));
+  if (m.experience.length > 0 && !hasNumbers) {
+    score -= 8;
+    issues.push({ ok: false, text: 'Добавьте измеримые результаты (числа, %, метрики)' });
+  }
+  if (!m.contacts.github.trim()) {
+    score -= 6;
+    issues.push({ ok: false, text: 'Добавьте ссылку на GitHub или портфолио' });
+  }
+  if (m.contacts.phone && !/^\+\d/.test(m.contacts.phone.trim())) {
+    score -= 5;
+    issues.push({ ok: false, text: 'Телефон в формате +7... парсится надёжнее' });
+  }
+  score = Math.max(40, Math.min(100, score));
+  return { score, issues };
+}
+
+// ─── Icons (inline, matching the design) ──────────────────────────────────────
+
+const I = {
+  doc: <path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5" strokeLinecap="round" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" strokeLinecap="round" /></>,
+  star: <path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7Z" strokeLinejoin="round" />,
+  case: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" strokeLinecap="round" /></>,
+  cap: <path d="M22 10L12 5 2 10l10 5 10-5ZM6 12v5c0 1 3 3 6 3s6-2 6-3v-5" strokeLinecap="round" strokeLinejoin="round" />,
+  bolt: <path d="M13 3L4 14h7l-1 7 10-12h-7l0-6Z" strokeLinecap="round" strokeLinejoin="round" />,
+  up: <><path d="M12 16V4M7 9l5-5 5 5" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" /></>,
+  plus: <path d="M12 5v14M5 12h14" strokeLinecap="round" />,
+  x: <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />,
+  trash: <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" strokeLinecap="round" strokeLinejoin="round" />,
+  check: <path d="M5 12l5 5L20 7" strokeLinecap="round" strokeLinejoin="round" />,
+  warn: <path d="M12 9v6M12 18h.01" strokeLinecap="round" />,
+  download: <><path d="M12 3v12M8 11l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" /><path d="M4 19h16" strokeLinecap="round" /></>,
+  smile: <><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" strokeLinecap="round" /></>,
+  grid: <path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h5" strokeLinecap="round" />,
+};
+function Svg({ children, w = 17 }: { children: React.ReactNode; w?: number }) {
   return (
-    <div className="ai-block" style={{ marginTop: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <span className="ai-tag">
-          <span className="sp"><IconBolt /></span>
-          AI-анализ ({analysis.model})
-        </span>
-        <button className="btn btn-ghost btn-sm" onClick={onDismiss}><IconX /></button>
+    <svg viewBox="0 0 24 24" width={w} height={w} fill="none" stroke="currentColor" strokeWidth={2}>
+      {children}
+    </svg>
+  );
+}
+
+// ─── Editor sub-sections ──────────────────────────────────────────────────────
+
+function ContactsCard({ c, onChange }: { c: Contacts; onChange: (next: Contacts) => void }) {
+  const field = (key: keyof Contacts, label: string, placeholder = '') => (
+    <div className="input-wrap">
+      <label className="input-label">{label}</label>
+      <input
+        className="input"
+        value={c[key]}
+        placeholder={placeholder}
+        onChange={(e) => onChange({ ...c, [key]: e.target.value })}
+      />
+    </div>
+  );
+  return (
+    <div className="card ed-card">
+      <h2><Svg>{I.user}</Svg>Контакты</h2>
+      <div className="form-grid2">
+        {field('name', 'Имя', 'Ибрагим Алиев')}
+        {field('role', 'Должность', 'Backend Engineer')}
+        {field('email', 'Email', 'you@example.com')}
+        {field('phone', 'Телефон', '+7 905 000-00-00')}
+        {field('location', 'Локация', 'Москва')}
+        {field('github', 'GitHub / портфолио', 'github.com/username')}
       </div>
-      {entries.length === 0 ? (
-        <div style={{ color: 'var(--muted)', fontSize: 13 }}>Анализ не вернул полей.</div>
+    </div>
+  );
+}
+
+function SkillsCard({ skills, onChange }: { skills: string[]; onChange: (next: string[]) => void }) {
+  const [adding, setAdding] = useState(false);
+  const [value, setValue] = useState('');
+  function commit() {
+    const v = value.trim();
+    if (v && !skills.includes(v)) onChange([...skills, v]);
+    setValue('');
+    setAdding(false);
+  }
+  return (
+    <div className="card ed-card">
+      <h2><Svg>{I.star}</Svg>Навыки<span className="sp" /></h2>
+      <div className="skill-edit">
+        {skills.map((s) => (
+          <span className="skill-tag" key={s}>
+            {s}
+            <span className="x" onClick={() => onChange(skills.filter((x) => x !== s))}>
+              <Svg w={11}>{I.x}</Svg>
+            </span>
+          </span>
+        ))}
+        {adding ? (
+          <input
+            className="input"
+            style={{ width: 130, height: 32, padding: '0 10px', fontSize: 13 }}
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit();
+              if (e.key === 'Escape') { setValue(''); setAdding(false); }
+            }}
+            placeholder="напр. Python"
+          />
+        ) : (
+          <button className="skill-add" onClick={() => setAdding(true)}>+ навык</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ExperienceCard({ items, onChange }: { items: ExpItem[]; onChange: (next: ExpItem[]) => void }) {
+  function add() {
+    onChange([...items, { id: uid(), title: '', company: '', period: '', location: '', description: '' }]);
+  }
+  function patch(id: string, key: keyof ExpItem, val: string) {
+    onChange(items.map((e) => (e.id === id ? { ...e, [key]: val } : e)));
+  }
+  return (
+    <div className="card ed-card">
+      <h2>
+        <Svg>{I.case}</Svg>Опыт работы<span className="sp" />
+        <span className="add" onClick={add}><Svg w={13}>{I.plus}</Svg>Добавить</span>
+      </h2>
+      {items.length === 0 && (
+        <div style={{ color: 'var(--muted)', fontSize: 13.5 }}>
+          Добавьте места работы - они формируют резюме и влияют на ATS-оценку.
+        </div>
+      )}
+      {items.map((e) => (
+        <div className="exp-item" key={e.id}>
+          <div className="exp-head">
+            <b style={{ fontSize: 14, flex: 1 }}>{e.title || e.company || 'Новый опыт'}</b>
+            <span className="del" onClick={() => onChange(items.filter((x) => x.id !== e.id))} style={{ cursor: 'pointer', color: 'var(--faint)' }}>
+              <Svg w={15}>{I.trash}</Svg>
+            </span>
+          </div>
+          <div className="form-grid2">
+            <div className="input-wrap"><label className="input-label">Должность</label><input className="input" value={e.title} onChange={(ev) => patch(e.id, 'title', ev.target.value)} placeholder="Backend Engineer" /></div>
+            <div className="input-wrap"><label className="input-label">Компания</label><input className="input" value={e.company} onChange={(ev) => patch(e.id, 'company', ev.target.value)} placeholder="Компания" /></div>
+            <div className="input-wrap"><label className="input-label">Период</label><input className="input" value={e.period} onChange={(ev) => patch(e.id, 'period', ev.target.value)} placeholder="2022 - наст. время" /></div>
+            <div className="input-wrap"><label className="input-label">Локация</label><input className="input" value={e.location} onChange={(ev) => patch(e.id, 'location', ev.target.value)} placeholder="Москва / Удалённо" /></div>
+          </div>
+          <div className="input-wrap">
+            <label className="input-label">Описание</label>
+            <textarea className="input" rows={2} value={e.description} onChange={(ev) => patch(e.id, 'description', ev.target.value)} placeholder="Чем занимались, измеримые результаты..." style={{ resize: 'vertical', fontFamily: 'inherit' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EducationCard({ items, onChange }: { items: EduItem[]; onChange: (next: EduItem[]) => void }) {
+  function add() {
+    onChange([...items, { id: uid(), school: '', degree: '', period: '' }]);
+  }
+  function patch(id: string, key: keyof EduItem, val: string) {
+    onChange(items.map((e) => (e.id === id ? { ...e, [key]: val } : e)));
+  }
+  return (
+    <div className="card ed-card">
+      <h2>
+        <Svg>{I.cap}</Svg>Образование<span className="sp" />
+        <span className="add" onClick={add}><Svg w={13}>{I.plus}</Svg>Добавить</span>
+      </h2>
+      {items.length === 0 && (
+        <div style={{ color: 'var(--muted)', fontSize: 13.5 }}>
+          Парсеры вакансий ищут раздел образования - добавьте хотя бы одну запись.
+        </div>
+      )}
+      {items.map((e) => (
+        <div className="exp-item" key={e.id}>
+          <div className="exp-head">
+            <b style={{ fontSize: 14, flex: 1 }}>{e.school || 'Учебное заведение'}</b>
+            <span className="del" onClick={() => onChange(items.filter((x) => x.id !== e.id))} style={{ cursor: 'pointer', color: 'var(--faint)' }}>
+              <Svg w={15}>{I.trash}</Svg>
+            </span>
+          </div>
+          <div className="form-grid2">
+            <div className="input-wrap"><label className="input-label">Учебное заведение</label><input className="input" value={e.school} onChange={(ev) => patch(e.id, 'school', ev.target.value)} placeholder="МГУ" /></div>
+            <div className="input-wrap"><label className="input-label">Специальность</label><input className="input" value={e.degree} onChange={(ev) => patch(e.id, 'degree', ev.target.value)} placeholder="Прикладная математика" /></div>
+          </div>
+          <div className="input-wrap"><label className="input-label">Период</label><input className="input" value={e.period} onChange={(ev) => patch(e.id, 'period', ev.target.value)} placeholder="2016 - 2020" /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── AI analysis block ────────────────────────────────────────────────────────
+
+interface Analysis {
+  model: string;
+  strengths: string[];
+  improvements: string[];
+  raw: Record<string, unknown>;
+}
+
+// Normalise the analyze endpoint's free-form `fields` into strengths/improvements.
+function normalizeAnalysis(model: string, fields: Record<string, unknown>): Analysis {
+  const pick = (...keys: string[]): string[] => {
+    for (const k of Object.keys(fields)) {
+      if (keys.some((kk) => k.toLowerCase().includes(kk))) {
+        const v = fields[k];
+        if (Array.isArray(v)) return v.map(String);
+        if (typeof v === 'string') return v.split(/\n|;|·/).map((s) => s.trim()).filter(Boolean);
+      }
+    }
+    return [];
+  };
+  return {
+    model,
+    strengths: pick('strength', 'сильн', 'pros', 'good'),
+    improvements: pick('improv', 'улучш', 'weak', 'cons', 'gap'),
+    raw: fields,
+  };
+}
+
+function AiBlock({ analysis, onClose }: { analysis: Analysis; onClose: () => void }) {
+  const hasCols = analysis.strengths.length > 0 || analysis.improvements.length > 0;
+  return (
+    <div className="ai-block">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span className="ai-tag"><span className="sp"><Svg w={11}>{I.bolt}</Svg></span>AI-разбор резюме ({analysis.model})</span>
+        <button className="btn btn-ghost btn-sm" onClick={onClose}><Svg w={14}>{I.x}</Svg></button>
+      </div>
+      {hasCols ? (
+        <div className="ai-cols">
+          <div className="ai-col good">
+            <h4><Svg w={15}>{I.check}</Svg>Сильные стороны</h4>
+            <ul>{analysis.strengths.map((s, i) => <li key={i}>{s}</li>)}</ul>
+          </div>
+          <div className="ai-col bad">
+            <h4><Svg w={15}>{I.warn}</Svg>Что улучшить</h4>
+            <ul>{analysis.improvements.map((s, i) => <li key={i}>{s}</li>)}</ul>
+          </div>
+        </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {entries.map(([key, val]) => (
-            <div key={key} style={{ fontSize: 13 }}>
-              <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{key}:</span>{' '}
-              <span style={{ color: 'var(--muted)' }}>{typeof val === 'string' ? val : JSON.stringify(val)}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
+          {Object.entries(analysis.raw).map(([k, v]) => (
+            <div key={k}><b style={{ textTransform: 'capitalize' }}>{k}:</b> <span style={{ color: 'var(--muted)' }}>{typeof v === 'string' ? v : JSON.stringify(v)}</span></div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Paper preview ────────────────────────────────────────────────────────────
+
+function Paper({ m, ats }: { m: ResumeMeta; ats: boolean }) {
+  const c = m.contacts;
+  const accent = ats ? '#1a1d27' : m.accent;
+  return (
+    <div className={`paper${ats ? ' ats' : ''}`} id="resume-paper">
+      <div className="pname">{c.name || 'Ваше имя'}</div>
+      <div className="prole" style={ats ? undefined : { color: accent }}>{c.role || 'Должность'}</div>
+      <div className="pcontacts">
+        {[c.email, c.phone, c.location, c.github].filter(Boolean).map((x, i) => <span key={i}>{x}</span>)}
+      </div>
+      {m.skills.length > 0 && (
+        <div className="psec">
+          <div className="ph">Навыки</div>
+          <div className="pskills">{m.skills.map((s) => <span className="pskill" key={s} style={ats ? undefined : { background: hexSoft(accent), color: accent }}>{s}</span>)}</div>
+        </div>
+      )}
+      {m.experience.length > 0 && (
+        <div className="psec">
+          <div className="ph">Опыт работы</div>
+          {m.experience.map((e) => (
+            <div className="pexp" key={e.id}>
+              <div className="pt">{[e.title, e.company].filter(Boolean).join(' · ')}</div>
+              <div className="pm"><span>{e.location}</span><span>{e.period}</span></div>
+              {e.description && <div className="pd">{e.description}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+      {m.education.length > 0 && (
+        <div className="psec">
+          <div className="ph">Образование</div>
+          {m.education.map((e) => (
+            <div className="pexp" key={e.id}>
+              <div className="pt">{[e.degree, e.school].filter(Boolean).join(' · ')}</div>
+              <div className="pm"><span /><span>{e.period}</span></div>
             </div>
           ))}
         </div>
@@ -284,191 +447,335 @@ function AnalysisBlock({ analysis, onDismiss }: { analysis: AnalysisResult; onDi
   );
 }
 
-// ─── Resume card ──────────────────────────────────────────────────────────────
+function hexSoft(hex: string): string {
+  // #rrggbb -> rgba with 0.12 alpha for soft skill chips in the preview
+  const h = hex.replace('#', '');
+  if (h.length !== 6) return 'rgba(47,107,255,0.12)';
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},0.12)`;
+}
 
-function ResumeCard({ resume }: { resume: Resume }) {
+// ─── Save-state badge ─────────────────────────────────────────────────────────
+
+type SaveState = 'idle' | 'saving' | 'saved';
+
+function SaveBadge({ state }: { state: SaveState }) {
+  if (state === 'idle') return null;
+  const label = state === 'saving' ? 'Сохранение...' : 'Сохранено';
+  const color = state === 'saving' ? 'var(--muted)' : 'var(--ok)';
+  return <span style={{ fontSize: 12.5, color, fontFamily: "'Geist Mono', monospace" }}>{label}</span>;
+}
+
+// ─── Builder (active resume) ──────────────────────────────────────────────────
+
+function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: string; email?: string } }) {
   const updateResume = useUpdateResume();
-  const deleteResume = useDeleteResume();
   const analyzeResume = useAnalyzeResume();
 
-  const [showEdit, setShowEdit] = useState(false);
-  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [title, setTitle] = useState(resume.title);
+  const [meta, setMeta] = useState<ResumeMeta>(() => readMeta(resume, fallback));
+  const [mode, setMode] = useState<'pretty' | 'ats'>('pretty');
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [analyzeError, setAnalyzeError] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  async function handleSetDefault() {
-    await updateResume.mutateAsync({ id: resume.id, data: { is_default: true } });
+  // Reset local state when switching to a different resume.
+  useEffect(() => {
+    setTitle(resume.title);
+    setMeta(readMeta(resume, fallback));
+    setAnalysis(null);
+    setAnalyzeError('');
+    setSaveState('idle');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resume.id]);
+
+  const ats = useMemo(() => computeAts(meta), [meta]);
+
+  // Debounced autosave. useCallbackRef keeps the latest values without
+  // re-arming the timer dependency.
+  const save = useCallbackRef(async (nextTitle: string, nextMeta: ResumeMeta) => {
+    setSaveState('saving');
+    try {
+      await updateResume.mutateAsync({
+        id: resume.id,
+        data: { title: nextTitle, meta: nextMeta as unknown as Record<string, unknown>, raw_text: metaToRawText(nextTitle, nextMeta) },
+      });
+      setSaveState('saved');
+    } catch {
+      setSaveState('idle');
+    }
+  });
+
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dirty = useRef(false);
+  function schedule(nextTitle: string, nextMeta: ResumeMeta) {
+    dirty.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => { void save(nextTitle, nextMeta); }, 700);
   }
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  async function handleDelete() {
-    await deleteResume.mutateAsync(resume.id);
+  function updateMeta(next: ResumeMeta) {
+    setMeta(next);
+    schedule(title, next);
+  }
+  function updateTitle(next: string) {
+    setTitle(next);
+    schedule(next, meta);
   }
 
   async function handleAnalyze() {
     setAnalyzeError('');
     setAnalysis(null);
+    // Make sure the latest text is persisted before the model reads raw_text.
+    if (dirty.current) {
+      if (timer.current) clearTimeout(timer.current);
+      await save(title, meta);
+      dirty.current = false;
+    }
     try {
-      const result = await analyzeResume.mutateAsync(resume.id);
-      if (result) setAnalysis(result);
+      const res = await analyzeResume.mutateAsync(resume.id);
+      if (res) setAnalysis(normalizeAnalysis(res.model, res.fields));
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { status?: number } };
-      if (axiosErr?.response?.status === 402) {
-        setAnalyzeError('Нужен AI-ключ. Добавьте LLM-провайдер в разделе "Источники".');
-      } else if (axiosErr?.response?.status === 400) {
-        setAnalyzeError('Нет текста для анализа. Добавьте raw_text в резюме.');
-      } else {
-        setAnalyzeError('Ошибка анализа. Попробуйте ещё раз.');
-      }
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 402) setAnalyzeError('Нужен AI-ключ. Добавьте LLM-провайдер в разделе «Источники».');
+      else if (status === 400) setAnalyzeError('Заполните резюме - модели нечего анализировать.');
+      else setAnalyzeError('Ошибка анализа. Попробуйте ещё раз.');
     }
   }
 
-  const kindLabel = resume.source_kind === 'upload' ? 'Загружен' : 'Текст';
-
-  return (
-    <Card className="ed-card" style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        <span style={{ width: 40, height: 40, flexShrink: 0, color: 'var(--accent)', opacity: 0.7 }}>
-          <IconDoc />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-            <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>{resume.title}</h3>
-            {resume.is_default && (
-              <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-                fontSize: 11, fontWeight: 600, color: 'var(--accent)',
-                background: 'var(--accent-10,rgba(47,107,255,0.1))', borderRadius: 6, padding: '2px 8px',
-              }}>
-                <IconStar />
-                По умолчанию
-              </span>
-            )}
-            <span style={{
-              fontSize: 11, color: 'var(--muted)', background: 'var(--surface2)', borderRadius: 6, padding: '2px 8px',
-            }}>
-              {kindLabel}
-            </span>
-          </div>
-          {resume.raw_text && (
-            <div style={{
-              fontSize: 12.5, color: 'var(--muted)', marginTop: 2,
-              overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-            }}>
-              {resume.raw_text.slice(0, 200)}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-        <button
-          className="btn btn-secondary btn-sm"
-          onClick={() => setShowEdit(true)}
-        >
-          <IconEdit />
-          Редактировать
-        </button>
-        <button
-          className="btn btn-secondary btn-sm"
-          onClick={handleAnalyze}
-          disabled={analyzeResume.isPending}
-        >
-          <IconBolt />
-          {analyzeResume.isPending ? 'Анализирую...' : 'AI-анализ'}
-        </button>
-        {!resume.is_default && (
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={handleSetDefault}
-            disabled={updateResume.isPending}
-          >
-            <IconStar />
-            Сделать основным
-          </button>
-        )}
-        <span style={{ flex: 1 }} />
-        {confirmDelete ? (
-          <>
-            <span style={{ fontSize: 12.5, color: 'var(--danger)' }}>Удалить резюме?</span>
-            <button
-              className="btn btn-danger btn-sm"
-              onClick={handleDelete}
-              disabled={deleteResume.isPending}
-            >
-              {deleteResume.isPending ? 'Удаление...' : 'Да, удалить'}
-            </button>
-            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)}>Отмена</button>
-          </>
-        ) : (
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => setConfirmDelete(true)}
-            style={{ color: 'var(--danger)' }}
-          >
-            <IconTrash />
-          </button>
-        )}
-      </div>
-
-      {analyzeError && (
-        <div style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)', padding: '8px 12px', background: 'rgba(220,50,50,0.08)', borderRadius: 8 }}>
-          {analyzeError}
-        </div>
-      )}
-
-      {analysis && <AnalysisBlock analysis={analysis} onDismiss={() => setAnalysis(null)} />}
-
-      {showEdit && <EditModal resume={resume} onClose={() => setShowEdit(false)} />}
-    </Card>
-  );
-}
-
-// ─── Root export ──────────────────────────────────────────────────────────────
-
-export function ResumesPage() {
-  const { data: resumes, isLoading } = useResumes();
-  const [showCreate, setShowCreate] = useState(false);
-
-  const list = resumes ?? [];
-
-  const defaultResume = list.find((r) => r.is_default);
-  const subTitle = list.length > 0
-    ? `${list.length} резюме${defaultResume ? ` - основное: ${defaultResume.title}` : ''}`
-    : undefined;
+  function handleUpload(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result ?? '').slice(0, 20000);
+      const next = { ...meta };
+      // Seed raw text into the first experience description bucket is wrong;
+      // instead keep raw text available to the AI via raw_text. We map the file
+      // text into a note experience only if the resume is otherwise empty.
+      updateResume.mutateAsync({ id: resume.id, data: { raw_text: text } }).then(() => setSaveState('saved')).catch(() => {});
+      // Best-effort: pull an email / phone out of the text into contacts.
+      const email = text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)?.[0];
+      const phone = text.match(/\+\d[\d\s()-]{7,}/)?.[0];
+      if (email && !next.contacts.email) next.contacts.email = email;
+      if (phone && !next.contacts.phone) next.contacts.phone = phone.trim();
+      updateMeta(next);
+    };
+    reader.readAsText(file);
+  }
 
   return (
     <>
       <PageHeader
         crumb="Профиль"
         title="Резюме"
-        sub={subTitle}
-        actions={
-          <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
-            <IconPlus />
-            Добавить
-          </button>
-        }
+        sub={`${title}`}
+        actions={<SaveBadge state={saveState} />}
       />
 
-      {isLoading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {[0, 1, 2].map((i) => (
-            <Card key={i} className="ed-card">
-              <Skeleton height={90} />
-            </Card>
-          ))}
-        </div>
-      ) : list.length === 0 ? (
-        <EmptyState onAdd={() => setShowCreate(true)} />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {list.map((r) => (
-            <ResumeCard key={r.id} resume={r} />
-          ))}
-        </div>
-      )}
+      <div className="rz-layout">
+        {/* EDITOR */}
+        <div className="editor" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div className="input-wrap">
+            <label className="input-label">Название резюме</label>
+            <input className="input" value={title} onChange={(e) => updateTitle(e.target.value)} placeholder="напр. Backend Engineer" />
+          </div>
 
-      {showCreate && <CreateModal onClose={() => setShowCreate(false)} />}
+          <label className="upload">
+            <input type="file" accept=".txt,.md,.json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); e.target.value = ''; }} />
+            <span className="uic"><Svg w={22}>{I.up}</Svg></span>
+            <div style={{ flex: 1 }}>
+              <div className="ut">Загрузить текст резюме (.txt / .md)</div>
+              <div className="uh">Достанем контакты и текст для AI-анализа · до 20 КБ</div>
+            </div>
+            <span className="btn btn-secondary btn-sm">Выбрать файл</span>
+          </label>
+
+          <ContactsCard c={meta.contacts} onChange={(c) => updateMeta({ ...meta, contacts: c })} />
+          <SkillsCard skills={meta.skills} onChange={(s) => updateMeta({ ...meta, skills: s })} />
+          <ExperienceCard items={meta.experience} onChange={(x) => updateMeta({ ...meta, experience: x })} />
+          <EducationCard items={meta.education} onChange={(x) => updateMeta({ ...meta, education: x })} />
+
+          <div className="card ed-card">
+            <h2><Svg>{I.bolt}</Svg>AI-разбор</h2>
+            <p style={{ color: 'var(--muted)', fontSize: 13.5, marginBottom: 14 }}>
+              Модель оценит резюме и подскажет, что усилить. Нужен подключённый LLM-провайдер.
+            </p>
+            <button className="btn btn-primary" onClick={handleAnalyze} disabled={analyzeResume.isPending}>
+              <Svg w={15}>{I.bolt}</Svg>{analyzeResume.isPending ? 'Анализирую...' : 'Запустить AI-анализ'}
+            </button>
+            {analyzeError && <div style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{analyzeError}</div>}
+            {analysis && <div style={{ marginTop: 14 }}><AiBlock analysis={analysis} onClose={() => setAnalysis(null)} /></div>}
+          </div>
+        </div>
+
+        {/* PREVIEW + TEMPLATES + ATS */}
+        <aside className="preview-col">
+          <div className="card prev-toolbar">
+            <div className="mode-seg">
+              <button className={mode === 'pretty' ? 'act' : ''} onClick={() => setMode('pretty')}><Svg w={13}>{I.smile}</Svg>Красивое</button>
+              <button className={mode === 'ats' ? 'act' : ''} onClick={() => setMode('ats')}><Svg w={13}>{I.grid}</Svg>ATS-safe</button>
+            </div>
+            <span style={{ flex: 1 }} />
+            <button className="btn btn-primary btn-sm" onClick={() => window.print()}><Svg w={14}>{I.download}</Svg>Скачать PDF</button>
+          </div>
+
+          <Paper m={meta} ats={mode === 'ats'} />
+
+          <div className="card ed-card">
+            <h2 style={{ marginBottom: 12 }}><Svg>{I.grid}</Svg>Шаблон</h2>
+            <div className="tpl-gal">
+              <div className={`tpl-opt${meta.template === 'minimal' ? ' act' : ''}`} onClick={() => updateMeta({ ...meta, template: 'minimal' })}>
+                <div className="tprev"><div className="b lg" /><div className="b sm" /><div className="b" /><div className="b sm" /></div>
+                <div className="tnm">Минимал</div>
+              </div>
+              <div className={`tpl-opt t2${meta.template === 'sidebar' ? ' act' : ''}`} onClick={() => updateMeta({ ...meta, template: 'sidebar' })}>
+                <div className="tprev"><div className="side" /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}><div className="b lg" /><div className="b" /><div className="b sm" /></div></div>
+                <div className="tnm">Сайдбар</div>
+              </div>
+              <div className={`tpl-opt${meta.template === 'center' ? ' act' : ''}`} onClick={() => updateMeta({ ...meta, template: 'center' })}>
+                <div className="tprev" style={{ alignItems: 'center' }}><div className="b lg" style={{ margin: '0 auto' }} /><div className="b sm" style={{ margin: '0 auto' }} /><div className="b" /></div>
+                <div className="tnm">Центр</div>
+              </div>
+            </div>
+            <div className="theme-dots">
+              {ACCENTS.map((a) => (
+                <span key={a} className={`tdot${meta.accent === a ? ' act' : ''}`} style={{ background: a }} onClick={() => updateMeta({ ...meta, accent: a })} />
+              ))}
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="ats-score">
+              <svg className="ats-ring" width="72" height="72" viewBox="0 0 72 72">
+                <circle cx="36" cy="36" r="30" fill="none" stroke="var(--surface2)" strokeWidth="8" />
+                <circle
+                  cx="36" cy="36" r="30" fill="none"
+                  stroke={ats.score >= 80 ? 'var(--ok)' : 'var(--warn)'}
+                  strokeWidth="8" strokeLinecap="round"
+                  strokeDasharray="188.5"
+                  strokeDashoffset={188.5 * (1 - ats.score / 100)}
+                  transform="rotate(-90 36 36)"
+                />
+                <text x="36" y="40" textAnchor="middle" fontFamily="Geist" fontSize="19" fontWeight="600" fill="var(--ink)">{ats.score}</text>
+              </svg>
+              <div className="ats-info">
+                <div className="at">ATS-совместимость: {ats.score}/100</div>
+                <div className="ad">{ats.score >= 80 ? 'Отлично парсится' : 'Парсится, но есть что подтянуть'}</div>
+              </div>
+            </div>
+            <div className="ats-issues">
+              {ats.issues.map((iss, i) => (
+                <div className={`ats-issue ${iss.ok ? 'ok' : 'warn'}`} key={i}>
+                  <span className="ii"><Svg w={11}>{iss.ok ? I.check : I.warn}</Svg></span>
+                  {iss.text}
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+// ─── Empty state ──────────────────────────────────────────────────────────────
+
+function EmptyState({ onAdd, busy }: { onAdd: () => void; busy: boolean }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '72px 24px', textAlign: 'center' }}>
+      <span style={{ width: 48, height: 48, color: 'var(--faint)' }}><Svg w={48}>{I.doc}</Svg></span>
+      <div>
+        <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6 }}>Пока нет резюме</div>
+        <div style={{ color: 'var(--muted)', fontSize: 14 }}>Создайте резюме - заполните контакты, навыки и опыт, а превью соберётся само.</div>
+      </div>
+      <button className="btn btn-primary" onClick={onAdd} disabled={busy}>
+        <Svg w={16}>{I.plus}</Svg>{busy ? 'Создание...' : 'Создать резюме'}
+      </button>
+    </div>
+  );
+}
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
+
+export function ResumesPage() {
+  const { user } = useAuth();
+  const { data: resumes, isLoading } = useResumes();
+  const createResume = useCreateResume();
+  const deleteResume = useDeleteResume();
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const list = resumes ?? [];
+  const active = list.find((r) => r.id === activeId) ?? list.find((r) => r.is_default) ?? list[0] ?? null;
+
+  const fallback = { name: user?.displayName ?? undefined, email: user?.email };
+
+  async function handleCreate() {
+    const title = 'Новое резюме';
+    const meta = emptyMeta(fallback);
+    const created = await createResume.mutateAsync({
+      title,
+      source_kind: 'text',
+      // Backend rule: a text resume must carry non-empty raw_text. Seed it from
+      // the (possibly empty) structured meta, which falls back to the title.
+      raw_text: metaToRawText(title, meta),
+      meta: meta as unknown as Record<string, unknown>,
+      is_default: list.length === 0,
+    });
+    if (created) setActiveId(created.id);
+  }
+
+  async function handleDelete() {
+    if (!active) return;
+    await deleteResume.mutateAsync(active.id);
+    setActiveId(null);
+  }
+
+  if (isLoading) {
+    return (
+      <>
+        <PageHeader crumb="Профиль" title="Резюме" />
+        <div className="rz-layout">
+          <div className="card ed-card" style={{ height: 320 }} />
+          <div className="card" style={{ height: 480 }} />
+        </div>
+      </>
+    );
+  }
+
+  if (!active) {
+    return (
+      <>
+        <PageHeader crumb="Профиль" title="Резюме" />
+        <EmptyState onAdd={handleCreate} busy={createResume.isPending} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {/* Resume switcher + actions bar */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
+        <select
+          className="input"
+          style={{ width: 'auto', minWidth: 200 }}
+          value={active.id}
+          onChange={(e) => {
+            if (e.target.value === '__new') { void handleCreate(); return; }
+            setActiveId(e.target.value);
+          }}
+        >
+          {list.map((r) => <option key={r.id} value={r.id}>{r.title}{r.is_default ? ' · основное' : ''}</option>)}
+          <option value="__new">+ Новое резюме</option>
+        </select>
+        <span style={{ flex: 1 }} />
+        <button className="btn btn-ghost btn-sm" onClick={handleDelete} disabled={deleteResume.isPending} style={{ color: 'var(--danger)' }}>
+          <Svg w={15}>{I.trash}</Svg>Удалить
+        </button>
+      </div>
+
+      <Builder key={active.id} resume={active} fallback={fallback} />
     </>
   );
 }

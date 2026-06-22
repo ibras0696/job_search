@@ -1,0 +1,6 @@
+
+# e2e scratch
+e2e/__screens/
+e2e/__shot.spec.ts
+test-results/
+playwright-report/

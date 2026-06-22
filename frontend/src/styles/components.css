@@ -1086,3 +1086,14 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
 .pol-consent-ct{font-size:13.5px;font-weight:500}
 .pol-consent-cd{font-size:11px;color:var(--muted);margin-top:2px}
 @media(max-width:880px){.pol-wrap{grid-template-columns:1fr}.pol-aside{position:static}}
+
+/* ═══ RESUME PRINT (Скачать PDF -> browser Save as PDF) ──────────────────────── */
+@media print {
+  body * { visibility: hidden; }
+  #resume-paper, #resume-paper * { visibility: visible; }
+  #resume-paper {
+    position: absolute; left: 0; top: 0; width: 100%;
+    aspect-ratio: auto; height: auto; overflow: visible;
+    box-shadow: none; border: none; border-radius: 0; padding: 0;
+  }
+}
