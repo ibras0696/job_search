@@ -2,6 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { applicationsApi } from '@/lib/api/applications';
 import type { ApplicationStage } from '@/lib/api/applications';
 
+// Hook for GET /applications - recent applications list (autopilot dispatch log).
+export function useApplications() {
+  return useQuery({
+    queryKey: ['applications', 'list'],
+    queryFn: () => applicationsApi.list().then((r) => r.data?.data ?? []),
+    staleTime: 30 * 1000,
+  });
+}
+
 // Hook for GET /applications/{id} - application detail.
 export function useApplicationDetail(id: string | null) {
   return useQuery({
