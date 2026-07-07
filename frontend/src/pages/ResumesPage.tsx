@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/PageHeader';
 import { useAuth } from '@/contexts/AuthContext';
+import { useDevice } from '@/contexts/DeviceContext';
 import { useCallbackRef } from '@/lib/hooks/useCallbackRef';
 import {
   useResumes,
@@ -8,8 +9,13 @@ import {
   useUpdateResume,
   useDeleteResume,
   useAnalyzeResume,
+  useAuthorResume,
+  useResumePlatforms,
+  usePullPlatform,
+  useImportPlatform,
+  usePushPlatform,
 } from '@/lib/hooks/useResumes';
-import type { Resume } from '@/lib/api/resumes';
+import type { Resume, PlatformResumeView } from '@/lib/api/resumes';
 
 // ResumesPage -- structured resume builder mirroring design/app/resumes.html.
 // Editor (contacts/skills/experience/education) + live paper preview (pretty/ATS)
@@ -221,45 +227,109 @@ function ContactsCard({ c, onChange }: { c: Contacts; onChange: (next: Contacts)
   );
 }
 
-function SkillsCard({ skills, onChange }: { skills: string[]; onChange: (next: string[]) => void }) {
-  const [adding, setAdding] = useState(false);
-  const [value, setValue] = useState('');
-  function commit() {
-    const v = value.trim();
-    if (v && !skills.includes(v)) onChange([...skills, v]);
-    setValue('');
-    setAdding(false);
+// Popular skills suggested based on the role field
+const SKILL_SUGGESTIONS: Record<string, string[]> = {
+  backend:   ['Python', 'FastAPI', 'Django', 'PostgreSQL', 'Redis', 'Docker', 'Celery', 'REST API', 'gRPC', 'SQL'],
+  frontend:  ['React', 'TypeScript', 'JavaScript', 'CSS', 'Vite', 'TailwindCSS', 'Next.js', 'HTML', 'Webpack', 'Figma'],
+  fullstack: ['Python', 'React', 'TypeScript', 'PostgreSQL', 'Docker', 'Redis', 'REST API', 'Git', 'Linux', 'SQL'],
+  devops:    ['Docker', 'Kubernetes', 'CI/CD', 'Terraform', 'Linux', 'Ansible', 'Prometheus', 'Grafana', 'AWS', 'Nginx'],
+  data:      ['Python', 'Pandas', 'NumPy', 'SQL', 'Spark', 'Airflow', 'ML', 'scikit-learn', 'Jupyter', 'dbt'],
+  mobile:    ['Swift', 'Kotlin', 'React Native', 'Flutter', 'iOS', 'Android', 'Xcode', 'Firebase', 'REST API', 'Git'],
+  default:   ['Git', 'Docker', 'Linux', 'SQL', 'REST API', 'Agile', 'Jira', 'CI/CD', 'Python', 'TypeScript'],
+};
+
+function getSkillSuggestions(role: string): string[] {
+  const r = role.toLowerCase();
+  if (r.includes('backend') || r.includes('бэк') || r.includes('бек')) return SKILL_SUGGESTIONS.backend;
+  if (r.includes('frontend') || r.includes('фронт')) return SKILL_SUGGESTIONS.frontend;
+  if (r.includes('fullstack') || r.includes('фулл')) return SKILL_SUGGESTIONS.fullstack;
+  if (r.includes('devops') || r.includes('деволс')) return SKILL_SUGGESTIONS.devops;
+  if (r.includes('data') || r.includes('аналитик') || r.includes('ml')) return SKILL_SUGGESTIONS.data;
+  if (r.includes('mobile') || r.includes('мобил') || r.includes('ios') || r.includes('android')) return SKILL_SUGGESTIONS.mobile;
+  return SKILL_SUGGESTIONS.default;
+}
+
+function SkillsCard({ skills, role, onChange }: { skills: string[]; role: string; onChange: (next: string[]) => void }) {
+  const [input, setInput] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function addRaw(raw: string) {
+    const incoming = raw
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !skills.includes(s));
+    if (incoming.length) onChange([...skills, ...incoming]);
   }
+
+  function commitInput() {
+    if (!input.trim()) return;
+    addRaw(input);
+    setInput('');
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitInput(); }
+    if (e.key === 'Backspace' && !input && skills.length) {
+      onChange(skills.slice(0, -1));
+    }
+  }
+
+  const suggestions = getSkillSuggestions(role).filter((s) => !skills.includes(s));
+
   return (
     <div className="card ed-card">
-      <h2><Svg>{I.star}</Svg>Навыки<span className="sp" /></h2>
-      <div className="skill-edit">
-        {skills.map((s) => (
-          <span className="skill-tag" key={s}>
-            {s}
-            <span className="x" onClick={() => onChange(skills.filter((x) => x !== s))}>
-              <Svg w={11}>{I.x}</Svg>
+      <h2><Svg>{I.star}</Svg>Навыки<span className="sp" /><span style={{ fontSize: 11.5, fontWeight: 400, color: 'var(--muted)', fontFamily: 'inherit' }}>{skills.length} добавлено</span></h2>
+
+      {/* Tag display */}
+      {skills.length > 0 && (
+        <div className="skill-edit" style={{ marginBottom: 12 }}>
+          {skills.map((s) => (
+            <span className="skill-tag" key={s}>
+              {s}
+              <span className="x" onClick={() => onChange(skills.filter((x) => x !== s))}>
+                <Svg w={11}>{I.x}</Svg>
+              </span>
             </span>
-          </span>
-        ))}
-        {adding ? (
-          <input
-            className="input"
-            style={{ width: 130, height: 32, padding: '0 10px', fontSize: 13 }}
-            autoFocus
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commit();
-              if (e.key === 'Escape') { setValue(''); setAdding(false); }
-            }}
-            placeholder="напр. Python"
-          />
-        ) : (
-          <button className="skill-add" onClick={() => setAdding(true)}>+ навык</button>
+          ))}
+        </div>
+      )}
+
+      {/* Multi-add input */}
+      <div className="skill-input-row" onClick={() => inputRef.current?.focus()}>
+        <input
+          ref={inputRef}
+          className="skill-inline-input"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+          onBlur={commitInput}
+          placeholder={skills.length ? 'Добавить ещё (через запятую)…' : 'Python, TypeScript, Docker…'}
+        />
+        {input.trim() && (
+          <button className="btn btn-primary btn-sm" onMouseDown={(e) => { e.preventDefault(); commitInput(); }}>
+            Добавить
+          </button>
         )}
       </div>
+      <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+        Вставьте сразу несколько через запятую · Enter — добавить
+      </div>
+
+      {/* Suggestions */}
+      {suggestions.length > 0 && (
+        <div style={{ marginTop: 14 }}>
+          <div style={{ fontSize: 11, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 600, marginBottom: 8 }}>
+            Популярные для «{role || 'вашей роли'}»
+          </div>
+          <div className="skill-sugg">
+            {suggestions.slice(0, 8).map((s) => (
+              <button key={s} className="skill-sugg-btn" onClick={() => onChange([...skills, s])}>
+                + {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -470,9 +540,112 @@ function SaveBadge({ state }: { state: SaveState }) {
 
 // ─── Builder (active resume) ──────────────────────────────────────────────────
 
+// ─── Platform sync (pull/import/push across job platforms) ────────────────────
+
+function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported: (r: Resume) => void }) {
+  const { data: platforms } = useResumePlatforms();
+  const pull = usePullPlatform();
+  const importPlatform = useImportPlatform();
+  const push = usePushPlatform();
+  const [openName, setOpenName] = useState<string | null>(null);
+  const [pulled, setPulled] = useState<PlatformResumeView | null>(null);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const list = platforms ?? [];
+
+  async function handlePull(name: string) {
+    setErr(''); setMsg(''); setPulled(null); setOpenName(name);
+    try { const r = await pull.mutateAsync(name); if (r) setPulled(r); }
+    catch { setErr('Не удалось получить резюме с платформы. Проверьте подключение сессии.'); }
+  }
+  async function handleImport(name: string) {
+    setErr(''); setMsg('');
+    try {
+      const r = await importPlatform.mutateAsync({ name, resumeId });
+      if (r) { onImported(r); setMsg('Резюме импортировано в ваше каноническое резюме.'); }
+    } catch { setErr('Не удалось импортировать.'); }
+  }
+  async function handlePush(name: string, label: string) {
+    setErr(''); setMsg('');
+    if (!window.confirm(`Выгрузить ваше резюме на ${label}? Будет создан черновик на площадке.`)) return;
+    try {
+      const r = await push.mutateAsync({ name, resumeId });
+      setMsg(r?.detail ?? 'Готово.');
+    } catch { setErr('Не удалось выгрузить на платформу.'); }
+  }
+
+  if (list.length === 0) return null;
+
+  return (
+    <div className="card ed-card">
+      <h2><Svg>{I.grid}</Svg>Резюме на платформах</h2>
+      <p style={{ color: 'var(--muted)', fontSize: 13.5, marginBottom: 14 }}>
+        Ваше каноническое резюме здесь — источник правды для откликов и ИИ. Подтяните
+        резюме с площадки, чтобы заполнить его, или выгрузите обратно.
+      </p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {list.map((p) => (
+          <div key={p.name} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontWeight: 600, fontSize: 14 }}>{p.label}</span>
+              <span className={`badge ${p.connected ? 'badge-green' : 'badge-faint'}`} style={{ fontSize: 11 }}>
+                {p.connected ? 'подключено' : 'не подключено'}
+              </span>
+              <span style={{ flex: 1 }} />
+              {p.connected && p.can_read && (
+                <button className="btn btn-secondary btn-sm" onClick={() => handlePull(p.name)} disabled={pull.isPending}>
+                  {pull.isPending && openName === p.name ? 'Загрузка...' : 'Показать'}
+                </button>
+              )}
+              {p.connected && p.can_write && (
+                <button className="btn btn-ghost btn-sm" onClick={() => handlePush(p.name, p.label)} disabled={push.isPending}>
+                  Выгрузить
+                </button>
+              )}
+            </div>
+            {!p.connected && (
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6 }}>
+                Подключите сессию в разделе «{p.label} (веб-сессия)».
+              </div>
+            )}
+            {openName === p.name && pulled && (
+              <div style={{ marginTop: 10, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+                <div style={{ fontWeight: 600, fontSize: 13 }}>{pulled.title}</div>
+                <div style={{ fontSize: 12, color: 'var(--muted)', margin: '2px 0 8px' }}>
+                  Опыт: ~{pulled.experience_years} лет · Навыков: {pulled.skills.length}
+                </div>
+                {pulled.skills.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                    {pulled.skills.slice(0, 12).map((s) => (
+                      <span key={s} className="chip" style={{ fontSize: 11 }}>{s}</span>
+                    ))}
+                  </div>
+                )}
+                {pulled.experience.slice(0, 3).map((e, i) => (
+                  <div key={i} style={{ fontSize: 12.5, marginBottom: 4 }}>
+                    <b>{[e.title, e.company].filter(Boolean).join(' / ')}</b>
+                    {e.period ? <span style={{ color: 'var(--muted)' }}> ({e.period})</span> : null}
+                  </div>
+                ))}
+                <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} onClick={() => handleImport(p.name)} disabled={importPlatform.isPending}>
+                  {importPlatform.isPending ? 'Импортирую...' : 'Импортировать в моё резюме'}
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {msg && <div style={{ marginTop: 12, fontSize: 13, color: 'var(--ok)' }}>{msg}</div>}
+      {err && <div style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{err}</div>}
+    </div>
+  );
+}
+
 function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: string; email?: string } }) {
   const updateResume = useUpdateResume();
   const analyzeResume = useAnalyzeResume();
+  const authorResume = useAuthorResume();
+  const { isMobile } = useDevice();
 
   const [title, setTitle] = useState(resume.title);
   const [meta, setMeta] = useState<ResumeMeta>(() => readMeta(resume, fallback));
@@ -480,6 +653,9 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [analyzeError, setAnalyzeError] = useState('');
+  const [mobileTab, setMobileTab] = useState<'editor' | 'preview'>('editor');
+  const [authorText, setAuthorText] = useState('');
+  const [authorErr, setAuthorErr] = useState('');
 
   // Reset local state when switching to a different resume.
   useEffect(() => {
@@ -546,6 +722,26 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
     }
   }
 
+  async function handleAuthor() {
+    setAuthorErr('');
+    if (authorText.trim().length < 20) { setAuthorErr('Опишите опыт подробнее (минимум 20 символов).'); return; }
+    try {
+      const updated = await authorResume.mutateAsync({ free_text: authorText.trim(), resume_id: resume.id });
+      if (updated) {
+        // Hydrate the builder from the AI-built resume (same id, so the reset
+        // effect won't fire) and mark it saved.
+        setTitle(updated.title);
+        setMeta(readMeta(updated, fallback));
+        setSaveState('saved');
+        setAuthorText('');
+      }
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 400 || status === 402) setAuthorErr('Нужен AI-ключ. Добавьте LLM-провайдер в разделе «Источники».');
+      else setAuthorErr('Не удалось собрать резюме. Попробуйте ещё раз.');
+    }
+  }
+
   function handleUpload(file: File) {
     const reader = new FileReader();
     reader.onload = () => {
@@ -574,13 +770,58 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
         actions={<SaveBadge state={saveState} />}
       />
 
+      {/* Mobile tab switcher */}
+      {isMobile && (
+        <div className="rz-tabs">
+          <button className={mobileTab === 'editor' ? 'act' : ''} onClick={() => setMobileTab('editor')}>
+            <Svg w={14}>{I.doc}</Svg> Редактор
+          </button>
+          <button className={mobileTab === 'preview' ? 'act' : ''} onClick={() => setMobileTab('preview')}>
+            <Svg w={14}>{I.grid}</Svg> Превью
+          </button>
+        </div>
+      )}
+
       <div className="rz-layout">
         {/* EDITOR */}
-        <div className="editor" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div className="editor" style={{ display: (!isMobile || mobileTab === 'editor') ? 'flex' : 'none', flexDirection: 'column', gap: 18 }}>
           <div className="input-wrap">
             <label className="input-label">Название резюме</label>
             <input className="input" value={title} onChange={(e) => updateTitle(e.target.value)} placeholder="напр. Backend Engineer" />
           </div>
+
+          <div className="card ed-card">
+            <h2><Svg>{I.bolt}</Svg>Собрать резюме из текста (ИИ)</h2>
+            <p style={{ color: 'var(--muted)', fontSize: 13.5, marginBottom: 12 }}>
+              Опишите свой опыт максимально подробно — свободным текстом. ИИ разложит
+              его по разделам (навыки, опыт, образование), а вы поправите. Нужен LLM-провайдер.
+            </p>
+            <textarea
+              className="input"
+              style={{ minHeight: 120, resize: 'vertical', fontFamily: 'inherit' }}
+              placeholder="Напр.: Python-разработчик, 5 лет. Работал в Acme (2019–2024): бэкенд на FastAPI и PostgreSQL, сервисы под нагрузкой, Celery. Образование: МГУ, ВМК. Навыки: Python, FastAPI, Docker..."
+              value={authorText}
+              onChange={(e) => setAuthorText(e.target.value)}
+            />
+            <button
+              className="btn btn-primary"
+              style={{ marginTop: 12 }}
+              onClick={handleAuthor}
+              disabled={authorResume.isPending}
+            >
+              <Svg w={15}>{I.bolt}</Svg>{authorResume.isPending ? 'Собираю...' : 'Собрать резюме ИИ'}
+            </button>
+            {authorErr && <div style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{authorErr}</div>}
+          </div>
+
+          <PlatformsPanel
+            resumeId={resume.id}
+            onImported={(updated) => {
+              setTitle(updated.title);
+              setMeta(readMeta(updated, fallback));
+              setSaveState('saved');
+            }}
+          />
 
           <label className="upload">
             <input type="file" accept=".txt,.md,.json" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); e.target.value = ''; }} />
@@ -593,7 +834,7 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
           </label>
 
           <ContactsCard c={meta.contacts} onChange={(c) => updateMeta({ ...meta, contacts: c })} />
-          <SkillsCard skills={meta.skills} onChange={(s) => updateMeta({ ...meta, skills: s })} />
+          <SkillsCard skills={meta.skills} role={meta.contacts.role} onChange={(s) => updateMeta({ ...meta, skills: s })} />
           <ExperienceCard items={meta.experience} onChange={(x) => updateMeta({ ...meta, experience: x })} />
           <EducationCard items={meta.education} onChange={(x) => updateMeta({ ...meta, education: x })} />
 
@@ -611,7 +852,7 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
         </div>
 
         {/* PREVIEW + TEMPLATES + ATS */}
-        <aside className="preview-col">
+        <aside className="preview-col" style={{ display: (!isMobile || mobileTab === 'preview') ? 'flex' : 'none' }}>
           <div className="card prev-toolbar">
             <div className="mode-seg">
               <button className={mode === 'pretty' ? 'act' : ''} onClick={() => setMode('pretty')}><Svg w={13}>{I.smile}</Svg>Красивое</button>

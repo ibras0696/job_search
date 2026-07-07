@@ -13,6 +13,7 @@ from src.common.schemas import ApiResponse
 from src.config import settings
 from src.modules.auth.dependencies import CurrentUserDep  # noqa: TC001 - FastAPI resolves this annotation at runtime
 from src.modules.auth.schemas import (
+    ChangePasswordRequest,
     LoginRequest,
     RegisterRequest,
     RegisterResponse,
@@ -95,3 +96,12 @@ async def me(current: CurrentUserDep) -> ApiResponse[UserView]:
     """Return the authenticated user + status (TZ §5.1)."""
     view = await _service.me(current.user_id)
     return ApiResponse[UserView].success(data=view)
+
+
+@router.post("/change-password", response_model=ApiResponse[dict])
+async def change_password(
+    payload: ChangePasswordRequest, current: CurrentUserDep
+) -> ApiResponse[dict]:
+    """Change the current user's password after verifying the old one."""
+    await _service.change_password(current.user_id, payload)
+    return ApiResponse[dict].success(data={"changed": True})

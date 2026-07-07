@@ -43,10 +43,10 @@ class SourceOnboardingView(BaseModel):
     """Connection instructions surfaced to the UI (TZ §8.5)."""
 
     auth_type: str
-    setup_url: str
-    docs_url: str
+    setup_url: str | None
+    docs_url: str | None
     required_fields: list[str]
-    instructions: str
+    instructions: str | None
 
 
 class SourceView(BaseModel):

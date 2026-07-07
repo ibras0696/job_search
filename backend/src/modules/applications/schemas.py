@@ -23,8 +23,7 @@ class ApplicationApply(BaseModel):
 
     The owner picks a resume and a vacancy from a source. ``cover_letter`` is
     optional: when absent, the ai layer generates one from the resume + vacancy.
-    ``auto_apply`` marks an autopilot send, which additionally requires the
-    auto-apply consent (TZ §10).
+    ``auto_apply`` marks an autopilot send (recorded in the audit journal).
     """
 
     resume_id: str
@@ -53,6 +52,7 @@ class ApplicationView(BaseModel):
     id: str
     resume_id: str
     vacancy_ref: str
+    vacancy_title: str | None = None
     cover_letter: str | None
     stage: FunnelStage
     external_ref: str | None = None

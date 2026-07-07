@@ -9,27 +9,18 @@ import {
 } from '@phosphor-icons/react';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Badge, Skeleton } from '@/components/ui';
-import { useSuperadminOverview, useSuperadminUsers } from '@/lib/hooks/useSuperadmin';
+import {
+  useSuperadminOverview,
+  useSuperadminUsers,
+  useAdminAnalyticsByPlatform,
+  useAdminAiOverview,
+  useAdminAiByUser,
+  useAdminAiEvents,
+} from '@/lib/hooks/useSuperadmin';
 
 // AdminAnalyticsPage - headline stats from GET /superadmin/overview.
-// Charts (time-series, per-platform, AI usage) have no backend endpoint ->
-// those sections stay MOCK-MOCK per API_CONTRACT.md "No endpoint exists".
-
-// ─── MOCK-MOCK: platform stats ───────────────────────────────────────────────
-// Reason: no /analytics/by-platform or /superadmin/platforms endpoint exists.
-const MOCK_MOCK_platforms = [
-  { source: 'hh.ru', vacancies: '12 400', apps: '3 120', resp_rate: '38%', users: 890 },
-  { source: 'SuperJob', vacancies: '4 200', apps: '980', resp_rate: '29%', users: 420 },
-  { source: 'RemoteOK', vacancies: '1 880', apps: '-', resp_rate: '-', users: 210 },
-];
-
-// ─── MOCK-MOCK: AI usage ──────────────────────────────────────────────────────
-// Reason: no /superadmin/ai-usage or /analytics/ai endpoint exists.
-const MOCK_MOCK_aiUsage = [
-  { provider: 'OpenAI', calls: '14 200', errors: '0.2%', latency: '820ms' },
-  { provider: 'Anthropic', calls: '5 100', errors: '0.1%', latency: '1 200ms' },
-  { provider: 'DeepSeek', calls: '1 700', errors: '0.6%', latency: '940ms' },
-];
+// Platform stats from GET /superadmin/analytics/by-platform.
+// AI usage from GET /superadmin/ai-analytics/overview + by-user + events.
 
 // ─── Period selector ─────────────────────────────────────────────────────────
 
@@ -144,78 +135,160 @@ function UsersTable() {
   );
 }
 
-// ─── Platform stats tab (MOCK-MOCK: no endpoint) ─────────────────────────────
+// ─── Platform stats tab (GET /superadmin/analytics/by-platform) ──────────────
 
 function PlatformStats() {
+  const { data: envelope, isLoading, isError } = useAdminAnalyticsByPlatform();
+  const platforms = envelope?.data?.platforms ?? [];
+
   return (
-    // MOCK-MOCK: no /analytics/by-platform or /superadmin/platforms endpoint exists (API_CONTRACT.md)
-    <div data-mock="MOCK-MOCK">
-      <Card style={{ marginBottom: 18 }}>
-        <div className="adm-card-core">
-          <h2 className="adm-card-h">Источники</h2>
-          <div className="adm-card-sub">вакансии, отклики, response-rate, пользователи</div>
+    <Card style={{ marginBottom: 18 }}>
+      <div className="adm-card-core">
+        <h2 className="adm-card-h">Источники</h2>
+        <div className="adm-card-sub">отклики, ответы, reply-rate по площадкам</div>
+        {isLoading && <Skeleton height={80} />}
+        {isError && (
+          <p style={{ color: 'var(--danger)', fontSize: 13 }}>Ошибка загрузки статистики площадок</p>
+        )}
+        {!isLoading && !isError && platforms.length === 0 && (
+          <p style={{ color: 'var(--muted)', fontSize: 13, padding: '16px 0' }}>Нет данных по площадкам</p>
+        )}
+        {!isLoading && platforms.length > 0 && (
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
                   <th>Площадка</th>
-                  <th>Вакансий</th>
                   <th>Откликов</th>
-                  <th>Resp-rate</th>
-                  <th>Пользователей</th>
+                  <th>Ответов</th>
+                  <th>Reply-rate</th>
                 </tr>
               </thead>
               <tbody>
-                {MOCK_MOCK_platforms.map((p) => (
+                {platforms.map((p) => (
                   <tr key={p.source}>
                     <td><b>{p.source}</b></td>
-                    <td className="mono">{p.vacancies}</td>
-                    <td className="mono">{p.apps}</td>
-                    <td className="mono">{p.resp_rate}</td>
-                    <td className="mono">{p.users}</td>
+                    <td className="mono">{p.total}</td>
+                    <td className="mono">{p.replies}</td>
+                    <td className="mono">{(p.reply_rate * 100).toFixed(1)}%</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
-      </Card>
-    </div>
+        )}
+      </div>
+    </Card>
   );
 }
 
-// ─── AI usage tab (MOCK-MOCK: no endpoint) ───────────────────────────────────
+// ─── AI usage tab (GET /superadmin/ai-analytics/*) ───────────────────────────
 
 function AiUsageStats() {
+  const overviewQ = useAdminAiOverview();
+  const byUserQ = useAdminAiByUser(20);
+  const eventsQ = useAdminAiEvents(50);
+
+  const overview = overviewQ.data?.data;
+  const byUser = byUserQ.data?.data ?? [];
+  const events = eventsQ.data?.data ?? [];
+
   return (
-    // MOCK-MOCK: no /superadmin/ai-usage or /analytics/ai endpoint exists (API_CONTRACT.md)
-    <div data-mock="MOCK-MOCK">
+    <div>
       <Card style={{ marginBottom: 18 }}>
         <div className="adm-card-core">
-          <h2 className="adm-card-h">AI-провайдеры</h2>
-          <div className="adm-card-sub">вызовы, ошибки, латентность</div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Провайдер</th>
-                  <th>Вызовов</th>
-                  <th>Ошибок</th>
-                  <th>Ср. латентность</th>
-                </tr>
-              </thead>
-              <tbody>
-                {MOCK_MOCK_aiUsage.map((a) => (
-                  <tr key={a.provider}>
-                    <td><b>{a.provider}</b></td>
-                    <td className="mono">{a.calls}</td>
-                    <td className="mono">{a.errors}</td>
-                    <td className="mono">{a.latency}</td>
+          <h2 className="adm-card-h">AI usage - обзор</h2>
+          <div className="adm-card-sub">вызовы, объём ввода/вывода</div>
+          {overviewQ.isLoading ? (
+            <Skeleton height={70} />
+          ) : overview ? (
+            <div className="adm-kpis" style={{ marginBottom: 0 }}>
+              <AdminKpiCard item={{ label: 'Вызовов', value: String(overview.total_calls), delta: `${overview.failed_calls} ошибок`, up: overview.failed_calls === 0 }} />
+              <AdminKpiCard item={{ label: 'Input chars', value: String(overview.input_chars), delta: `${overview.tokens_in} tokens`, up: true }} />
+              <AdminKpiCard item={{ label: 'Output chars', value: String(overview.output_chars), delta: `${overview.tokens_out} tokens`, up: true }} />
+              <AdminKpiCard item={{ label: 'Platform key', value: String(overview.platform_key_calls), delta: 'fallback calls', up: true }} />
+            </div>
+          ) : overviewQ.isError ? (
+            <p style={{ color: 'var(--danger)', fontSize: 13 }}>Ошибка загрузки AI-статистики</p>
+          ) : (
+            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Нет данных</p>
+          )}
+        </div>
+      </Card>
+
+      <Card style={{ marginBottom: 18 }}>
+        <div className="adm-card-core">
+          <h2 className="adm-card-h">Топ пользователей по AI</h2>
+          <div className="adm-card-sub">расход вызовов и токенов на пользователя</div>
+          {byUserQ.isLoading ? (
+            <Skeleton height={80} />
+          ) : byUser.length === 0 ? (
+            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Нет данных по пользователям</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Вызовов</th>
+                    <th>Input chars</th>
+                    <th>Output chars</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {byUser.map((u, i) => (
+                    <tr key={u.user_id ?? i}>
+                      <td>{u.email ?? '-'}</td>
+                      <td className="mono">{u.calls}</td>
+                      <td className="mono">{u.input_chars}</td>
+                      <td className="mono">{u.output_chars}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <div className="adm-card-core">
+          <h2 className="adm-card-h">Последние AI-вызовы</h2>
+          <div className="adm-card-sub">задача, провайдер, модель, latency</div>
+          {eventsQ.isLoading ? (
+            <Skeleton height={80} />
+          ) : events.length === 0 ? (
+            <p style={{ color: 'var(--muted)', fontSize: 13 }}>Вызовов пока нет</p>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Task</th>
+                    <th>User</th>
+                    <th>Provider</th>
+                    <th>Model</th>
+                    <th>IO</th>
+                    <th>Latency</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {events.map((event) => (
+                    <tr key={event.id}>
+                      <td>{event.task}</td>
+                      <td>{event.email ?? '-'}</td>
+                      <td>{event.provider}</td>
+                      <td className="mono">{event.model}</td>
+                      <td className="mono">{event.input_chars}/{event.output_chars}</td>
+                      <td className="mono">{event.latency_ms} ms</td>
+                      <td>{event.ok ? <Badge tone="green">ok</Badge> : <Badge tone="red">{event.error_code ?? 'error'}</Badge>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </Card>
     </div>

@@ -2,11 +2,10 @@
 
 Orchestrates the full business op behind ``POST /applications/apply``:
 
-1. Consent gate (152-FZ): personal-data always, auto-apply when autopilot (TZ §10).
-2. Cover letter: generate via the ai layer when the owner supplied none (TZ §5.4).
-3. Source apply: submit through the ``SourceConnector`` abstraction (TZ §8, §9).
-4. Funnel: move ``draft -> sent`` (or ``failed``) via the existing domain rules.
-5. Notify + audit: inform the owner and journal the action (TZ §13, §10).
+1. Cover letter: generate via the ai layer when the owner supplied none (TZ §5.4).
+2. Source apply: submit through the ``SourceConnector`` abstraction (TZ §8, §9).
+3. Funnel: move ``draft -> sent`` (or ``failed``) via the existing domain rules.
+4. Notify + audit: inform the owner and journal the action (TZ §13).
 
 The orchestration is application logic: it calls the pure domain rules and the
 injected collaborators in order. The collaborators are abstractions (DIP), so a
@@ -33,7 +32,6 @@ from src.modules.applications.repository import ApplicationsRepository
 from src.modules.applications.schemas import ApplicationApply, ApplicationView
 from src.modules.applications.services.collaborators import (
     AiCoverLetterWriter,
-    ComplianceConsentGuard,
     ConnectorSourceApplier,
     ServiceAuditor,
     ServiceNotifier,
@@ -44,7 +42,6 @@ from src.modules.resumes.repository import ResumesRepository
 if TYPE_CHECKING:
     from src.modules.applications.services.collaborators import (
         Auditor,
-        ConsentGuard,
         CoverLetterWriter,
         Notifier,
         SourceApplier,
@@ -56,6 +53,7 @@ def _view(app: Application, *, external_ref: str | None = None) -> ApplicationVi
         id=str(app.id),
         resume_id=str(app.resume_id),
         vacancy_ref=app.vacancy_ref,
+        vacancy_title=app.vacancy_title,
         cover_letter=app.cover_letter,
         stage=app.stage,
         external_ref=external_ref,
@@ -81,13 +79,11 @@ class ApplyService:
     def __init__(
         self,
         *,
-        consent_guard: ConsentGuard | None = None,
         cover_letter_writer: CoverLetterWriter | None = None,
         source_applier: SourceApplier | None = None,
         notifier: Notifier | None = None,
         auditor: Auditor | None = None,
     ) -> None:
-        self._consent: ConsentGuard = consent_guard or ComplianceConsentGuard()
         self._cover: CoverLetterWriter = cover_letter_writer or AiCoverLetterWriter()
         self._source: SourceApplier = source_applier or ConnectorSourceApplier()
         self._notifier: Notifier = notifier or ServiceNotifier()
@@ -103,16 +99,13 @@ class ApplyService:
     async def _run_business_op(
         self, owner_id: uuid.UUID, resume_id: uuid.UUID, payload: ApplicationApply
     ) -> tuple[Application, str | None]:
-        """Steps 1-4 in one UoW: gate, draft, cover letter, source apply, funnel.
+        """Steps 1-3 in one UoW: draft, cover letter, source apply, funnel.
 
         A connector rejection raises ``ConflictError`` so the whole transaction
         rolls back - no application is committed for a failed send (boundary).
         """
         async with UnitOfWork() as uow:
             session = uow.session
-            consents = apply_rules.required_consents(auto_apply=payload.auto_apply)
-            await self._consent.ensure_consents(session, owner_id, consents)
-
             resume = await ResumesRepository(session).get_owned(resume_id, owner_id)
             if resume is None:
                 raise NotFoundError("Resume not found.", code="resume_not_found")
@@ -123,6 +116,8 @@ class ApplyService:
                 vacancy_ref=payload.vacancy_id,
                 cover_letter=payload.cover_letter,
                 stage=FunnelStage.DRAFT,
+                source=payload.source,
+                vacancy_title=payload.vacancy_title,
             )
             apply_rules.ensure_sendable(application.stage)
 

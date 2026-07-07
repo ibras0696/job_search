@@ -17,10 +17,13 @@ from src.modules.ai.llm.registry import get_provider
 from src.modules.ai.llm.routing import AiTask, resolve_model
 
 _SYSTEM = (
-    "You are an expert career writer. Write a concise, personalised cover letter "
-    "(120-200 words) for the candidate applying to the given vacancy. Ground every "
-    "claim in the resume, address the vacancy's requirements, and keep a confident, "
-    "professional tone. Return the letter text only, no preamble."
+    "Ты — опытный карьерный консультант. Напиши краткое персонализированное "
+    "сопроводительное письмо (120-200 слов) для кандидата, откликающегося на вакансию. "
+    "Опирайся только на факты из резюме, отвечай на требования вакансии, "
+    "сохраняй уверенный профессиональный тон. "
+    "Пиши на том же языке, на котором написано резюме кандидата — "
+    "если резюме на русском, письмо на русском; если на английском — на английском. "
+    "Верни только текст письма без предисловий."
 )
 
 
@@ -41,6 +44,8 @@ async def generate_cover_letter(
     api_key: str,
     base_url: str | None = None,
     model: str | None = None,
+    account_id: str | None = None,
+    session_token: str | None = None,
 ) -> CoverLetter:
     """Generate a cover letter via the provider registry (DIP).
 
@@ -53,14 +58,19 @@ async def generate_cover_letter(
     prompt = Prompt(system=_SYSTEM, messages=[{"role": "user", "content": _user_message(
         resume_content=resume_content, vacancy_title=vacancy_title, vacancy_text=vacancy_text
     )}])
-    result = await adapter.complete(prompt, model=model, api_key=api_key, base_url=base_url)
+    opts = {"api_key": api_key, "base_url": base_url}
+    if account_id:
+        opts["account_id"] = account_id
+    if session_token:
+        opts["session_token"] = session_token
+    result = await adapter.complete(prompt, model=model, **opts)
     return CoverLetter(text=result.text.strip(), model=result.model)
 
 
 def _user_message(*, resume_content: str, vacancy_title: str, vacancy_text: str) -> str:
     """Assemble the user turn from the resume and the target vacancy."""
     return (
-        f"VACANCY TITLE:\n{vacancy_title}\n\n"
-        f"VACANCY DESCRIPTION:\n{vacancy_text}\n\n"
-        f"CANDIDATE RESUME:\n{resume_content}"
+        f"ВАКАНСИЯ: {vacancy_title}\n\n"
+        f"ОПИСАНИЕ ВАКАНСИИ:\n{vacancy_text}\n\n"
+        f"РЕЗЮМЕ КАНДИДАТА:\n{resume_content}"
     )

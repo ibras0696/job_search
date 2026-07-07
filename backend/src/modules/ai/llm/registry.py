@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from src.common.exceptions import BadRequestError
 from src.modules.ai.llm.anthropic import AnthropicProvider
+from src.modules.ai.llm.openai_codex import OpenAICodexProvider
 from src.modules.ai.llm.openai_compatible import OpenAICompatibleProvider
 
 if TYPE_CHECKING:
@@ -20,6 +21,7 @@ if TYPE_CHECKING:
 _REGISTRY: dict[str, LLMProvider] = {
     "anthropic": AnthropicProvider(),
     "openai": OpenAICompatibleProvider(),
+    "openai_codex": OpenAICodexProvider(),
     "deepseek": OpenAICompatibleProvider(),
     "timeweb": OpenAICompatibleProvider(),
     "custom": OpenAICompatibleProvider(),

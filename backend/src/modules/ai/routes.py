@@ -16,6 +16,8 @@ from src.modules.ai.schemas import (
     CoverLetterRequest,
     CoverLetterResult,
     ProviderView,
+    VacancyInsightsRequest,
+    VacancyInsightsResult,
 )
 from src.modules.ai.service import AiService
 from src.modules.auth.dependencies import (
@@ -50,3 +52,12 @@ async def list_providers(current: CurrentUserDep) -> ApiResponse[list[ProviderVi
     """List providers the user has configured + their model classes (TZ §24)."""
     items = await _service.list_providers(current.user_id)
     return ApiResponse[list[ProviderView]].success(data=items)
+
+
+@router.post("/vacancy-insights", response_model=ApiResponse[VacancyInsightsResult])
+async def vacancy_insights(
+    payload: VacancyInsightsRequest, current: CurrentUserDep
+) -> ApiResponse[VacancyInsightsResult]:
+    """Analyze a vacancy: extract requirements, red flags and culture signals (TZ §24.3)."""
+    result = await _service.vacancy_insights(current.user_id, payload)
+    return ApiResponse[VacancyInsightsResult].success(data=result)

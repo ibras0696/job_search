@@ -12,11 +12,15 @@ from typing import TYPE_CHECKING
 
 from src.infrastructure.uow import UnitOfWork
 from src.modules.analytics.domain import funnel
+from src.modules.analytics.domain.platform import build_by_platform
+from src.modules.analytics.domain.timeseries import build_timeseries
 from src.modules.analytics.repository import AnalyticsRepository
 from src.modules.analytics.schemas import (
+    ByPlatformView,
     FunnelStageView,
     FunnelView,
     OverviewView,
+    TimeseriesView,
 )
 
 if TYPE_CHECKING:
@@ -58,3 +62,34 @@ class AnalyticsService:
             response_rate=kpis.response_rate,
             active_searches=kpis.active_searches,
         )
+
+    async def by_platform(self, owner_id: uuid.UUID) -> ByPlatformView:
+        """Application breakdown by job source platform (TZ §12.3)."""
+        async with UnitOfWork() as uow:
+            raw = await AnalyticsRepository(uow.session).by_platform(owner_id)
+        return ByPlatformView(platforms=build_by_platform(raw))
+
+    async def timeseries(self, owner_id: uuid.UUID, *, days: int) -> TimeseriesView:
+        """Daily sent + replied counts for the last N days."""
+        async with UnitOfWork() as uow:
+            raw = await AnalyticsRepository(uow.session).timeseries(owner_id, days=days)
+        return TimeseriesView(points=build_timeseries(raw, days))
+
+    async def by_platform_global(self) -> ByPlatformView:
+        """Platform-wide application stats by source (superadmin, no owner filter)."""
+        async with UnitOfWork() as uow:
+            raw = await AnalyticsRepository(uow.session).by_platform_global()
+        return ByPlatformView(platforms=build_by_platform(raw))
+
+    async def user_analytics_summary(self, user_id: uuid.UUID) -> dict:
+        """Per-user application stats: total sent, reply rate, counts by stage."""
+        async with UnitOfWork() as uow:
+            repo = AnalyticsRepository(uow.session)
+            raw = await repo.count_applications_by_stage(user_id)
+            active_searches = await repo.count_active_resumes(user_id)
+        kpis = funnel.build_overview(raw, active_searches=active_searches)
+        return {
+            "sent_total": kpis.total_applications,
+            "reply_rate": kpis.response_rate,
+            "by_stage": raw,
+        }

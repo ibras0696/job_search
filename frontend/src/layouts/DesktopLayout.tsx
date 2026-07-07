@@ -1,4 +1,5 @@
-import { Lightning, SignOut } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { CaretLeft, CaretRight, Lightning, SignOut } from '@phosphor-icons/react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { ThemeSegmented } from '@/components/ThemeSegmented';
 import { Avatar } from '@/components/ui';
@@ -18,17 +19,40 @@ function initialsOf(name: string): string {
 
 export function DesktopLayout() {
   const { user, logout } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [suppressHover, setSuppressHover] = useState(false);
   const name = user?.displayName ?? user?.email ?? 'Аккаунт';
   const groups = user?.role === 'superadmin' ? [...NAV_GROUPS, NAV_ADMIN] : NAV_GROUPS;
+  const isCollapsed = collapsed && !hovered;
   return (
     <>
-      <aside className="side">
+      <aside
+        className={cn('side', isCollapsed && 'is-collapsed')}
+        onMouseEnter={() => collapsed && !suppressHover && setHovered(true)}
+        onMouseLeave={() => {
+          setHovered(false);
+          setSuppressHover(false);
+        }}
+      >
         <a className="brand" href="/">
           <span className="mk">
             <Lightning weight="fill" />
           </span>
-          JobPilot
+          <span className="brand-name">JobPilot</span>
         </a>
+        <button
+          className="side-toggle"
+          type="button"
+          aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
+          onClick={() => {
+            setHovered(false);
+            setSuppressHover(!collapsed);
+            setCollapsed((value) => !value);
+          }}
+        >
+          {collapsed ? <CaretRight /> : <CaretLeft />}
+        </button>
         <nav className="snav">
           {groups.map((group) => (
             <div key={group.label}>
@@ -38,9 +62,10 @@ export function DesktopLayout() {
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) => cn('ni', isActive && 'on')}
+                  title={isCollapsed ? item.label : undefined}
                 >
                   {item.icon}
-                  {item.label}
+                  <span className="nav-label">{item.label}</span>
                   {item.badge ? <span className="nbadge">{item.badge}</span> : null}
                 </NavLink>
               ))}
@@ -50,11 +75,11 @@ export function DesktopLayout() {
         <ThemeSegmented />
         <div className="sfoot">
           <Avatar initials={initialsOf(name)} />
-          <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="sfoot-user" style={{ minWidth: 0, flex: 1 }}>
             <div className="nm">{name}</div>
             <div className="rl">{user?.role ?? ''}</div>
           </div>
-          <button className="ni" type="button" onClick={() => void logout()} aria-label="Выйти" style={{ padding: 6 }}>
+          <button className="ni side-logout" type="button" onClick={() => void logout()} aria-label="Выйти" style={{ padding: 6 }}>
             <SignOut />
           </button>
         </div>

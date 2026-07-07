@@ -11,11 +11,6 @@ import { cn } from '@/components/ui/cn';
 
 type Mode = 'login' | 'register' | 'pending';
 
-// Current privacy-policy version the backend accepts (auth/domain/rules.py
-// CURRENT_POLICY_VERSION). Registration is rejected with consent_required if it
-// does not match.
-const CONSENT_VERSION = '1.0';
-
 // Surface the backend's error envelope. axios rejects on 4xx, so a failed
 // login/register lands in catch with the real message on err.response; only a
 // true network failure (no response) is genuinely "server unavailable".
@@ -221,18 +216,16 @@ function RegisterView({ onRegistered }: { onRegistered: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
-  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== password2) { setError('Пароли не совпадают'); return; }
-    if (!consent) { setError('Необходимо согласие с политикой ПДн'); return; }
     setLoading(true);
     setError(null);
     try {
-      const res = await authApi.register({ email, password, consentVersion: CONSENT_VERSION });
+      const res = await authApi.register({ email, password });
       if (res.data.ok) {
         onRegistered();
       } else {
@@ -254,11 +247,6 @@ function RegisterView({ onRegistered }: { onRegistered: () => void }) {
         <Input label="Email" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Пароль" type="password" placeholder="минимум 8 символов" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         <Input label="Повторите пароль" type="password" placeholder="••••••••" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} required />
-        <Checkbox checked={consent} onChange={setConsent} alignStart>
-          Согласен с{' '}
-          <a href="/policy" className="link">политикой обработки ПДн</a>
-          {' '}(152-ФЗ, ред. v3 от 12.06.2026)
-        </Checkbox>
         <Button type="submit" size="lg" disabled={loading} style={{ justifyContent: 'center', marginTop: 4 }}
           trailingIcon={<IconArrow />}>
           {loading ? 'Создаём...' : 'Создать аккаунт'}

@@ -9,7 +9,6 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 
 pytestmark = pytest.mark.asyncio
@@ -21,7 +20,7 @@ _SECRET = "sk-test-ABCDWXYZ1234"
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     from sqlalchemy import select
 

@@ -12,11 +12,11 @@ import { AutopilotPage } from '@/pages/AutopilotPage';
 import { ChatPage } from '@/pages/ChatPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { FunnelPage } from '@/pages/FunnelPage';
+import { HhWebPage } from '@/pages/HhWebPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { RequireSuperadmin } from '@/layouts/RequireSuperadmin';
 import { NotificationsPage } from '@/pages/NotificationsPage';
-import { PolicyPage } from '@/pages/PolicyPage';
 import { ResumesPage } from '@/pages/ResumesPage';
 import { SearchPage } from '@/pages/SearchPage';
 import { SettingsPage } from '@/pages/SettingsPage';
@@ -27,7 +27,6 @@ import { VacancyPage } from '@/pages/VacancyPage';
 export const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
   { path: '/auth', element: <AuthPage /> },
-  { path: '/policy', element: <PolicyPage /> },
   {
     element: <AppLayout />,
     children: [
@@ -41,6 +40,7 @@ export const router = createBrowserRouter([
       { path: '/interview', element: <InterviewPage /> },
       { path: '/resumes', element: <ResumesPage /> },
       { path: '/sources', element: <SourcesPage /> },
+      { path: '/hh-web', element: <HhWebPage /> },
       { path: '/analytics', element: <AnalyticsPage /> },
       { path: '/notifications', element: <NotificationsPage /> },
       { path: '/settings', element: <SettingsPage /> },

@@ -13,7 +13,6 @@ export interface LoginPayload {
 export interface RegisterPayload {
   email: string;
   password: string;
-  consentVersion: string;
 }
 
 // Raw user as the backend serialises it (src/modules/auth + users).
@@ -50,7 +49,6 @@ export const authApi = {
     client.post<ApiResponse<RawUser | null>>('/auth/register', {
       email: payload.email,
       password: payload.password,
-      consent_version: payload.consentVersion,
     }),
   logout: () => client.post<ApiResponse<null>>('/auth/logout'),
 };

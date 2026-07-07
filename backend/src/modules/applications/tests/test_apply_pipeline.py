@@ -22,7 +22,6 @@ import pytest
 from sqlalchemy import select, update
 
 from src.modules.ai.cover_letter import CoverLetter
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 from src.modules.sources.connectors.base import ApplyResult
 
@@ -34,7 +33,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(
@@ -46,15 +45,6 @@ async def _active_token(client, db_session, email: str) -> str:
         json={"email": email, "password": _PASSWORD, "remember": False},
     )
     return res.json()["data"]["access_token"]
-
-
-async def _grant_consent(client, auth, consent_type: str) -> None:
-    res = await client.post(
-        "/api/v1/compliance/consents",
-        headers=auth,
-        json={"consent_type": consent_type, "version": "v1", "granted": True},
-    )
-    assert res.status_code == 200, res.text
 
 
 async def _credential(client, auth, *, kind: str, provider: str) -> None:
@@ -79,8 +69,6 @@ async def _resume(client, auth) -> str:
 async def test_apply_pipeline_end_to_end(client, db_session, random_email, monkeypatch):
     token = await _active_token(client, db_session, random_email)
     auth = {"Authorization": f"Bearer {token}"}
-    await _grant_consent(client, auth, "personal_data")
-    await _grant_consent(client, auth, "auto_apply")
     await _credential(client, auth, kind="llm", provider="anthropic")
     await _credential(client, auth, kind="source", provider="hh")
     resume_id = await _resume(client, auth)
@@ -156,35 +144,3 @@ async def test_apply_pipeline_end_to_end(client, db_session, random_email, monke
     assert audit.status_code == 200
     actions = [e["action"] for e in audit.json()["data"]]
     assert "application.sent" in actions
-
-
-async def test_apply_without_consent_is_forbidden(client, db_session, random_email, monkeypatch):
-    token = await _active_token(client, db_session, random_email)
-    auth = {"Authorization": f"Bearer {token}"}
-    # LLM + source keys present, but the personal-data consent is NOT granted.
-    await _credential(client, auth, kind="llm", provider="anthropic")
-    await _credential(client, auth, kind="source", provider="hh")
-    resume_id = await _resume(client, auth)
-
-    async def _never_apply(*_args, **_kwargs):  # pragma: no cover
-        raise AssertionError("source apply must not run when consent is missing")
-
-    monkeypatch.setattr("src.modules.sources.connectors.hh.HHConnector.apply", _never_apply)
-
-    res = await client.post(
-        "/api/v1/applications/apply",
-        headers=auth,
-        json={
-            "resume_id": resume_id,
-            "source": "hh",
-            "vacancy_id": "12345",
-            "vacancy_title": "Backend Engineer",
-            "vacancy_text": "FastAPI.",
-        },
-    )
-    assert res.status_code == 403
-    assert res.json()["error"]["code"] == "consent_required"
-
-    # Nothing was persisted: the gate fails before any row is created (boundary).
-    listed = await client.get("/api/v1/applications", headers=auth)
-    assert listed.json()["data"] == []

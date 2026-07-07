@@ -6,7 +6,7 @@ import type { ApiResponse } from './core/types';
 
 export interface SearchPayload {
   resume_id: string;
-  source: string;
+  sources: string[];
   role?: string | null;
   stack: string[];
   salary_from?: number | null;
@@ -21,13 +21,17 @@ export interface SearchItem {
   title: string;
   company: string | null;
   url: string | null;
+  salary_from: number | null;
+  salary_to: number | null;
+  currency: string | null;
   score: number;
   reasons: string[];
 }
 
 export interface SearchResult {
   resume_id: string;
-  source: string;
+  sources: string[];
+  failed_sources: string[];
   total: number;
   items: SearchItem[];
 }

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.modules.applications.domain.stages import FunnelStage
+from src.modules.applications.domain.stages import SENT_STAGES, FunnelStage
 
 # Stages that count as a positive employer movement = a "lead" (TZ §12.1).
 _POSITIVE_STAGES = (FunnelStage.REPLIED, FunnelStage.INVITED)
@@ -102,14 +102,20 @@ def build_funnel(raw_counts: dict[str, int]) -> FunnelReport:
 
 
 def build_overview(raw_counts: dict[str, int], *, active_searches: int) -> OverviewKpis:
-    """Build top-line KPIs from raw per-stage counts + a search count (pure)."""
+    """Build top-line KPIs from raw per-stage counts + a search count (pure).
+
+    ``total_applications`` counts applications actually sent to an employer, not
+    every row: a ``draft`` (autopilot's draft mode creates these) was never sent
+    and a ``failed`` send never reached anyone, so including them would inflate
+    the total and dilute ``response_rate`` (a draft can never get a response).
+    """
     counts = zero_filled_counts(raw_counts)
-    total = sum(counts.values())
+    sent_total = sum(counts.get(stage.value, 0) for stage in SENT_STAGES)
     responses = sum(_reached(counts, stage) for stage in (FunnelStage.REPLIED,))
     # Positive movement = reached replied (which includes invited on the main path).
     return OverviewKpis(
-        total_applications=total,
+        total_applications=sent_total,
         responses=responses,
-        response_rate=_rate(responses, total),
+        response_rate=_rate(responses, sent_total),
         active_searches=max(active_searches, 0),
     )

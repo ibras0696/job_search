@@ -18,10 +18,14 @@ from src.modules.ai.llm.registry import get_provider
 from src.modules.ai.llm.routing import AiTask, resolve_model
 
 _SYSTEM = (
-    "You are an expert technical recruiter. Analyze the candidate resume and "
-    "return a compact JSON object with keys: summary (string), skills (array of "
-    "strings), strengths (array of strings), gaps (array of strings), "
-    "ats_score (integer 0-100). Reply with JSON only."
+    "Ты — опытный технический рекрутер. Проанализируй резюме кандидата и верни "
+    "компактный JSON-объект с ключами: "
+    "summary (строка — краткая оценка кандидата), "
+    "strengths (массив строк — сильные стороны), "
+    "gaps (массив строк — что стоит улучшить или добавить), "
+    "ats_score (целое число 0-100). "
+    "Все текстовые значения пиши на русском языке. "
+    "Отвечай только JSON без markdown-обёртки."
 )
 
 
@@ -34,7 +38,14 @@ class ResumeAnalysis:
 
 
 async def analyze_resume(
-    *, content: str, provider: str, api_key: str, base_url: str | None = None, model: str | None = None
+    *,
+    content: str,
+    provider: str,
+    api_key: str,
+    base_url: str | None = None,
+    model: str | None = None,
+    account_id: str | None = None,
+    session_token: str | None = None,
 ) -> ResumeAnalysis:
     """Run an LLM analysis of resume ``content`` via the provider registry.
 
@@ -45,7 +56,12 @@ async def analyze_resume(
     adapter = get_provider(provider)
     model = resolve_model(provider, AiTask.RESUME_ANALYZE, override=model)
     prompt = Prompt(system=_SYSTEM, messages=[{"role": "user", "content": content}])
-    result = await adapter.complete(prompt, model=model, api_key=api_key, base_url=base_url)
+    opts = {"api_key": api_key, "base_url": base_url}
+    if account_id:
+        opts["account_id"] = account_id
+    if session_token:
+        opts["session_token"] = session_token
+    result = await adapter.complete(prompt, model=model, **opts)
     return ResumeAnalysis(fields=_parse_fields(result.text), model=result.model)
 
 

@@ -1,22 +1,15 @@
 """Domain unit tests for tricky auth rules (CONVENTIONS §5 carve-out).
 
-Pure logic, no DB: consent validity, status gating, remember-me TTL selection.
+Pure logic, no DB: status gating, remember-me TTL selection.
 """
 
 from __future__ import annotations
 
 import pytest
 
-from src.common.exceptions import BadRequestError, ForbiddenError
+from src.common.exceptions import ForbiddenError
 from src.modules.auth.domain import rules
 from src.modules.auth.models import UserStatus
-
-
-def test_consent_version_must_be_current():
-    rules.validate_consent_version(rules.CURRENT_POLICY_VERSION)  # no raise
-    with pytest.raises(BadRequestError) as exc:
-        rules.validate_consent_version("0.0")
-    assert exc.value.code == rules.CODE_CONSENT_REQUIRED
 
 
 def test_status_gate_allows_active_only():

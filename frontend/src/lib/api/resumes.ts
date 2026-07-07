@@ -37,6 +37,35 @@ export interface UpdateResumePayload {
   is_default?: boolean;
 }
 
+export interface AuthorResumePayload {
+  free_text: string;
+  resume_id?: string;
+  title?: string;
+}
+
+export interface ResumePlatformStatus {
+  name: string;
+  label: string;
+  can_read: boolean;
+  can_write: boolean;
+  connected: boolean;
+}
+
+export interface PlatformExperience { title: string; company: string; period: string; location: string; description: string }
+export interface PlatformResumeView {
+  platform: string;
+  label: string;
+  hash: string | null;
+  title: string;
+  role: string;
+  skills: string[];
+  experience: PlatformExperience[];
+  education: Record<string, string>[];
+  experience_years: number;
+}
+
+export interface PlatformPushResult { ok: boolean; hash: string | null; detail: string | null }
+
 // Backward-compatible type aliases -- index.ts re-exports these names;
 // other agents' pages may import them by name. Do not remove.
 /** @deprecated use Resume */
@@ -74,4 +103,19 @@ export const resumesApi = {
 
   analyze: (id: string) =>
     client.post<ApiResponse<ResumeAnalysis>>(`/resumes/${id}/analyze`),
+
+  author: (data: AuthorResumePayload) =>
+    client.post<ApiResponse<Resume>>('/resumes/author', data),
+
+  listPlatforms: () =>
+    client.get<ApiResponse<ResumePlatformStatus[]>>('/resumes/platforms'),
+
+  pullPlatform: (name: string) =>
+    client.post<ApiResponse<PlatformResumeView>>(`/resumes/platforms/${name}/pull`),
+
+  importPlatform: (name: string, resume_id?: string) =>
+    client.post<ApiResponse<Resume>>(`/resumes/platforms/${name}/import`, { resume_id }),
+
+  pushPlatform: (name: string, resume_id?: string) =>
+    client.post<ApiResponse<PlatformPushResult>>(`/resumes/platforms/${name}/push`, { resume_id }),
 };

@@ -67,6 +67,11 @@ class InterviewService:
                 raw_text=resume.raw_text, file_ref=resume.file_ref
             )
             cred = await resolve_llm_credential(uow.session, owner_id)
+            model_kwargs = {"model": cred.model} if cred.model else {}
+            if cred.account_id:
+                model_kwargs["account_id"] = cred.account_id
+            if cred.session_token:
+                model_kwargs["session_token"] = cred.session_token
             generated = await generate_questions(
                 resume_content=content,
                 vacancy_title=payload.vacancy_title,
@@ -74,6 +79,7 @@ class InterviewService:
                 provider=cred.provider,
                 api_key=cred.api_key,
                 base_url=cred.base_url,
+                **model_kwargs,
             )
             rules.ensure_has_questions(generated.categories)
             session = InterviewSession(
@@ -108,12 +114,18 @@ class InterviewService:
         async with UnitOfWork() as uow:
             session = await self._require_session(uow, session_id, owner_id)
             cred = await resolve_llm_credential(uow.session, owner_id)
+            model_kwargs = {"model": cred.model} if cred.model else {}
+            if cred.account_id:
+                model_kwargs["account_id"] = cred.account_id
+            if cred.session_token:
+                model_kwargs["session_token"] = cred.session_token
             result = await review_answer(
                 question=payload.question,
                 answer=payload.answer,
                 provider=cred.provider,
                 api_key=cred.api_key,
                 base_url=cred.base_url,
+                **model_kwargs,
             )
             return InterviewFeedbackResult(
                 id=str(session.id), model=result.model, feedback=result.text

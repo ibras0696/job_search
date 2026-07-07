@@ -27,6 +27,9 @@ secrets.yml
 *.pem
 *.key
 
+# ─── hh.ru research + session capture (реальные cookies/данные, не коммитить) ──
+research/
+
 # ─── Editors / OS ───────────────────────────────────────────────────
 .idea/
 .vscode/

@@ -10,10 +10,14 @@ from pydantic import BaseModel, Field
 
 
 class SearchRequest(BaseModel):
-    """POST /search body - query criteria + the resume to score against (TZ §5.7)."""
+    """POST /search body - query criteria + the resume to score against (TZ §5.7).
+
+    ``sources`` accepts one or more source names - results are fetched from
+    each and merged into one ranked list.
+    """
 
     resume_id: str
-    source: str = Field(min_length=1, max_length=64)
+    sources: list[str] = Field(min_length=1)
     role: str | None = Field(default=None, max_length=255)
     stack: list[str] = Field(default_factory=list)
     salary_from: int | None = Field(default=None, ge=0)
@@ -30,14 +34,24 @@ class ScoredVacancy(BaseModel):
     title: str
     company: str | None
     url: str | None
+    salary_from: int | None = None
+    salary_to: int | None = None
+    currency: str | None = None
     score: int = Field(ge=0, le=100)
     reasons: list[str]
 
 
 class SearchResult(BaseModel):
-    """POST /search response - vacancies ranked high-to-low by score (TZ §5.7)."""
+    """POST /search response - vacancies ranked high-to-low by score (TZ §5.7).
+
+    ``failed_sources`` lists sources that were requested but errored while
+    fetching (e.g. hh.ru's anti-bot) - the search still succeeds with whatever
+    the other sources returned, so the UI can surface a soft warning instead of
+    losing every result over one flaky source.
+    """
 
     resume_id: str
-    source: str
+    sources: list[str]
+    failed_sources: list[str] = Field(default_factory=list)
     total: int
     items: list[ScoredVacancy]

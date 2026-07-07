@@ -33,6 +33,7 @@ def _view(app: Application) -> ApplicationView:
         id=str(app.id),
         resume_id=str(app.resume_id),
         vacancy_ref=app.vacancy_ref,
+        vacancy_title=app.vacancy_title,
         cover_letter=app.cover_letter,
         stage=app.stage,
     )

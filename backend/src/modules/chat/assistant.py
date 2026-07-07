@@ -23,12 +23,15 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
 _SYSTEM = (
-    "You are JobPilot, a helpful job-search assistant for a single candidate. "
-    "Help the user search for roles, tailor their resume, draft cover letters, "
-    "prepare for interviews and plan their applications. Be concise, practical "
-    "and encouraging. Ground advice in what the user tells you and ask a "
-    "clarifying question when a request is ambiguous. Reply with plain text only."
+    "Ты — JobPilot, персональный ассистент по поиску работы. "
+    "Помогай пользователю искать вакансии, дорабатывать резюме, составлять "
+    "сопроводительные письма, готовиться к собеседованиям и планировать отклики. "
+    "Отвечай кратко и по делу, давай конкретные советы. "
+    "Если запрос неоднозначен — уточни один вопрос. "
+    "Отвечай только текстом, без markdown-разметки."
 )
+
+_RESUME_PREFIX = "\n\nКонтекст резюме кандидата:\n"
 
 
 @dataclass(slots=True)
@@ -53,16 +56,27 @@ async def generate_reply(
     provider: str,
     api_key: str,
     base_url: str | None = None,
+    model: str | None = None,
+    account_id: str | None = None,
+    session_token: str | None = None,
+    resume_context: str | None = None,
 ) -> AssistantReply:
     """Generate the assistant's next reply via the provider registry (DIP).
 
     Goes through ``LLMProvider.complete``. The concrete model is resolved from
     ``AiTask.CHAT_ASSISTANT`` routing so the conversation lands on a balanced
-    model (TZ §24.3).
+    model (TZ §24.3). When ``resume_context`` is provided it is appended to the
+    system prompt so the assistant can ground advice in the candidate's resume.
     """
     adapter = get_provider(provider)
-    model = resolve_model(provider, AiTask.CHAT_ASSISTANT)
+    resolved_model = resolve_model(provider, AiTask.CHAT_ASSISTANT, override=model)
     messages = [{"role": turn.role, "content": turn.content} for turn in history]
-    prompt = Prompt(system=_SYSTEM, messages=messages)
-    result = await adapter.complete(prompt, model=model, api_key=api_key, base_url=base_url)
+    system = _SYSTEM + (_RESUME_PREFIX + resume_context if resume_context else "")
+    prompt = Prompt(system=system, messages=messages)
+    opts: dict = {"api_key": api_key, "base_url": base_url}
+    if account_id:
+        opts["account_id"] = account_id
+    if session_token:
+        opts["session_token"] = session_token
+    result = await adapter.complete(prompt, model=resolved_model, **opts)
     return AssistantReply(text=result.text.strip(), model=result.model)

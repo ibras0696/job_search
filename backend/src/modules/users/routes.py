@@ -35,3 +35,10 @@ async def update_me(payload: ProfileUpdate, current: CurrentUserDep) -> ApiRespo
 async def get_my_status(current: CurrentUserDep) -> ApiResponse[StatusView]:
     """Return the current user's account status (TZ §5.2)."""
     return ApiResponse[StatusView].success(data=await _service.get_status(current.user_id))
+
+
+@router.delete("/me", response_model=ApiResponse[dict])
+async def delete_me(current: CurrentUserDep) -> ApiResponse[dict]:
+    """Anonymize and soft-delete the current user account (152-FZ art. 14)."""
+    await _service.delete_self(current.user_id)
+    return ApiResponse[dict].success(data={"deleted": True})

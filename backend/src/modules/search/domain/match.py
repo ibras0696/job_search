@@ -51,6 +51,13 @@ class VacancySignals:
     required_skills: frozenset[str] = field(default_factory=frozenset)
     title_tokens: frozenset[str] = field(default_factory=frozenset)
     min_experience_years: int = 0
+    # All meaningful tokens from the vacancy's free text (title + requirement /
+    # responsibility / description). Used as a fallback skill signal for sources
+    # that never return a structured skill list (hh's vacancy list is one - it
+    # only carries requirement/responsibility snippets, not `key_skills`), so the
+    # resume's stack still influences the score instead of everyone getting a
+    # free full-marks skills component.
+    text_tokens: frozenset[str] = field(default_factory=frozenset)
 
 
 @dataclass(slots=True, frozen=True)
@@ -88,52 +95,74 @@ def build_resume_signals(
 
 
 def build_vacancy_signals(
-    *, required_skills: list[str], title: str, min_experience_years: int
+    *, required_skills: list[str], title: str, min_experience_years: int, text: str = ""
 ) -> VacancySignals:
-    """Pure constructor: normalise raw vacancy fields into match signals."""
+    """Pure constructor: normalise raw vacancy fields into match signals.
+
+    ``text`` is the vacancy's free description (requirement/responsibility
+    snippets); it feeds ``text_tokens`` for the fallback skill match.
+    """
     return VacancySignals(
         required_skills=_normalize_skills(required_skills),
         title_tokens=tokenize(title),
         min_experience_years=max(min_experience_years, 0),
+        text_tokens=tokenize(f"{title} {text}"),
     )
 
 
 def _skills_component(resume: ResumeSignals, vacancy: VacancySignals) -> tuple[float, str]:
-    """Fraction (0-1) of required skills the resume covers, plus a reason."""
-    if not vacancy.required_skills:
-        # No stated requirements: neutral - reward but do not penalise.
-        return 1.0, "Vacancy lists no specific skills."
-    matched = resume.skills & vacancy.required_skills
-    ratio = len(matched) / len(vacancy.required_skills)
-    if matched:
-        shown = ", ".join(sorted(matched)[:5])
-        reason = f"Matches {len(matched)}/{len(vacancy.required_skills)} required skills: {shown}."
-    else:
-        reason = "No required skills matched."
-    return ratio, reason
+    """Skills fit (0-1), plus a reason.
+
+    Two modes: when the vacancy declares a structured skill list, score the
+    fraction of *its* requirements the resume covers. When it does not (hh's
+    vacancy list never does), fall back to how much of the *resume's* stack the
+    vacancy text mentions - otherwise every such vacancy would get a free 1.0
+    and the resume's stack would not affect ranking at all.
+    """
+    if vacancy.required_skills:
+        matched = resume.skills & vacancy.required_skills
+        ratio = len(matched) / len(vacancy.required_skills)
+        if matched:
+            shown = ", ".join(sorted(matched)[:5])
+            reason = f"Совпадение {len(matched)}/{len(vacancy.required_skills)} навыков: {shown}."
+        else:
+            reason = "Требуемые навыки не совпадают с резюме."
+        return ratio, reason
+
+    if resume.skills and vacancy.text_tokens:
+        matched = resume.skills & vacancy.text_tokens
+        ratio = len(matched) / len(resume.skills)
+        if matched:
+            shown = ", ".join(sorted(matched)[:5])
+            reason = f"Вакансия упоминает {len(matched)}/{len(resume.skills)} навыков из резюме: {shown}."
+        else:
+            reason = "В тексте вакансии не найдено навыков из резюме."
+        return ratio, reason
+
+    return 1.0, "Вакансия не указывает конкретных требований к стеку."
 
 
 def _title_component(resume: ResumeSignals, vacancy: VacancySignals) -> tuple[float, str]:
     """Token overlap (0-1) between resume and vacancy titles, plus a reason."""
     if not vacancy.title_tokens or not resume.title_tokens:
-        return 0.0, "Title affinity could not be assessed."
+        return 0.0, "Недостаточно данных для оценки совпадения по роли."
     overlap = resume.title_tokens & vacancy.title_tokens
     ratio = len(overlap) / len(vacancy.title_tokens)
     if overlap:
-        return ratio, f"Title overlaps on: {', '.join(sorted(overlap)[:5])}."
-    return 0.0, "Title does not overlap with the vacancy."
+        return ratio, f"Роль совпадает по словам: {', '.join(sorted(overlap)[:5])}."
+    return 0.0, "Роль в вакансии не пересекается с позицией в резюме."
 
 
 def _experience_component(resume: ResumeSignals, vacancy: VacancySignals) -> tuple[float, str]:
     """Experience fit (0-1): partial credit below the bar, full at/above it."""
     required = vacancy.min_experience_years
     if required <= 0:
-        return 1.0, "No minimum experience required."
+        return 1.0, "Требования к опыту не указаны."
     if resume.experience_years >= required:
-        return 1.0, f"Meets the {required}+ years of experience required."
+        return 1.0, f"Опыт соответствует: {required}+ лет."
     ratio = resume.experience_years / required
     return ratio, (
-        f"Has {resume.experience_years} of {required} years of experience required."
+        f"Опыт {resume.experience_years} из {required} требуемых лет."
     )
 
 

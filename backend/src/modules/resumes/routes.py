@@ -15,8 +15,13 @@ from src.modules.auth.dependencies import (
     CurrentUserDep,  # noqa: TC001 - FastAPI resolves this annotation at runtime
 )
 from src.modules.resumes.schemas import (
+    PlatformPushResult,
+    PlatformResumeView,
+    PlatformSyncRequest,
     ResumeAnalysisResult,
+    ResumeAuthorRequest,
     ResumeCreate,
+    ResumePlatformStatus,
     ResumeUpdate,
     ResumeView,
 )
@@ -25,6 +30,47 @@ from src.modules.resumes.service import ResumesService
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
 _service = ResumesService()
+
+
+@router.post("/author", response_model=ApiResponse[ResumeView])
+async def author_resume(
+    payload: ResumeAuthorRequest, current: CurrentUserDep
+) -> ApiResponse[ResumeView]:
+    """Build the canonical resume from a free-text description via AI (TZ §5.5)."""
+    view = await _service.author_from_text(current.user_id, payload)
+    return ApiResponse[ResumeView].success(data=view)
+
+
+@router.get("/platforms", response_model=ApiResponse[list[ResumePlatformStatus]])
+async def list_resume_platforms(current: CurrentUserDep) -> ApiResponse[list[ResumePlatformStatus]]:
+    """List resume platforms and whether the owner has each connected."""
+    items = await _service.list_platforms(current.user_id)
+    return ApiResponse[list[ResumePlatformStatus]].success(data=items)
+
+
+@router.post("/platforms/{name}/pull", response_model=ApiResponse[PlatformResumeView])
+async def pull_platform_resume(name: str, current: CurrentUserDep) -> ApiResponse[PlatformResumeView]:
+    """Read the owner's resume from a platform (Pull) for viewing/comparison."""
+    view = await _service.pull_platform(current.user_id, name)
+    return ApiResponse[PlatformResumeView].success(data=view)
+
+
+@router.post("/platforms/{name}/import", response_model=ApiResponse[ResumeView])
+async def import_platform_resume(
+    name: str, payload: PlatformSyncRequest, current: CurrentUserDep
+) -> ApiResponse[ResumeView]:
+    """Import a platform resume into the canonical resume."""
+    view = await _service.import_platform(current.user_id, name, payload)
+    return ApiResponse[ResumeView].success(data=view)
+
+
+@router.post("/platforms/{name}/push", response_model=ApiResponse[PlatformPushResult])
+async def push_platform_resume(
+    name: str, payload: PlatformSyncRequest, current: CurrentUserDep
+) -> ApiResponse[PlatformPushResult]:
+    """Push the canonical resume onto a platform (Push) - overwrites the live one."""
+    result = await _service.push_platform(current.user_id, name, payload)
+    return ApiResponse[PlatformPushResult].success(data=result)
 
 
 @router.get("", response_model=ApiResponse[list[ResumeView]])

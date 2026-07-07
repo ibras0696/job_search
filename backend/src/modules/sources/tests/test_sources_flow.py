@@ -10,9 +10,10 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select, update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
+from src.common.exceptions import BadRequestError
 from src.modules.auth.models import User, UserStatus
 from src.modules.sources.connectors.hh import HHConnector
+from src.modules.sources.source_credential import SourceCredential
 
 pytestmark = pytest.mark.asyncio
 
@@ -22,7 +23,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(
@@ -44,8 +45,9 @@ async def test_list_sources_returns_capabilities(client, db_session, random_emai
     hh = next(s for s in items if s["name"] == "hh")
     assert hh["capabilities"]["can_apply"] is True
     assert hh["capabilities"]["requires_oauth"] is True
-    assert hh["onboarding"]["auth_type"] == "token"
+    assert hh["onboarding"]["auth_type"] == "oauth2"
     assert "api_key" in hh["onboarding"]["required_fields"]
+    assert "hh_resume_id" in hh["onboarding"]["required_fields"]
 
 
 async def test_search_returns_normalised_vacancies(client, db_session, random_email, monkeypatch):
@@ -117,3 +119,51 @@ async def test_search_unknown_source_rejected(client, db_session, random_email):
 async def test_search_requires_auth(client):
     res = await client.post("/api/v1/sources/search", json={"source": "hh", "role": "Dev"})
     assert res.status_code == 401
+
+
+async def test_hh_apply_requires_resume_id():
+    connector = HHConnector()
+    cred = SourceCredential(
+        provider="hh",
+        api_key="tok",
+        base_url=None,
+        payload={"api_key": "tok"},
+        meta={},
+    )
+
+    with pytest.raises(BadRequestError) as exc:
+        await connector.apply("123", "hello", credential=cred)
+
+    assert exc.value.code == "hh_resume_id_missing"
+
+
+async def test_hh_apply_posts_form_with_resume_id(monkeypatch):
+    connector = HHConnector()
+    cred = SourceCredential(
+        provider="hh",
+        api_key="tok",
+        base_url=None,
+        payload={"api_key": "tok", "hh_resume_id": "resume-42"},
+        meta={},
+    )
+    captured: dict = {}
+
+    async def _fake_post_form(_self, path, *, data, credential):
+        captured["path"] = path
+        captured["data"] = data
+        captured["credential"] = credential
+        return {"id": "neg-1"}
+
+    monkeypatch.setattr("src.modules.sources.connectors.hh.HHConnector._post_form", _fake_post_form)
+
+    result = await connector.apply("vac-1", "cover", credential=cred)
+
+    assert result.ok is True
+    assert result.external_ref == "neg-1"
+    assert captured["path"] == "/negotiations"
+    assert captured["data"] == {
+        "vacancy_id": "vac-1",
+        "resume_id": "resume-42",
+        "message": "cover",
+    }
+    assert captured["credential"] is cred

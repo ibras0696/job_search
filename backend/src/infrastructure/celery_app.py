@@ -6,10 +6,41 @@ the domain modules as they add ``tasks.py`` files.
 
 from __future__ import annotations
 
+import importlib.util
+import pkgutil
+
 from celery import Celery
 
+# Load every ORM model so the worker/beat process has complete SQLAlchemy
+# metadata (FK targets resolvable). Unlike the API, these processes never import
+# main.py, so without this a send that touches e.g. AiUsageEvent would fail with
+# NoReferencedTableError because `users` was never registered.
+import src.infrastructure.models_registry  # noqa: F401
 from src.config import settings
 from src.infrastructure.celery_base import BaseTask
+
+
+def _task_packages() -> list[str]:
+    """Every ``src.modules.<name>`` package that ships a ``tasks.py``.
+
+    Celery's ``autodiscover_tasks`` imports ``<package>.tasks`` for each package
+    it is handed - it does NOT recurse into sub-packages. Passing the parent
+    ``"src.modules"`` therefore looked for a non-existent ``src.modules.tasks``
+    and silently registered nothing, so beat's ``autopilot.scan`` reached a
+    worker that had never imported the task (``KeyError: 'autopilot.scan'``).
+    Enumerating the sub-packages that actually define tasks keeps discovery
+    automatic while giving Celery the concrete package list it expects.
+    """
+    import src.modules as modules_pkg
+
+    packages: list[str] = []
+    for module in pkgutil.iter_modules(modules_pkg.__path__):
+        if not module.ispkg:
+            continue
+        name = f"src.modules.{module.name}"
+        if importlib.util.find_spec(f"{name}.tasks") is not None:
+            packages.append(name)
+    return packages
 
 celery_app = Celery(
     "jobpilot",
@@ -27,5 +58,16 @@ celery_app.conf.update(
     task_track_started=True,
 )
 
+# How often beat fires the autopilot scan (seconds). One scan walks every owner
+# with autopilot enabled and sends up to their remaining daily limit.
+AUTOPILOT_SCAN_INTERVAL_SECONDS = 30 * 60
+
+celery_app.conf.beat_schedule = {
+    "autopilot-scan": {
+        "task": "autopilot.scan",
+        "schedule": float(AUTOPILOT_SCAN_INTERVAL_SECONDS),
+    },
+}
+
 # Domain modules expose Celery tasks under `src.modules.<name>.tasks`.
-celery_app.autodiscover_tasks(["src.modules"])
+celery_app.autodiscover_tasks(_task_packages())

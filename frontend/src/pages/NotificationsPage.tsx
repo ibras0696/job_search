@@ -9,15 +9,15 @@ import {
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Tabs, Skeleton, Empty } from '@/components/ui';
 import type { TabItem } from '@/components/ui';
-import { useNotifications, useMarkRead, useReadAll } from '@/lib/hooks/useNotifications';
+import { useNotifications, useMarkRead, useReadAll, useNotificationsWs } from '@/lib/hooks/useNotifications';
 import type { Notification, NotificationType } from '@/lib/api/notifications';
 
 // NotificationsPage - wired to live backend:
 // GET /notifications -> [{id,type,title,body,payload,is_read,created_at}]
 // POST /notifications/{id}/read
 // POST /notifications/read-all -> {count}
+// WS /notifications/ws -> live push via useNotificationsWs()
 // Empty state shown when list is [].
-// MOCK-MOCK: WS live push - no /ws endpoint wired yet; REST polling covers updates.
 
 const TABS: TabItem[] = [
   { id: 'all', label: 'Все' },
@@ -173,6 +173,8 @@ function NfList({ items, onRead }: { items: Notification[]; onRead: (id: string)
 
 export function NotificationsPage() {
   const [tab, setTab] = useState<string>('all');
+
+  useNotificationsWs();
 
   const { data: resp, isLoading } = useNotifications();
   const { mutate: markRead } = useMarkRead();

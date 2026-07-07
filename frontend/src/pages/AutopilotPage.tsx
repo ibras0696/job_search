@@ -1,42 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge, Card, Score, Toggle } from '@/components/ui';
 import { useResumes } from '@/lib/hooks/useResumes';
 import { useSources } from '@/lib/hooks/useSources';
-import { useSearch } from '@/lib/hooks/useSearch';
-import { useApplications } from '@/lib/hooks/useApplication';
-import { useDashboardFunnel } from '@/lib/hooks/useDashboard';
-import { useLocalStorageState } from '@/lib/hooks/useLocalStorageState';
-import type { SearchItem } from '@/lib/api/search';
+import {
+  useAutopilotLog,
+  useAutopilotSettings,
+  useAutopilotStatus,
+  useRunAutopilot,
+  useUpdateAutopilotSettings,
+} from '@/lib/hooks/useAutopilot';
+import type { AutopilotCandidate, AutopilotSettings, CoverTone as ApiCoverTone } from '@/lib/api/autopilot';
 
 // AutopilotPage - configures auto-apply and shows REAL data:
-//   sources    : GET /sources (can_apply gating)
-//   candidates : POST /search against the default resume + current filter
+//   settings   : GET/PATCH /autopilot/settings
+//   candidates : POST /autopilot/run mode=preview
 //   log        : GET /applications (recent dispatches)
 //   counters   : GET /applications/funnel
-// Preferences persist client-side (no backend settings store yet). The actual
-// send-engine runs server-side and is still being wired, so the UI is honest
-// about that rather than faking "sent today / next batch" numbers.
 
 const STACK_OPTIONS = ['Python', 'FastAPI', 'PostgreSQL', 'Go', 'Docker', 'Celery', 'React', 'TypeScript'];
 const TONES = ['Деловой', 'Дружелюбный', 'Краткий'] as const;
-type CoverTone = typeof TONES[number];
 const FU_MODES = ['suggest', 'auto'] as const;
 type FuMode = typeof FU_MODES[number];
 
-interface Settings {
+interface SettingsDraft {
+  enabled: boolean;
+  resumeId: string | null;
   role: string;
   salaryFrom: string;
   stack: string[];
   remoteOnly: boolean;
   dailyLimit: number;
-  tone: CoverTone;
+  tone: UiCoverTone;
   sources: Record<string, boolean>;
   followup: { enabled: boolean; days: string; maxAttempts: string; mode: FuMode };
 }
 
-const DEFAULTS: Settings = {
+type UiCoverTone = typeof TONES[number];
+
+const TONE_TO_API: Record<UiCoverTone, ApiCoverTone> = {
+  Деловой: 'business',
+  Дружелюбный: 'friendly',
+  Краткий: 'brief',
+};
+
+const TONE_FROM_API: Record<ApiCoverTone, UiCoverTone> = {
+  business: 'Деловой',
+  friendly: 'Дружелюбный',
+  brief: 'Краткий',
+};
+
+const DEFAULTS: SettingsDraft = {
+  enabled: false,
+  resumeId: null,
   role: '',
   salaryFrom: '',
   stack: ['Python', 'FastAPI', 'PostgreSQL'],
@@ -46,6 +63,44 @@ const DEFAULTS: Settings = {
   sources: {},
   followup: { enabled: true, days: '5 дней', maxAttempts: '2', mode: 'suggest' },
 };
+
+function settingsToDraft(settings: AutopilotSettings): SettingsDraft {
+  return {
+    enabled: settings.enabled,
+    resumeId: settings.resume_id,
+    role: settings.role ?? '',
+    salaryFrom: settings.salary_from === null ? '' : String(settings.salary_from),
+    stack: settings.stack,
+    remoteOnly: settings.remote_only,
+    dailyLimit: settings.daily_limit,
+    tone: TONE_FROM_API[settings.cover_tone],
+    sources: Object.fromEntries(settings.sources.map((source) => [source, true])),
+    followup: {
+      enabled: settings.followup_enabled,
+      days: `${settings.followup_days} дней`,
+      maxAttempts: String(settings.followup_max_attempts),
+      mode: settings.followup_mode,
+    },
+  };
+}
+
+function draftToSettings(draft: SettingsDraft): AutopilotSettings {
+  return {
+    enabled: draft.enabled,
+    resume_id: draft.resumeId,
+    role: draft.role.trim() || null,
+    salary_from: draft.salaryFrom ? Number(draft.salaryFrom) : null,
+    stack: draft.stack,
+    remote_only: draft.remoteOnly,
+    daily_limit: draft.dailyLimit,
+    cover_tone: TONE_TO_API[draft.tone],
+    sources: Object.entries(draft.sources).filter(([, enabled]) => enabled).map(([name]) => name),
+    followup_enabled: draft.followup.enabled,
+    followup_days: Number.parseInt(draft.followup.days, 10),
+    followup_max_attempts: Number.parseInt(draft.followup.maxAttempts, 10),
+    followup_mode: draft.followup.mode,
+  };
+}
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const svg = (d: string) => (
@@ -82,23 +137,33 @@ const STAGE_LABEL: Record<string, string> = {
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
 export function AutopilotPage() {
-  const [settings, setSettings] = useLocalStorageState<Settings>('jp-autopilot', DEFAULTS);
-  const [enabled, setEnabled] = useLocalStorageState<boolean>('jp-autopilot-on', false);
+  const [settings, setSettings] = useState<SettingsDraft>(DEFAULTS);
   const [savedAt, setSavedAt] = useState(0);
+  const [settingsError, setSettingsError] = useState('');
 
   const { data: resumes } = useResumes();
   const { data: sources } = useSources();
-  const { data: funnelEnv } = useDashboardFunnel();
-  const { data: applications } = useApplications();
-  const search = useSearch();
-  const [candidates, setCandidates] = useState<SearchItem[] | null>(null);
+  const { data: status } = useAutopilotStatus();
+  const { data: apLog } = useAutopilotLog();
+  const autopilotSettings = useAutopilotSettings();
+  const updateSettings = useUpdateAutopilotSettings();
+  const runAutopilot = useRunAutopilot();
+  const [customInput, setCustomInput] = useState('');
+  const [candidates, setCandidates] = useState<AutopilotCandidate[] | null>(null);
   const [candError, setCandError] = useState('');
+  const [runMessage, setRunMessage] = useState('');
 
   const defaultResume = (resumes ?? []).find((r) => r.is_default) ?? (resumes ?? [])[0] ?? null;
-  const applyableSources = (sources ?? []).filter((s) => s.capabilities.can_apply);
-  const sentTotal = funnelEnv?.data?.counts.sent ?? 0;
+  const sentTotal = status?.applied_total ?? 0;
 
-  const patch = (p: Partial<Settings>) => setSettings({ ...settings, ...p });
+  useEffect(() => {
+    if (autopilotSettings.data) {
+      setSettings(settingsToDraft(autopilotSettings.data));
+      setSettingsError('');
+    }
+  }, [autopilotSettings.data]);
+
+  const patch = (p: Partial<SettingsDraft>) => setSettings({ ...settings, ...p });
 
   function isSourceOn(name: string): boolean {
     return settings.sources[name] ?? false;
@@ -111,23 +176,23 @@ export function AutopilotPage() {
     patch({ stack: has ? settings.stack.filter((s) => s !== chip) : [...settings.stack, chip] });
   }
 
+  function addCustomStack() {
+    const trimmed = customInput.trim();
+    if (trimmed && !settings.stack.includes(trimmed)) {
+      toggleStack(trimmed);
+    }
+    setCustomInput('');
+  }
+
   async function findCandidates() {
     setCandError('');
+    setRunMessage('');
     setCandidates(null);
-    if (!defaultResume) { setCandError('Сначала создайте резюме в разделе «Резюме».'); return; }
-    const source = applyableSources.find((s) => isSourceOn(s.name)) ?? applyableSources[0] ?? (sources ?? [])[0];
-    if (!source) { setCandError('Нет доступных площадок.'); return; }
     try {
-      const res = await search.mutateAsync({
-        resume_id: defaultResume.id,
-        source: source.name,
-        role: settings.role || null,
-        stack: settings.stack,
-        salary_from: settings.salaryFrom ? Number(settings.salaryFrom) : null,
-        is_remote: settings.remoteOnly ? true : null,
-        limit: 6,
-      });
-      setCandidates(res.items);
+      await persistSettings();
+      const res = await runAutopilot.mutateAsync({ mode: 'preview', limit: 6 });
+      setCandidates(res.candidates);
+      if (res.skipped.length > 0) setRunMessage(`Пропущено: ${res.skipped.length}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '';
       if (/402|llm|provider|ai[- ]?key|ключ/i.test(msg)) {
@@ -140,33 +205,84 @@ export function AutopilotPage() {
     }
   }
 
-  function save() {
-    setSettings(settings);
-    setSavedAt(Date.now());
+  async function save() {
+    try {
+      await persistSettings();
+    } catch {
+      // persistSettings already surfaces the error in the banner.
+    }
   }
 
-  const recent = (applications ?? []).slice(0, 6);
+  async function persistSettings() {
+    setSettingsError('');
+    try {
+      const saved = await updateSettings.mutateAsync(draftToSettings(settings));
+      setSettings(settingsToDraft(saved));
+      setSavedAt(Date.now());
+      return saved;
+    } catch (err: unknown) {
+      setSettingsError(err instanceof Error ? err.message : 'Не удалось сохранить настройки.');
+      throw err;
+    }
+  }
+
+  async function toggleEnabled(value: boolean) {
+    const prev = settings;
+    setSettings({ ...settings, enabled: value });
+    setSettingsError('');
+    try {
+      const saved = await updateSettings.mutateAsync({ enabled: value });
+      setSettings(settingsToDraft(saved));
+    } catch (err: unknown) {
+      setSettings(prev);
+      setSettingsError(err instanceof Error ? err.message : 'Не удалось переключить автопилот.');
+    }
+  }
+
+  async function run(mode: 'draft' | 'send') {
+    setCandError('');
+    setRunMessage('');
+    try {
+      await persistSettings();
+      const res = await runAutopilot.mutateAsync({ mode, limit: 6 });
+      setCandidates(res.candidates);
+      const action = mode === 'draft' ? 'Черновиков' : 'Отправлено';
+      setRunMessage(`${action}: ${res.applications.length}. Пропущено: ${res.skipped.length}.`);
+    } catch (err: unknown) {
+      setCandError(err instanceof Error ? err.message : 'Не удалось выполнить запуск.');
+    }
+  }
+
+  const recent = (apLog ?? []).slice(0, 6);
 
   return (
     <>
       <PageHeader
         crumb="Работа"
         title="Авто-отклики"
-        sub={enabled ? 'авто-отправка включена' : 'настройте фильтры и подберите вакансии'}
+        sub={settings.enabled ? 'авто-отправка включена' : 'настройте фильтры и подберите вакансии'}
       />
 
-      {/* Honest status banner: no faked "12/30 sent" numbers. */}
       <Card className="ap-banner">
         <span className="ap-ic">{ICON.bolt}</span>
         <div>
-          <div className="ap-t">Авто-отклики {enabled ? 'включены' : 'на паузе'}</div>
+          <div className="ap-t">Авто-отклики {settings.enabled ? 'включены' : 'на паузе'}</div>
           <div className="ap-d">
-            Отправлено всего: {sentTotal}. Движок авто-отправки выполняется на сервере; пока подбирайте и отправляйте вакансии вручную.
+            {autopilotSettings.isLoading
+              ? 'Загружаю настройки...'
+              : status
+                ? `Сегодня: ${status.sent_today}/${status.daily_limit} - осталось ${status.remaining_today}. Отправлено всего: ${sentTotal}.`
+                : `Отправлено всего: ${sentTotal}. Настройки и запуск выполняются на сервере.`}
           </div>
+          {(settingsError || autopilotSettings.isError) && (
+            <div style={{ marginTop: 6, fontSize: 12.5, color: 'var(--danger)' }}>
+              {settingsError || 'Не удалось загрузить настройки автопилота.'}
+            </div>
+          )}
         </div>
         <span style={{ flex: 1 }} />
-        <span style={{ fontSize: 13, color: 'var(--muted)' }}>{enabled ? 'Активно' : 'Пауза'}</span>
-        <Toggle checked={enabled} onChange={setEnabled} ariaLabel="Переключить авто-отправку" />
+        <span style={{ fontSize: 13, color: 'var(--muted)' }}>{settings.enabled ? 'Активно' : 'Пауза'}</span>
+        <Toggle checked={settings.enabled} onChange={toggleEnabled} ariaLabel="Переключить авто-отправку" />
       </Card>
 
       <div className="ap-layout">
@@ -193,6 +309,33 @@ export function AutopilotPage() {
                     {chip}
                   </span>
                 ))}
+                {settings.stack.filter((s) => !STACK_OPTIONS.includes(s)).map((chip) => (
+                  <span key={chip} className="schip on" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    {chip}
+                    <button
+                      type="button"
+                      onClick={() => toggleStack(chip)}
+                      style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0 2px', fontSize: 14, lineHeight: 1 }}
+                      aria-label={`Удалить ${chip}`}
+                    >x</button>
+                  </span>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                <input
+                  className="input"
+                  style={{ background: 'var(--surface1)', border: '1px solid var(--border)', color: 'var(--ink)', borderRadius: 6, padding: '4px 10px', fontSize: 13, flex: 1 }}
+                  placeholder="Добавить технологию..."
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomStack(); } }}
+                />
+                <button
+                  type="button"
+                  onClick={addCustomStack}
+                  style={{ background: 'var(--surface1)', border: '1px solid var(--border)', color: 'var(--ink)', borderRadius: 6, padding: '4px 10px', fontSize: 13, cursor: 'pointer', flexShrink: 0 }}
+                  aria-label="Добавить технологию"
+                >+</button>
               </div>
             </div>
             <div className="set-row" style={{ marginTop: 8 }}>
@@ -249,9 +392,15 @@ export function AutopilotPage() {
             </div>
             <div className="set-row">
               <div><div className="lbl">Через сколько дней без ответа</div></div>
-              <select className="input" style={{ width: 'auto', marginLeft: 'auto' }} value={settings.followup.days} onChange={(e) => patch({ followup: { ...settings.followup, days: e.target.value } })}>
-                <option>3 дня</option><option>5 дней</option><option>7 дней</option>
-              </select>
+              <input
+                type="number"
+                className="input"
+                style={{ width: 80, marginLeft: 'auto' }}
+                min={1}
+                max={60}
+                value={Number.parseInt(settings.followup.days, 10) || 5}
+                onChange={(e) => patch({ followup: { ...settings.followup, days: `${e.target.value} дней` } })}
+              />
             </div>
             <div className="set-row">
               <div><div className="lbl">Режим</div><div className="hint">suggest - класть черновик; auto - отправлять самому</div></div>
@@ -264,7 +413,7 @@ export function AutopilotPage() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
             {savedAt > 0 && <span style={{ fontSize: 12.5, color: 'var(--ok)', fontFamily: "'Geist Mono', monospace" }}>Сохранено</span>}
             <button className="btn btn-ghost" onClick={() => { setSettings(DEFAULTS); setSavedAt(0); }}>Сбросить</button>
-            <button className="btn btn-primary" onClick={save}>{ICON.check}Сохранить настройки</button>
+            <button className="btn btn-primary" onClick={save} disabled={updateSettings.isPending}>{ICON.check}{updateSettings.isPending ? 'Сохраняю...' : 'Сохранить настройки'}</button>
           </div>
         </div>
 
@@ -275,10 +424,17 @@ export function AutopilotPage() {
             <div style={{ padding: '0 0 12px', color: 'var(--muted)', fontSize: 12.5 }}>
               {defaultResume ? <>Скоринг по резюме «{defaultResume.title}»</> : 'Нужно резюме для скоринга'}
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={findCandidates} disabled={search.isPending} style={{ width: '100%', justifyContent: 'center' }}>
-              {ICON.search}{search.isPending ? 'Подбираю...' : 'Подобрать вакансии'}
+            <button className="btn btn-secondary btn-sm" onClick={findCandidates} disabled={runAutopilot.isPending} style={{ width: '100%', justifyContent: 'center' }}>
+              {runAutopilot.isPending ? <><span className="btn-spin" />Ищу вакансии...</> : <>{ICON.search}Подобрать вакансии</>}
             </button>
+            {candidates && candidates.length > 0 && (
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button className="btn btn-ghost btn-sm" onClick={() => run('draft')} disabled={runAutopilot.isPending} style={{ flex: 1, justifyContent: 'center' }}>Черновики</button>
+                <button className="btn btn-primary btn-sm" onClick={() => run('send')} disabled={runAutopilot.isPending} style={{ flex: 1, justifyContent: 'center' }}>Отправить</button>
+              </div>
+            )}
             {candError && <div style={{ marginTop: 10, fontSize: 12.5, color: 'var(--danger)' }}>{candError}</div>}
+            {runMessage && <div style={{ marginTop: 10, fontSize: 12.5, color: 'var(--muted)' }}>{runMessage}</div>}
             <div style={{ marginTop: 12 }}>
               {candidates?.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13 }}>Под текущий фильтр ничего не найдено.</div>}
               {candidates?.map((c) => (
@@ -305,7 +461,9 @@ export function AutopilotPage() {
                   Пока нет отправленных откликов. <Link to="/search" style={{ color: 'var(--accent)' }}>Найти вакансии</Link>
                 </div>
               ) : recent.map((a) => {
-                const v = parseVacancy(a.vacancy_ref);
+                const parsed = parseVacancy(a.vacancy_ref);
+                const displayTitle = a.vacancy_title ?? parsed.title;
+                const displaySource = a.vacancy_title ? '' : parsed.source;
                 const cls = a.stage === 'failed' ? 'er' : a.stage === 'draft' ? 'q' : 'ok';
                 return (
                   <div key={a.id} className="log-item">
@@ -314,7 +472,10 @@ export function AutopilotPage() {
                         <path d={cls === 'er' ? 'M18 6 6 18M6 6l12 12' : cls === 'q' ? 'M12 7v5l3 2' : 'M5 12l5 5L20 7'} />
                       </svg>
                     </div>
-                    <div style={{ minWidth: 0 }}>{v.title}{v.source ? <span style={{ color: 'var(--faint)' }}> · {v.source}</span> : null}</div>
+                    <div style={{ minWidth: 0 }}>
+                      {displayTitle}
+                      {displaySource ? <span style={{ color: 'var(--faint)' }}> · {displaySource}</span> : null}
+                    </div>
                     <span className="lt">{STAGE_LABEL[a.stage] ?? a.stage}</span>
                   </div>
                 );

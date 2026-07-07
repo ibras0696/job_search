@@ -69,7 +69,35 @@ def test_vacancy_without_required_skills_is_neutral():
     result = score_match(resume, vacancy)
     # No skills + no title overlap + no exp requirement = full skills + full exp.
     assert result.score == 55 + 15
-    assert "no specific skills" in result.reasons[0].lower()
+    assert "не указывает конкретных требований" in result.reasons[0].lower()
+
+
+def test_skills_matched_against_vacancy_text_when_no_structured_list():
+    # hh returns no key_skills; the resume's stack must still influence the score
+    # by matching the requirement/responsibility text, not get a free full mark.
+    resume = _resume(skills=["python", "fastapi", "postgresql"], title="zzz", years=0)
+    strong = vacancy_signals_from_raw(
+        title="qqq",
+        raw={"snippet": {"requirement": "Требуется опыт Python, FastAPI и PostgreSQL"}},
+    )
+    weak = vacancy_signals_from_raw(
+        title="qqq",
+        raw={"snippet": {"requirement": "Ищем 1С-разработчика на Java и Spring"}},
+    )
+    strong_score = score_match(resume, strong).score
+    weak_score = score_match(resume, weak).score
+    assert strong_score > weak_score
+    # 3/3 resume skills mentioned -> full skills (55); no title overlap; exp full
+    # (vacancy has no min requirement) -> 15. Total 70.
+    assert strong_score == 55 + 15
+    assert "упоминает 3/3" in score_match(resume, strong).reasons[0].lower()
+
+
+def test_no_structured_skills_and_no_resume_skills_stays_neutral():
+    resume = _resume(skills=[], title="zzz", years=0)
+    vacancy = vacancy_signals_from_raw(title="qqq", raw={"description": "any text"})
+    result = score_match(resume, vacancy)
+    assert "не указывает конкретных требований" in result.reasons[0].lower()
 
 
 def test_title_affinity_contributes():
@@ -111,7 +139,7 @@ def test_normalize_skill_is_case_and_space_insensitive():
         required_skills=["python"], title="y", min_experience_years=0
     )
     # The single required skill is fully matched despite the messy casing.
-    assert score_match(resume, vacancy).reasons[0].startswith("Matches 1/1")
+    assert score_match(resume, vacancy).reasons[0].startswith("Совпадение 1/1")
 
 
 def test_tokenize_drops_stopwords():
@@ -153,3 +181,23 @@ def test_extract_coerces_bad_experience_to_zero():
     meta = {"experience_years": "not-a-number"}
     signals = resume_signals_from_meta(meta, title="Dev")
     assert signals.experience_years == 0
+
+
+def test_extract_derives_experience_years_from_periods_when_absent():
+    # The structured builder stores experience[] with free-text periods and no
+    # explicit experience_years - derive the career span from those periods.
+    meta = {
+        "experience": [
+            {"period": "2019 — 2021"},
+            {"period": "Январь 2021 — настоящее время"},
+        ]
+    }
+    signals = resume_signals_from_meta(meta, title="Dev")
+    from datetime import UTC, datetime
+
+    assert signals.experience_years == datetime.now(UTC).year - 2019
+
+
+def test_extract_prefers_explicit_experience_years_over_derived():
+    meta = {"experience_years": 8, "experience": [{"period": "2022 — 2023"}]}
+    assert resume_signals_from_meta(meta, title="Dev").experience_years == 8

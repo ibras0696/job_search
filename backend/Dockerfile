@@ -16,7 +16,8 @@ RUN apt-get update \
 # so the source must be present at build time; copy pyproject + src together.
 COPY pyproject.toml ./
 COPY src ./src
-RUN pip install --upgrade pip && pip install ".[dev]"
+RUN pip install --upgrade pip && pip install ".[dev]" \
+    && python -m playwright install chromium --with-deps
 
 # Remaining app files (alembic, tests, configs). In dev the host volume shadows
 # /app and uvicorn --reload runs the mounted source.

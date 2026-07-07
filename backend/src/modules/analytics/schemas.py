@@ -33,3 +33,32 @@ class OverviewView(BaseModel):
     responses: int
     response_rate: float = Field(ge=0.0, le=1.0)
     active_searches: int
+
+
+class PlatformStat(BaseModel):
+    """One platform entry in the by-platform response (TZ §12.3)."""
+
+    source: str
+    total: int
+    replies: int
+    reply_rate: float = Field(ge=0.0, le=1.0)
+
+
+class ByPlatformView(BaseModel):
+    """GET /analytics/by-platform - breakdown by job source (TZ §12.3)."""
+
+    platforms: list[PlatformStat]
+
+
+class TimeseriesPoint(BaseModel):
+    """One daily analytics point."""
+
+    date: str
+    sent: int
+    replied: int
+
+
+class TimeseriesView(BaseModel):
+    """GET /analytics/timeseries - daily sent/replied counts."""
+
+    points: list[TimeseriesPoint]

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Chip, Score, Skeleton } from '@/components/ui';
@@ -6,6 +6,7 @@ import { useResumes } from '@/lib/hooks/useResumes';
 import { useSources } from '@/lib/hooks/useSources';
 import { useSearch } from '@/lib/hooks/useSearch';
 import type { SearchItem } from '@/lib/api/search';
+import type { Source } from '@/lib/api/sources';
 
 // ─── SearchPage - wired to POST /search (AI-scored) ──────────────────────────
 // Resume picker (GET /resumes) + source picker (GET /sources) + filters ->
@@ -54,21 +55,25 @@ interface FilterState {
   location: string;
   remoteOnly: boolean;
   activeStack: Set<string>;
-  sources: { hh: boolean; superjob: boolean };
+  sources: Set<string>;
 }
 
 function FilterPanel({
   filters,
   setFilters,
+  sources,
   open,
   onSearch,
   onReset,
+  isPending,
 }: {
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
+  sources: Source[];
   open: boolean;
   onSearch: () => void;
   onReset: () => void;
+  isPending?: boolean;
 }) {
   function toggleChip(chip: string) {
     setFilters((prev) => {
@@ -79,11 +84,13 @@ function FilterPanel({
     });
   }
 
-  function toggleSource(key: 'hh' | 'superjob') {
-    setFilters((prev) => ({
-      ...prev,
-      sources: { ...prev.sources, [key]: !prev.sources[key] },
-    }));
+  function toggleSource(name: string) {
+    setFilters((prev) => {
+      const next = new Set(prev.sources);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return { ...prev, sources: next };
+    });
   }
 
   return (
@@ -169,44 +176,47 @@ function FilterPanel({
       <div className="fgroup">
         <label>Источники</label>
         <div className="src-list">
-          <label className="src-opt">
-            <input
-              type="checkbox"
-              checked={filters.sources.hh}
-              onChange={() => toggleSource('hh')}
-              style={{ position: 'absolute', opacity: 0 }}
-            />
-            <span className="cbox">
-              {filters.sources.hh && (
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ width: 10, height: 10 }}>
-                  <path d="M5 12l5 5L20 7" />
-                </svg>
-              )}
-            </span>
-            hh.ru
-          </label>
-          <label className="src-opt">
-            <input
-              type="checkbox"
-              checked={filters.sources.superjob}
-              onChange={() => toggleSource('superjob')}
-              style={{ position: 'absolute', opacity: 0 }}
-            />
-            <span className="cbox">
-              {filters.sources.superjob && (
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ width: 10, height: 10 }}>
-                  <path d="M5 12l5 5L20 7" />
-                </svg>
-              )}
-            </span>
-            SuperJob
-          </label>
+          {sources.length === 0 && (
+            <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Нет доступных источников</span>
+          )}
+          {sources.map((s) => {
+            const canRead = s.capabilities.can_read;
+            const checked = canRead && filters.sources.has(s.name);
+            return (
+              <label
+                key={s.name}
+                className={`src-opt${checked ? ' on' : ''}`}
+                style={!canRead ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+              >
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={!canRead}
+                  onChange={() => toggleSource(s.name)}
+                  style={{ position: 'absolute', opacity: 0 }}
+                />
+                <span className="cbox">
+                  {checked && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ width: 10, height: 10 }}>
+                      <path d="M5 12l5 5L20 7" />
+                    </svg>
+                  )}
+                </span>
+                {s.name}
+                {!canRead && <span style={{ fontFamily: "'Geist Mono'", fontSize: 10, color: 'var(--faint)' }}>недоступен</span>}
+              </label>
+            );
+          })}
         </div>
       </div>
 
-      <button className="btn btn-primary" style={{ justifyContent: 'center' }} onClick={onSearch}>
-        <IconSearch />
-        Найти
+      <button
+        className="btn btn-primary"
+        style={{ justifyContent: 'center' }}
+        onClick={onSearch}
+        disabled={isPending || filters.sources.size === 0}
+      >
+        {isPending ? <><span className="btn-spin" />Поиск...</> : <><IconSearch />Найти</>}
       </button>
     </Card>
   );
@@ -221,11 +231,19 @@ function colorFor(seed: string): string {
   return palette[h % palette.length];
 }
 
+function formatSalary(from: number | null, to: number | null, currency: string | null): string | null {
+  if (!from && !to) return null;
+  const cur = currency === 'RUR' || currency === 'RUB' ? '₽' : (currency ?? '');
+  const fmt = (n: number) => n.toLocaleString('ru-RU');
+  if (from && to) return `${fmt(from)} – ${fmt(to)} ${cur}`.trim();
+  if (from) return `от ${fmt(from)} ${cur}`.trim();
+  return `до ${fmt(to!)} ${cur}`.trim();
+}
+
 function VacancyCard({ item, resumeId }: { item: SearchItem; resumeId: string | null }) {
   const company = item.company ?? item.source;
   const initials = (company || item.title).slice(0, 2).toUpperCase();
-  // The vacancy detail has no standalone endpoint, so carry the scored item
-  // through router state for /vacancy to render + apply against.
+  const salary = formatSalary(item.salary_from, item.salary_to, item.currency);
   const to = { pathname: `/vacancy/${encodeURIComponent(item.external_id)}`, search: '' };
   const navState = { vacancy: item, resumeId };
   return (
@@ -241,6 +259,9 @@ function VacancyCard({ item, resumeId }: { item: SearchItem; resumeId: string | 
           </div>
           <Score value={item.score} />
         </div>
+        {salary && (
+          <div className="vac-salary">{salary}</div>
+        )}
         {item.reasons.length > 0 && (
           <div className="vac-tags">
             {item.reasons.slice(0, 4).map((reason, i) => (
@@ -296,7 +317,7 @@ const DEFAULT_FILTERS: FilterState = {
   location: 'Москва',
   remoteOnly: true,
   activeStack: new Set(DEFAULT_STACK_ON),
-  sources: { hh: true, superjob: true },
+  sources: new Set(),
 };
 
 export function SearchPage() {
@@ -304,7 +325,6 @@ export function SearchPage() {
   const [sort, setSort] = useState<SortOption>('score');
   const [filterOpen, setFilterOpen] = useState(false);
   const [resumeId, setResumeId] = useState<string>('');
-  const [source, setSource] = useState<string>('');
 
   const resumesQ = useResumes();
   const sourcesQ = useSources();
@@ -313,9 +333,18 @@ export function SearchPage() {
   const resumes = resumesQ.data ?? [];
   const sources = sourcesQ.data ?? [];
 
-  // Default the pickers to the user's first resume + first available source.
+  // Default the resume picker to the user's default/first resume.
   const effectiveResumeId = resumeId || resumes.find((r) => r.is_default)?.id || resumes[0]?.id || '';
-  const effectiveSource = source || sources[0]?.name || '';
+
+  // Once the source catalog loads, default to every readable source checked.
+  useEffect(() => {
+    if (sources.length === 0 || filters.sources.size > 0) return;
+    setFilters((prev) => ({
+      ...prev,
+      sources: new Set(sources.filter((s) => s.capabilities.can_read).map((s) => s.name)),
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sources]);
 
   const searchData = search.data;
   const items = useMemo(() => {
@@ -325,11 +354,11 @@ export function SearchPage() {
   }, [searchData, sort]);
 
   function handleSearch() {
-    if (!effectiveResumeId || !effectiveSource) return;
+    if (!effectiveResumeId || filters.sources.size === 0) return;
     setFilterOpen(false);
     search.mutate({
       resume_id: effectiveResumeId,
-      source: effectiveSource,
+      sources: [...filters.sources],
       role: filters.role || null,
       stack: [...filters.activeStack],
       salary_from: filters.salaryFrom ? Number(filters.salaryFrom) : null,
@@ -340,7 +369,7 @@ export function SearchPage() {
   }
 
   function handleReset() {
-    setFilters({ ...DEFAULT_FILTERS, activeStack: new Set(DEFAULT_STACK_ON) });
+    setFilters({ ...DEFAULT_FILTERS, activeStack: new Set(DEFAULT_STACK_ON), sources: filters.sources });
   }
 
   const errorMessage =
@@ -366,9 +395,11 @@ export function SearchPage() {
         <FilterPanel
           filters={filters}
           setFilters={setFilters}
+          sources={sources}
           open={filterOpen}
           onSearch={handleSearch}
           onReset={handleReset}
+          isPending={search.isPending}
         />
 
         <section>
@@ -383,15 +414,6 @@ export function SearchPage() {
               </select>
             </div>
             <div className="sortbar">
-              Источник{' '}
-              <select className="input" value={effectiveSource} onChange={(e) => setSource(e.target.value)}>
-                {sources.length === 0 && <option value="">нет источников</option>}
-                {sources.map((s) => (
-                  <option key={s.name} value={s.name}>{s.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="sortbar">
               Сортировка{' '}
               <select className="input" value={sort} onChange={(e) => setSort(e.target.value as SortOption)}>
                 <option value="score">по матч-скору</option>
@@ -402,9 +424,9 @@ export function SearchPage() {
             <button
               className="btn btn-primary btn-sm"
               onClick={handleSearch}
-              disabled={search.isPending || !effectiveResumeId || !effectiveSource}
+              disabled={search.isPending || !effectiveResumeId || filters.sources.size === 0}
             >
-              {search.isPending ? 'Поиск...' : 'Найти'}
+              {search.isPending ? <><span className="btn-spin" />Поиск...</> : <><IconSearch />Найти</>}
             </button>
           </div>
 
@@ -416,7 +438,14 @@ export function SearchPage() {
 
           {errorMessage && (
             <Card style={{ padding: 20, borderColor: 'var(--danger)', color: 'var(--danger)' }}>
-              {errorMessage}. Проверьте, что подключён источник и AI-ключ в разделе Источники.
+              {errorMessage}
+            </Card>
+          )}
+
+          {!!searchData?.failed_sources.length && (
+            <Card style={{ padding: '12px 16px', borderColor: 'var(--warn, #b58a00)', color: 'var(--warn, #b58a00)', fontSize: 13 }}>
+              Не удалось получить вакансии с: {searchData.failed_sources.join(', ')} — источник может быть временно
+              недоступен (антибот/лимиты). Остальные результаты ниже.
             </Card>
           )}
 

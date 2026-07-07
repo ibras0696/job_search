@@ -12,7 +12,6 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select, update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 from src.modules.interview.generator import AnswerFeedback, GeneratedQuestions
 
@@ -40,7 +39,7 @@ _CATEGORIES = [
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(

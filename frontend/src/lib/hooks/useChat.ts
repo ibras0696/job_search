@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { chatApi } from '@/lib/api/chat';
-import type { CreateConversationPayload, SendMessagePayload } from '@/lib/api/chat';
+import type { CreateConversationPayload, SendMessagePayload, UpdateConversationPayload } from '@/lib/api/chat';
 
 // Hooks for AI-chat. All hooks return ApiResponse<T> envelopes.
 // Access payload via .data?.data (envelope -> payload).
@@ -31,6 +31,18 @@ export function useCreateConversation() {
       chatApi.create(payload).then((r) => r.data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: CONV_KEY });
+    },
+  });
+}
+
+export function useUpdateConversation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateConversationPayload }) =>
+      chatApi.update(id, data).then((r) => r.data),
+    onSuccess: (_result, { id }) => {
+      void qc.invalidateQueries({ queryKey: CONV_KEY });
+      void qc.invalidateQueries({ queryKey: ['chat', 'conversation', id] });
     },
   });
 }

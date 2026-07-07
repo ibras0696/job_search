@@ -27,6 +27,12 @@ function parseVacancy(ref: string): { title: string; source: string } {
   return { title: ref.length > 48 ? ref.slice(0, 48) + '...' : ref, source: '' };
 }
 
+// Prefer the real vacancy title the backend stores; fall back to whatever we can
+// derive from vacancy_ref (so old rows without a title still show something).
+function vacancyLabel(item: Application): string {
+  return item.vacancy_title?.trim() || parseVacancy(item.vacancy_ref).title;
+}
+
 // ─── Column config ────────────────────────────────────────────────────────────
 
 interface ColConfig {
@@ -36,12 +42,12 @@ interface ColConfig {
 }
 
 const COL_CONFIGS: ColConfig[] = [
-  { status: 'draft', label: 'Draft', dotColor: '#7c8499' },
-  { status: 'sent', label: 'Sent', dotColor: 'var(--accent)' },
-  { status: 'viewed', label: 'Viewed', dotColor: '#7c8499' },
-  { status: 'replied', label: 'Replied', dotColor: 'var(--accent2)' },
-  { status: 'invited', label: 'Invited', dotColor: 'var(--ok)' },
-  { status: 'rejected', label: 'Rejected', dotColor: 'var(--danger)' },
+  { status: 'draft', label: 'Черновик', dotColor: '#7c8499' },
+  { status: 'sent', label: 'Отправлено', dotColor: 'var(--accent)' },
+  { status: 'viewed', label: 'Просмотрено', dotColor: '#7c8499' },
+  { status: 'replied', label: 'Ответ', dotColor: 'var(--accent2)' },
+  { status: 'invited', label: 'Приглашение', dotColor: 'var(--ok)' },
+  { status: 'rejected', label: 'Отказ', dotColor: 'var(--danger)' },
 ];
 
 // ─── Kanban card ──────────────────────────────────────────────────────────────
@@ -50,8 +56,9 @@ function KanbanCard({ item }: { item: Application }) {
   const isLead = item.stage === 'replied' || item.stage === 'invited';
   const hasInterview = item.stage === 'invited';
 
-  const { title: vacancyLabel, source } = parseVacancy(item.vacancy_ref);
-  const initial = vacancyLabel.charAt(0).toUpperCase();
+  const label = vacancyLabel(item);
+  const source = parseVacancy(item.vacancy_ref).source;
+  const initial = label.charAt(0).toUpperCase();
 
   return (
     <Link className="kcard" to={`/application/${item.id}`}>
@@ -60,18 +67,18 @@ function KanbanCard({ item }: { item: Application }) {
           {initial}
         </span>
         <div>
-          <div className="ktitle">{vacancyLabel}</div>
+          <div className="ktitle">{label}</div>
           <div className="kco">{item.external_ref ?? source ?? ''}</div>
         </div>
       </div>
       <div className="kfoot">
         {isLead && !hasInterview && (
-          <span className="badge badge-blue" style={{ fontSize: 10, padding: '2px 6px' }}>lead</span>
+          <span className="badge badge-blue" style={{ fontSize: 10, padding: '2px 6px' }}>лид</span>
         )}
         {hasInterview && (
           <span className="badge badge-green" style={{ fontSize: 10, padding: '2px 6px' }}>
             <span className="dot" />
-            interview
+            интервью
           </span>
         )}
       </div>
@@ -93,7 +100,7 @@ function ColEmpty() {
   return (
     <div className="kcol-empty">
       <IconX />
-      Empty
+      Пусто
     </div>
   );
 }
@@ -144,10 +151,10 @@ interface ConvStripProps {
 
 function ConvStrip({ sent, viewed, replied, invited }: ConvStripProps) {
   const items: ConvItem[] = [
-    { label: 'Sent', value: sent, pct: null },
-    { label: 'Viewed', value: viewed, pct: sent > 0 ? Math.round((viewed / sent) * 100) : null },
-    { label: 'Replied', value: replied, pct: sent > 0 ? Math.round((replied / sent) * 100) : null },
-    { label: 'Invited', value: invited, pct: replied > 0 ? Math.round((invited / replied) * 100) : null },
+    { label: 'Отправлено', value: sent, pct: null },
+    { label: 'Просмотрено', value: viewed, pct: sent > 0 ? Math.round((viewed / sent) * 100) : null },
+    { label: 'Ответ', value: replied, pct: sent > 0 ? Math.round((replied / sent) * 100) : null },
+    { label: 'Приглашение', value: invited, pct: replied > 0 ? Math.round((invited / replied) * 100) : null },
   ];
 
   return (
@@ -170,19 +177,29 @@ function ConvStrip({ sent, viewed, replied, invited }: ConvStripProps) {
 
 function StatusBadge({ status }: { status: ApplicationStage }) {
   const map: Record<ApplicationStage, [string, string]> = {
-    draft: ['badge-faint', 'Draft'],
-    sent: ['badge-blue', 'Sent'],
-    viewed: ['badge-faint', 'Viewed'],
-    replied: ['badge-blue', 'Replied'],
-    invited: ['badge-green', 'Invited'],
-    rejected: ['badge-red', 'Rejected'],
-    failed: ['badge-red', 'Failed'],
+    draft: ['badge-faint', 'Черновик'],
+    sent: ['badge-blue', 'Отправлено'],
+    viewed: ['badge-faint', 'Просмотрено'],
+    replied: ['badge-blue', 'Ответ'],
+    invited: ['badge-green', 'Приглашение'],
+    rejected: ['badge-red', 'Отказ'],
+    failed: ['badge-red', 'Ошибка'],
   };
   const [cls, label] = map[status] ?? ['badge-faint', status];
   return <span className={`badge ${cls}`}>{label}</span>;
 }
 
 // ─── Transition button ────────────────────────────────────────────────────────
+
+const STAGE_LABELS_RU: Record<ApplicationStage, string> = {
+  draft: 'Черновик',
+  sent: 'Отправлено',
+  viewed: 'Просмотрено',
+  replied: 'Ответ',
+  invited: 'Приглашение',
+  rejected: 'Отказ',
+  failed: 'Ошибка',
+};
 
 function TransitionButton({ appId, currentStage }: { appId: string; currentStage: ApplicationStage }) {
   const transition = useTransitionApplication();
@@ -204,7 +221,7 @@ function TransitionButton({ appId, currentStage }: { appId: string; currentStage
         transition.mutate({ id: appId, target: next });
       }}
     >
-      Mark {next}
+      Отметить: {STAGE_LABELS_RU[next]}
     </button>
   );
 }
@@ -255,9 +272,9 @@ export function FunnelPage() {
   return (
     <>
       <PageHeader
-        crumb="Applications"
-        title="Funnel"
-        sub={`${totalSent} sent - ${totalReplied} replied`}
+        crumb="Отклики"
+        title="Воронка"
+        sub={`${totalSent} отправлено · ${totalReplied} ответов`}
         actions={
           <>
             <div className="tabs viewtabs">
@@ -270,7 +287,7 @@ export function FunnelPage() {
                   <rect x="10" y="4" width="5" height="16" rx="1" />
                   <rect x="17" y="4" width="4" height="16" rx="1" />
                 </svg>
-                Kanban
+                Канбан
               </button>
               <button
                 className={`tab${viewMode === 'list' ? ' act' : ''}`}
@@ -279,7 +296,7 @@ export function FunnelPage() {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
-                List
+                Список
               </button>
             </div>
           </>
@@ -318,7 +335,7 @@ export function FunnelPage() {
             applications.length === 0 ? (
               <Card>
                 <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
-                  No applications yet. Start applying to see your list here.
+                  Откликов пока нет. Начните откликаться — они появятся здесь.
                 </div>
               </Card>
             ) : (
@@ -327,15 +344,15 @@ export function FunnelPage() {
                   <table className="table">
                     <thead>
                       <tr>
-                        <th>Vacancy</th>
-                        <th>Stage</th>
-                        <th>Reference</th>
-                        <th>Actions</th>
+                        <th>Вакансия</th>
+                        <th>Этап</th>
+                        <th>Ссылка</th>
+                        <th>Действия</th>
                       </tr>
                     </thead>
                     <tbody>
                       {applications.map((item) => {
-                        const label = parseVacancy(item.vacancy_ref).title;
+                        const label = vacancyLabel(item);
                         return (
                           <tr key={item.id}>
                             <td>

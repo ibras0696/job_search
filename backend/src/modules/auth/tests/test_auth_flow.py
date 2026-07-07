@@ -11,7 +11,6 @@ import uuid
 import pytest
 from sqlalchemy import update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import ModerationRequest, ModerationStatus, User, UserStatus
 
 pytestmark = pytest.mark.asyncio
@@ -22,7 +21,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _register(client, email: str):
     return await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
 
 

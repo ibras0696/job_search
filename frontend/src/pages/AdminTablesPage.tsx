@@ -15,10 +15,9 @@ import { useSuperadminUsers, useSuperadminOverview } from '@/lib/hooks/useSupera
 import type { SuperadminUser } from '@/lib/api/superadmin';
 
 // ─── AdminTablesPage ──────────────────────────────────────────────────────────
-// MOCK-MOCK (full page, partial real): No generic /admin/tables/* endpoint exists
-// (API_CONTRACT.md "No endpoint exists"). The Users tab is wired to the real
-// GET /superadmin/users. All other entity tabs (applications, vacancies,
-// credentials, auditlog) show placeholders - no browseable table endpoint exists.
+// Users tab: wired to GET /superadmin/users (real data).
+// Other entity tabs (applications, vacancies, credentials, auditlog): no generic
+// /admin/tables/{entity} endpoint; those tabs show an empty state until added.
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -160,7 +159,7 @@ function UsersTable({
   );
 }
 
-// ─── Placeholder for non-Users entities (MOCK-MOCK: no endpoint) ──────────────
+// ─── Placeholder for entity tabs without a browse endpoint ───────────────────
 
 function EntityPlaceholder({ entity }: { entity: EntityType }) {
   const labels: Record<EntityType, string> = {
@@ -172,15 +171,14 @@ function EntityPlaceholder({ entity }: { entity: EntityType }) {
   };
 
   return (
-    // MOCK-MOCK: no /admin/tables/{entity} endpoint exists (API_CONTRACT.md)
-    <Card data-mock="MOCK-MOCK">
+    <Card>
       <div className="empty">
         <div className="empty-icon">
           <Briefcase size={26} color="var(--faint)" />
         </div>
         <h4>{labels[entity]}</h4>
         <p style={{ color: 'var(--muted)', fontSize: 13 }}>
-          Нет endpoint для просмотра таблицы {labels[entity]} (API_CONTRACT.md)
+          Просмотр таблицы {labels[entity]} появится после добавления endpoint
         </p>
       </div>
     </Card>
@@ -201,10 +199,8 @@ export function AdminTablesPage() {
   const totalUsers = overviewEnvelope?.data?.total_users ?? users.length;
   const totalApps = overviewEnvelope?.data?.total_applications;
 
-  // MOCK-MOCK: entity counts for non-user entities - no endpoint exists (API_CONTRACT.md)
   const entityTabs: EntityTab[] = [
     { id: 'users', label: 'Users', count: String(totalUsers), icon: <Users size={15} /> },
-    // MOCK-MOCK counts below: no /superadmin/tables/counts endpoint
     { id: 'applications', label: 'Applications', count: totalApps != null ? String(totalApps) : '-', icon: <Lightning size={15} /> },
     { id: 'vacancies', label: 'Vacancies', count: '-', icon: <MagnifyingGlass size={15} /> },
     { id: 'credentials', label: 'Credentials', count: '-', icon: <Lock size={15} /> },

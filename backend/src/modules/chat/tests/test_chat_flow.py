@@ -12,7 +12,6 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select, update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 from src.modules.chat.assistant import AssistantReply
 
@@ -24,7 +23,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(
@@ -65,7 +64,9 @@ async def test_start_post_message_and_history(client, db_session, random_email, 
     await _llm_credential(client, auth)
     conversation_id = await _start_conversation(client, auth, "Senior backend roles")
 
-    async def _fake_reply(*, history, provider, api_key, base_url=None):
+    async def _fake_reply(
+        *, history, provider, api_key, base_url=None, resume_context=None  # noqa: ARG001
+    ):
         # The user turn we just posted is the last item in the history.
         assert history[-1].role == "user"
         assert history[-1].content == "Find me Python backend roles."
@@ -115,6 +116,14 @@ async def test_post_message_without_llm_credential_fails(client, db_session, ran
     )
     assert res.status_code == 400
     assert res.json()["error"]["code"] == "llm_credential_missing"
+
+    res = await client.get(
+        f"/api/v1/chat/conversations/{conversation_id}", headers=auth
+    )
+    assert res.status_code == 200
+    messages = res.json()["data"]["messages"]
+    assert [m["role"] for m in messages] == ["user"]
+    assert messages[0]["content"] == "Hello?"
 
 
 async def test_delete_soft_deletes_conversation(client, db_session, random_email):

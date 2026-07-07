@@ -49,3 +49,51 @@ class ResumeAnalysisResult(BaseModel):
     id: str
     model: str
     fields: dict
+
+
+class ResumeAuthorRequest(BaseModel):
+    """POST /resumes/author body - free text about the candidate that the AI
+    turns into the structured canonical resume (TZ §5.5)."""
+
+    free_text: str = Field(min_length=20, max_length=20000)
+    # Which resume to write into; omit to target (or create) the default one.
+    resume_id: str | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+
+
+class ResumePlatformStatus(BaseModel):
+    """One resume platform + whether the owner has it connected (GET /resumes/platforms)."""
+
+    name: str
+    label: str
+    can_read: bool
+    can_write: bool
+    connected: bool
+
+
+class PlatformResumeView(BaseModel):
+    """A resume as it exists on a platform (POST /resumes/platforms/{name}/pull)."""
+
+    platform: str
+    label: str
+    hash: str | None
+    title: str
+    role: str
+    skills: list[str]
+    experience: list[dict]
+    education: list[dict]
+    experience_years: int
+
+
+class PlatformSyncRequest(BaseModel):
+    """Body for platform import/push - which canonical resume to sync (default if omitted)."""
+
+    resume_id: str | None = None
+
+
+class PlatformPushResult(BaseModel):
+    """POST /resumes/platforms/{name}/push result."""
+
+    ok: bool
+    hash: str | None = None
+    detail: str | None = None

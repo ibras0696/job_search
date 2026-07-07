@@ -55,9 +55,4 @@ export type {
   SendMessagePayload,
 } from './chat';
 export { complianceApi } from './compliance';
-export type {
-  ConsentType,
-  Consent,
-  ConsentPayload,
-  AuditEntry,
-} from './compliance';
+export type { AuditEntry } from './compliance';

@@ -15,10 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from src.common.exceptions import ForbiddenError
 from src.modules.ai.cover_letter import generate_cover_letter
-from src.modules.compliance.domain.rules import ConsentState, is_consent_active
-from src.modules.compliance.repository import ComplianceRepository
+from src.modules.ai.usage import TASK_AUTOPILOT_COVER, track_ai_usage
 from src.modules.compliance.service import ComplianceService
 from src.modules.notifications.service import NotificationsService
 from src.modules.resumes.llm_credential import resolve_llm_credential
@@ -30,12 +28,10 @@ from src.modules.sources.source_credential import (
 
 if TYPE_CHECKING:
     import uuid
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from src.modules.compliance.domain.consent_types import ConsentType
-    from src.modules.compliance.models import Consent
     from src.modules.notifications.models import NotificationType
     from src.modules.sources.connectors.base import ApplyResult
 
@@ -46,14 +42,6 @@ class CoverLetterDraft:
 
     text: str
     model: str
-
-
-class ConsentGuard(Protocol):
-    """Gate the pipeline behind active 152-FZ consents (TZ §10)."""
-
-    async def ensure_consents(
-        self, session: AsyncSession, owner_id: uuid.UUID, consents: Iterable[ConsentType]
-    ) -> None: ...
 
 
 class CoverLetterWriter(Protocol):
@@ -110,29 +98,6 @@ class Auditor(Protocol):
     ) -> None: ...
 
 
-class ComplianceConsentGuard:
-    """Default consent guard - loads consents in the caller's UoW, gate is pure.
-
-    Reads the consent rows on the pipeline's own session (so the check shares the
-    business transaction) and delegates each decision to the compliance domain
-    (``is_consent_active``), reusing the existing rule rather than re-deriving it.
-    Raising ``ForbiddenError`` with the shared ``consent_required`` code keeps the
-    contract identical to the compliance service's own gate.
-    """
-
-    async def ensure_consents(
-        self, session: AsyncSession, owner_id: uuid.UUID, consents: Iterable[ConsentType]
-    ) -> None:
-        rows = await ComplianceRepository(session).list_consents(owner_id)
-        states = _consent_states(rows)
-        for consent_type in consents:
-            if not is_consent_active(states, consent_type):
-                raise ForbiddenError(
-                    f"An active {consent_type.value!r} consent is required to apply.",
-                    code="consent_required",
-                )
-
-
 class AiCoverLetterWriter:
     """Default cover-letter writer - resolves the LLM key, calls the ai boundary.
 
@@ -151,14 +116,32 @@ class AiCoverLetterWriter:
         vacancy_text: str,
     ) -> CoverLetterDraft:
         cred = await resolve_llm_credential(session, owner_id)
-        letter = await generate_cover_letter(
-            resume_content=resume_content,
-            vacancy_title=vacancy_title,
-            vacancy_text=vacancy_text,
+        async with track_ai_usage(
+            user_id=owner_id,
+            task=TASK_AUTOPILOT_COVER,
             provider=cred.provider,
-            api_key=cred.api_key,
-            base_url=cred.base_url,
-        )
+            model=cred.model or cred.provider,
+            input_chars=len(resume_content) + len(vacancy_text),
+            used_platform_key=cred.is_platform,
+        ) as usage:
+            llm_kwargs = {}
+            if cred.model:
+                llm_kwargs["model"] = cred.model
+            if cred.account_id:
+                llm_kwargs["account_id"] = cred.account_id
+            if cred.session_token:
+                llm_kwargs["session_token"] = cred.session_token
+            letter = await generate_cover_letter(
+                resume_content=resume_content,
+                vacancy_title=vacancy_title,
+                vacancy_text=vacancy_text,
+                provider=cred.provider,
+                api_key=cred.api_key,
+                base_url=cred.base_url,
+                **llm_kwargs,
+            )
+            usage["output_chars"] = len(letter.text)
+            usage["model"] = letter.model
         return CoverLetterDraft(text=letter.text, model=letter.model)
 
 
@@ -222,15 +205,3 @@ class ServiceAuditor:
         await self._compliance.record_event(
             owner_id, action, entity_type, entity_id, meta
         )
-
-
-def _consent_states(consents: Iterable[Consent]) -> list[ConsentState]:
-    """Project ORM consent rows to pure domain states (mirrors compliance service)."""
-    return [
-        ConsentState(
-            consent_type=c.consent_type,
-            granted=c.granted,
-            revoked=c.revoked_at is not None,
-        )
-        for c in consents
-    ]

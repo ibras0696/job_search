@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi } from '@/lib/api/settings';
-import type { UpdateProfilePayload } from '@/lib/api/settings';
-
-// Hook for GET /api/v1/users/me - fetch current user profile.
+import type { ChangePasswordPayload, UpdateProfilePayload } from '@/lib/api/settings';
 
 export function useMe() {
   return useQuery({
@@ -12,13 +10,24 @@ export function useMe() {
   });
 }
 
-// Hook for PATCH /api/v1/users/me - update display_name etc.
-
 export function useUpdateMe() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: UpdateProfilePayload) =>
       settingsApi.updateMe(data).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['users', 'me'] }),
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (data: ChangePasswordPayload) =>
+      settingsApi.changePassword(data).then((r) => r.data),
+  });
+}
+
+export function useDeleteMe() {
+  return useMutation({
+    mutationFn: () => settingsApi.deleteMe().then((r) => r.data),
   });
 }

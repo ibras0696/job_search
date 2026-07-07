@@ -24,6 +24,7 @@ from src.modules.sources.connectors.base import (
 _API_BASE_URL = "https://api.hh.ru"
 _SEARCH_PATH = "/vacancies"
 _NEGOTIATIONS_PATH = "/negotiations"
+_ME_PATH = "/me"
 _DEFAULT_PER_PAGE = 20
 _TIMEOUT_SECONDS = 15.0
 
@@ -36,13 +37,17 @@ class HHConnector(SourceConnector):
         can_read=True, can_apply=True, requires_oauth=True, rate_limit_per_min=30
     )
     onboarding = SourceOnboarding(
-        auth_type="token",
+        auth_type="oauth2",
         setup_url="https://dev.hh.ru/admin",
         docs_url="https://github.com/hhru/api/blob/master/docs/authorization.md",
-        required_fields=["api_key"],
+        required_fields=["api_key", "hh_resume_id"],
         instructions=(
-            "Создайте приложение на dev.hh.ru, получите access token и вставьте его сюда. "
-            "Токен хранится зашифрованным и используется для поиска и откликов."
+            "Нужен OAuth access_token соискателя (не работодателя) и ID резюме.\n"
+            "1. Зарегистрируйте приложение на dev.hh.ru → «Мои приложения»\n"
+            "2. Пройдите OAuth-авторизацию: GET /oauth/authorize?client_id=...&response_type=code\n"
+            "   затем POST /oauth/token с code + client_secret\n"
+            "3. Скопируйте access_token из ответа (действует 14 дней)\n"
+            "4. ID резюме — последняя часть URL вашего резюме: hh.ru/resume/{ID}"
         ),
     )
 
@@ -55,11 +60,26 @@ class HHConnector(SourceConnector):
 
     async def apply(self, vacancy_id: str, cover: str | None, *, credential: Any) -> ApplyResult:
         """Send a negotiation (application) to hh.ru for ``vacancy_id``."""
-        body: dict[str, Any] = {"vacancy_id": vacancy_id}
+        resume_id = _resume_id(credential)
+        if not resume_id:
+            raise BadRequestError(
+                "Add hh_resume_id from your hh.ru applicant resume before applying.",
+                code="hh_resume_id_missing",
+            )
+        body: dict[str, Any] = {"vacancy_id": vacancy_id, "resume_id": resume_id}
         if cover:
             body["message"] = cover
-        payload = await self._post(_NEGOTIATIONS_PATH, json=body, credential=credential)
+        payload = await self._post_form(_NEGOTIATIONS_PATH, data=body, credential=credential)
         return ApplyResult(ok=True, external_ref=str(payload.get("id") or vacancy_id))
+
+    async def healthcheck(self, *, api_key: str) -> tuple[bool, str]:
+        """Validate that the token belongs to an hh.ru applicant-compatible account."""
+        credential = type("HHHealthCredential", (), {"api_key": api_key})()
+        payload = await self._get(_ME_PATH, params={}, credential=credential)
+        user_type = str(payload.get("user_type") or payload.get("type") or "").lower()
+        if user_type and user_type not in {"applicant", "соискатель"}:
+            return False, "HH token is not an applicant token."
+        return True, "HH token accepted."
 
     async def _get(
         self, path: str, *, params: dict[str, Any], credential: Any
@@ -70,11 +90,11 @@ class HHConnector(SourceConnector):
             response = await http.get(path, params=params, headers=_auth_headers(credential))
         return _parse_json(response)
 
-    async def _post(self, path: str, *, json: dict[str, Any], credential: Any) -> dict[str, Any]:
+    async def _post_form(self, path: str, *, data: dict[str, Any], credential: Any) -> dict[str, Any]:
         async with httpx.AsyncClient(
             base_url=_API_BASE_URL, timeout=_TIMEOUT_SECONDS
         ) as http:
-            response = await http.post(path, json=json, headers=_auth_headers(credential))
+            response = await http.post(path, data=data, headers=_auth_headers(credential))
         return _parse_json(response)
 
 
@@ -85,6 +105,19 @@ def _auth_headers(credential: Any) -> dict[str, str]:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     return headers
+
+
+def _resume_id(credential: Any) -> str:
+    """Read the hh resume id from encrypted payload or public meta."""
+    payload = getattr(credential, "payload", {}) or {}
+    meta = getattr(credential, "meta", {}) or {}
+    return str(
+        payload.get("hh_resume_id")
+        or payload.get("resume_id")
+        or meta.get("hh_resume_id")
+        or meta.get("resume_id")
+        or ""
+    ).strip()
 
 
 def _build_search_params(query: SearchQuery) -> dict[str, Any]:
@@ -106,12 +139,16 @@ def _build_search_params(query: SearchQuery) -> dict[str, Any]:
 def _to_vacancy(item: dict[str, Any]) -> VacancyDTO:
     """Normalise one hh.ru vacancy item into a ``VacancyDTO``."""
     employer = item.get("employer") or {}
+    salary = item.get("salary") or {}
     return VacancyDTO(
         source="hh",
         external_id=str(item.get("id", "")),
         title=str(item.get("name", "")),
         company=employer.get("name"),
         url=item.get("alternate_url") or item.get("url"),
+        salary_from=salary.get("from"),
+        salary_to=salary.get("to"),
+        currency=salary.get("currency"),
         raw=item,
     )
 
@@ -119,8 +156,29 @@ def _to_vacancy(item: dict[str, Any]) -> VacancyDTO:
 def _parse_json(response: httpx.Response) -> dict[str, Any]:
     """Raise a typed error on a non-2xx hh.ru response, else return the JSON body."""
     if response.status_code >= 400:
+        detail = _error_detail(response)
         raise BadRequestError(
-            f"hh.ru request failed with status {response.status_code}.",
+            f"hh.ru request failed with status {response.status_code}: {detail}",
             code="source_request_failed",
         )
-    return response.json()
+    if response.headers.get("Location"):
+        return {"id": response.headers["Location"].rstrip("/").split("/")[-1]}
+    if not response.content:
+        return {}
+    try:
+        return response.json()
+    except ValueError:
+        return {"id": response.text.strip()}
+
+
+def _error_detail(response: httpx.Response) -> str:
+    try:
+        payload = response.json()
+    except ValueError:
+        return response.text[:240] or "empty response"
+    errors = payload.get("errors")
+    if isinstance(errors, list) and errors:
+        first = errors[0]
+        if isinstance(first, dict):
+            return str(first.get("value") or first.get("type") or first)
+    return str(payload.get("description") or payload.get("message") or payload)[:240]

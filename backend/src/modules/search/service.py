@@ -1,9 +1,10 @@
 """Application service for the `search` module - use-case orchestration.
 
-POST /search: resolve the user's resume, fetch vacancies from a source connector
-(through the ``SourceConnector`` abstraction, never hh directly - DIP), score each
-against the resume via the pure ``domain/match.py``, and return them ranked by
-score (TZ §5.7, CONVENTIONS §1, §4). No SQL and no scoring math live here.
+POST /search: resolve the user's resume, fetch vacancies from one or more source
+connectors (through the ``SourceConnector`` abstraction, never hh directly - DIP),
+score each against the resume via the pure ``domain/match.py``, and return them
+merged and ranked by score (TZ §5.7, CONVENTIONS §1, §4). No SQL and no scoring
+math live here.
 
 The connector resolver is injected (defaulting to the sources registry) so tests
 mock the external fetch at the abstraction boundary, exactly as CONVENTIONS §5
@@ -14,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.common.exceptions import BadRequestError, ForbiddenError, NotFoundError
+from src.common.exceptions import AppError, BadRequestError, ForbiddenError, NotFoundError
 from src.infrastructure.uow import UnitOfWork
 from src.modules.resumes.repository import ResumesRepository
 from src.modules.search.domain.extract import (
@@ -50,27 +51,54 @@ class SearchService:
         return resolver(source)
 
     async def search(self, owner_id: uuid.UUID, payload: SearchRequest) -> SearchResult:
-        """Fetch + score + rank vacancies for one resume (TZ §5.7)."""
-        resume, credential = await self._load_context(owner_id, payload)
-        connector = self._connector_for(payload.source)
-        self._ensure_readable(connector)
+        """Fetch + score + rank vacancies for one resume across every requested source.
 
-        # Use the owner's source token when present; public listings stay anonymous.
-        vacancies = await connector.search(self._query(payload), credential=credential)
+        Each source is queried independently and the results are merged into one
+        ranked list (TZ §5.7) - a slow or failing source never blocks the others,
+        it just contributes nothing (see ``_fetch_one``).
+        """
+        resume, credentials = await self._load_context(owner_id, payload)
         resume_signals = resume_signals_from_meta(resume.meta, title=resume.title)
-        scored = self._rank(vacancies, resume_signals, limit=payload.limit)
+
+        readable_sources = [s for s in payload.sources if self._connector_for(s).capabilities.can_read]
+        if not readable_sources:
+            raise ForbiddenError(
+                f"None of the selected sources {payload.sources!r} support reading vacancies.",
+                code="source_not_readable",
+            )
+
+        scored: list[ScoredVacancy] = []
+        failed_sources: list[str] = []
+        for source in readable_sources:
+            try:
+                vacancies = await self._fetch_one(source, payload, credentials.get(source))
+            except AppError:
+                # One source rejecting/erroring (e.g. hh.ru's anti-bot 403) must
+                # not wipe out results from the others - skip and keep going.
+                failed_sources.append(source)
+                continue
+            scored.extend(self._score(vacancies, resume_signals))
+        scored.sort(key=lambda item: (-item.score, item.external_id))
 
         return SearchResult(
             resume_id=str(resume.id),
-            source=payload.source,
+            sources=readable_sources,
+            failed_sources=failed_sources,
             total=len(scored),
-            items=scored,
+            items=scored[: payload.limit],
         )
+
+    async def _fetch_one(
+        self, source: str, payload: SearchRequest, credential: SourceCredential | None
+    ) -> list[VacancyDTO]:
+        connector = self._connector_for(source)
+        # Use the owner's source token when present; public listings stay anonymous.
+        return await connector.search(self._query(payload), credential=credential)
 
     async def _load_context(
         self, owner_id: uuid.UUID, payload: SearchRequest
-    ) -> tuple[Resume, SourceCredential | None]:
-        """Load the owner's resume and decrypt the source credential in one read.
+    ) -> tuple[Resume, dict[str, SourceCredential | None]]:
+        """Load the owner's resume and decrypt every requested source's credential.
 
         A missing source credential is not an error - reading public listings is
         anonymous (the connector treats ``None`` as no token).
@@ -80,16 +108,11 @@ class SearchService:
             resume = await ResumesRepository(uow.session).get_owned(parsed, owner_id)
             if resume is None:
                 raise NotFoundError("Resume not found.", code="resume_not_found")
-            credential = await resolve_source_credential(uow.session, owner_id, payload.source)
-            return resume, credential
-
-    @staticmethod
-    def _ensure_readable(connector: SourceConnector) -> None:
-        if not connector.capabilities.can_read:
-            raise ForbiddenError(
-                f"Source {connector.name!r} does not support reading vacancies.",
-                code="source_not_readable",
-            )
+            credentials = {
+                source: await resolve_source_credential(uow.session, owner_id, source)
+                for source in payload.sources
+            }
+            return resume, credentials
 
     @staticmethod
     def _query(payload: SearchRequest) -> SearchQuery:
@@ -102,9 +125,7 @@ class SearchService:
         )
 
     @staticmethod
-    def _rank(
-        vacancies: list[VacancyDTO], resume_signals: ResumeSignals, *, limit: int
-    ) -> list[ScoredVacancy]:
+    def _score(vacancies: list[VacancyDTO], resume_signals: ResumeSignals) -> list[ScoredVacancy]:
         scored: list[ScoredVacancy] = []
         for vacancy in vacancies:
             vacancy_signals = vacancy_signals_from_raw(title=vacancy.title, raw=vacancy.raw)
@@ -116,13 +137,14 @@ class SearchService:
                     title=vacancy.title,
                     company=vacancy.company,
                     url=vacancy.url,
+                    salary_from=vacancy.salary_from,
+                    salary_to=vacancy.salary_to,
+                    currency=vacancy.currency,
                     score=result.score,
                     reasons=result.reasons,
                 )
             )
-        # Highest score first; stable external_id tiebreak keeps ordering deterministic.
-        scored.sort(key=lambda item: (-item.score, item.external_id))
-        return scored[:limit]
+        return scored
 
     @staticmethod
     def _parse_uuid(value: str):

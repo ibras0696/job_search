@@ -33,6 +33,11 @@ wiring a page, trust THIS file, not the old `lib/api/*.ts` types.
 - `POST /applications/apply` REQ `{ resume_id, source, vacancy_id, vacancy_title, vacancy_text, cover_letter?, auto_apply }` → application
 - `GET /applications/funnel` → `{ counts: { draft, sent, viewed, replied, invited, rejected, failed }, total }`
 
+### autopilot
+- `GET /autopilot/settings` → `{ enabled, resume_id, role, salary_from, stack, remote_only, daily_limit, cover_tone:'business'|'friendly'|'brief', sources, followup_enabled, followup_days, followup_max_attempts, followup_mode:'suggest'|'auto' }`
+- `PATCH /autopilot/settings` REQ partial same fields → settings
+- `POST /autopilot/run` REQ `{ mode:'preview'|'draft'|'send', limit? }` → `{ mode, resume_id, daily_limit, sent_today, candidates:[{ source, external_id, title, company, url, score, reasons }], applications:[{ source, external_id, vacancy_ref, action, application_id, stage }], skipped:[{ source, external_id, vacancy_ref, reason }] }`
+
 ### resumes
 - `GET /resumes` → `[{ id, title, source_kind:'upload'|'text', file_ref, raw_text, meta, is_default }]`
 - `POST /resumes` REQ `{ title, source_kind, file_ref?, raw_text?, meta, is_default }` → resume
@@ -44,6 +49,7 @@ wiring a page, trust THIS file, not the old `lib/api/*.ts` types.
 ### credentials  (source platform keys AND llm keys — filter by `kind`)
 - `GET /credentials` → `[{ id, kind:'source'|'llm', provider, masked, is_valid, meta }]`
 - `POST /credentials` REQ `{ kind, provider, payload:{...secret...}, meta }` → credential (secret never returned; `masked` is `••••last4`)
+- `POST /credentials/import-openai` REQ `{ raw }` → OpenAI llm credential parsed from JSON (`api_key`/`key`/`token`, optional `base_url`, `model`, `organization`)
 - `PATCH /credentials/{id}` REQ `{ payload?, meta? }` → credential
 - `DELETE /credentials/{id}` → `{}`
 - `POST /credentials/{id}/test` → `{ id, is_valid, detail }`
@@ -91,8 +97,16 @@ wiring a page, trust THIS file, not the old `lib/api/*.ts` types.
 - `POST /superadmin/users/{id}/approve` → user
 - `POST /superadmin/users/{id}/block` REQ `{ reason? }` → user
 - `POST /superadmin/users/{id}/unblock` → user
+- `GET /superadmin/ai-providers` → `[{ id, provider, label, masked, is_valid, enabled, is_default, meta }]`
+- `POST /superadmin/ai-providers` REQ `{ provider, label, payload:{ api_key }, meta?, enabled?, is_default? }` → platform AI provider
+- `POST /superadmin/ai-providers/import-openai` REQ `{ raw, label?, enabled?, is_default? }` → platform OpenAI provider parsed from JSON
+- `PATCH /superadmin/ai-providers/{id}` REQ `{ label?, payload?, meta?, enabled?, is_default? }` → platform AI provider
+- `DELETE /superadmin/ai-providers/{id}` → `{}`
+- `POST /superadmin/ai-providers/{id}/test` → `{ id, is_valid, detail }`
+- `GET /superadmin/ai-analytics/overview` → `{ total_calls, ok_calls, failed_calls, input_chars, output_chars, tokens_in, tokens_out, platform_key_calls, by_task, by_provider }`
+- `GET /superadmin/ai-analytics/by-user` → `[{ user_id, email, calls, input_chars, output_chars, tokens_in, tokens_out, last_used_at }]`
+- `GET /superadmin/ai-analytics/events` → `[{ id, user_id, email, task, provider, model, input_chars, output_chars, tokens_in, tokens_out, latency_ms, ok, error_code, used_platform_key, created_at }]`
 
 ## No endpoint exists (keep as documented MOCK-MOCK)
 - Analytics time-series (line chart) and per-platform breakdown — no `/analytics/timeseries` or `/by-platform`. Keep mock, marked.
-- Autopilot configuration/run — no `/autopilot` endpoint at all. The whole AutopilotPage stays mock.
 - Admin: arbitrary "tables" browser, "security" log — no generic endpoint. Keep mock except where `/superadmin/*` covers it.

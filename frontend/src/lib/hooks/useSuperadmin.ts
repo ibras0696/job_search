@@ -63,6 +63,53 @@ export function useUnblockUser() {
   });
 }
 
+// ─── Platform analytics ───────────────────────────────────────────────────────
+
+export function useAdminAnalyticsByPlatform() {
+  return useQuery({
+    queryKey: ['superadmin', 'analytics', 'by-platform'],
+    queryFn: () => superadminApi.analyticsByPlatform().then((r) => r.data),
+    staleTime: 60_000,
+  });
+}
+
+// ─── AI analytics ────────────────────────────────────────────────────────────
+
+export function useAdminAiOverview() {
+  return useQuery({
+    queryKey: ['superadmin', 'ai-analytics', 'overview'],
+    queryFn: () => superadminApi.aiAnalyticsOverview().then((r) => r.data),
+    staleTime: 30_000,
+  });
+}
+
+export function useAdminAiByUser(limit = 20) {
+  return useQuery({
+    queryKey: ['superadmin', 'ai-analytics', 'by-user', limit],
+    queryFn: () => superadminApi.aiAnalyticsByUser({ limit }).then((r) => r.data),
+    staleTime: 30_000,
+  });
+}
+
+export function useAdminAiEvents(limit = 50) {
+  return useQuery({
+    queryKey: ['superadmin', 'ai-analytics', 'events', limit],
+    queryFn: () => superadminApi.aiAnalyticsEvents({ limit }).then((r) => r.data),
+    staleTime: 30_000,
+  });
+}
+
+// ─── Per-user analytics ───────────────────────────────────────────────────────
+
+export function useAdminUserAnalytics(userId: string) {
+  return useQuery({
+    queryKey: ['superadmin', 'users', userId, 'analytics'],
+    queryFn: () => superadminApi.userAnalytics(userId).then((r) => r.data),
+    staleTime: 60_000,
+    enabled: !!userId,
+  });
+}
+
 // ─── Audit log (GET /compliance/audit) ───────────────────────────────────────
 // Using direct client call here (not via compliance.ts which has wrong types for
 // this endpoint - the contract audit entries differ from consent records).

@@ -31,6 +31,8 @@ class SourceCredential:
     provider: str
     api_key: str
     base_url: str | None
+    payload: dict[str, str]
+    meta: dict[str, str]
 
 
 async def resolve_source_credential(
@@ -52,6 +54,8 @@ async def resolve_source_credential(
         provider=cred.provider,
         api_key=payload.get(SECRET_FIELD, ""),
         base_url=cred.meta.get("base_url"),
+        payload=payload,
+        meta=cred.meta,
     )
 
 

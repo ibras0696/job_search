@@ -20,6 +20,7 @@ from src.modules.chat.schemas import (
     ConversationView,
     PostMessageRequest,
     StartConversationRequest,
+    UpdateConversationRequest,
 )
 from src.modules.chat.service import ChatService
 
@@ -54,6 +55,19 @@ async def get_conversation(
 ) -> ApiResponse[ConversationView]:
     """Fetch one owned conversation with its ordered messages (TZ §7.5)."""
     view = await _service.get(current.user_id, conversation_id)
+    return ApiResponse[ConversationView].success(data=view)
+
+
+@router.patch(
+    "/conversations/{conversation_id}", response_model=ApiResponse[ConversationView]
+)
+async def update_conversation(
+    conversation_id: uuid.UUID,
+    payload: UpdateConversationRequest,
+    current: CurrentUserDep,
+) -> ApiResponse[ConversationView]:
+    """Update conversation title or resume context (TZ §7.5)."""
+    view = await _service.update(current.user_id, conversation_id, payload)
     return ApiResponse[ConversationView].success(data=view)
 
 

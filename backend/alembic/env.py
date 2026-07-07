@@ -17,8 +17,10 @@ from src.common.base_model import Base
 from src.config import settings
 
 # Import module models so their tables register on Base.metadata.
+from src.modules.ai import models as _ai_models  # noqa: F401
 from src.modules.applications import models as _applications_models  # noqa: F401
 from src.modules.auth import models as _auth_models  # noqa: F401
+from src.modules.autopilot import models as _autopilot_models  # noqa: F401
 from src.modules.chat import models as _chat_models  # noqa: F401
 from src.modules.compliance import models as _compliance_models  # noqa: F401
 from src.modules.credentials import models as _credentials_models  # noqa: F401

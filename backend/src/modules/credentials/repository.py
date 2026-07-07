@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from src.modules.credentials.models import Credential
+from src.modules.credentials.models import Credential, CredentialKind, PlatformAiProvider
 
 if TYPE_CHECKING:
     import uuid
@@ -43,3 +43,64 @@ class CredentialsRepository:
         self.session.add(credential)
         await self.session.flush()
         return credential
+
+    async def clear_owner_llm_defaults(
+        self, owner_id: uuid.UUID, *, except_id: uuid.UUID | None = None
+    ) -> None:
+        """Unset the user's default LLM credential, optionally keeping one."""
+        stmt = update(Credential).where(
+            Credential.owner_id == owner_id,
+            Credential.kind == CredentialKind.LLM,
+            Credential.is_default.is_(True),
+            Credential.is_deleted.is_(False),
+        )
+        if except_id is not None:
+            stmt = stmt.where(Credential.id != except_id)
+        await self.session.execute(stmt.values(is_default=False))
+
+
+class PlatformAiRepository:
+    """DB access for platform-wide AI provider keys (superadmin-managed)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_all(self) -> Sequence[PlatformAiProvider]:
+        result = await self.session.execute(
+            select(PlatformAiProvider)
+            .where(PlatformAiProvider.is_deleted.is_(False))
+            .order_by(PlatformAiProvider.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def get(self, provider_id: uuid.UUID) -> PlatformAiProvider | None:
+        result = await self.session.execute(
+            select(PlatformAiProvider).where(
+                PlatformAiProvider.id == provider_id,
+                PlatformAiProvider.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_default(self) -> PlatformAiProvider | None:
+        """The enabled default provider used as the platform AI fallback."""
+        result = await self.session.execute(
+            select(PlatformAiProvider).where(
+                PlatformAiProvider.is_deleted.is_(False),
+                PlatformAiProvider.enabled.is_(True),
+                PlatformAiProvider.is_default.is_(True),
+            )
+        )
+        return result.scalars().first()
+
+    async def clear_defaults(self, *, except_id: uuid.UUID | None = None) -> None:
+        """Unset is_default on all rows (optionally keeping one) - single default."""
+        stmt = update(PlatformAiProvider).where(PlatformAiProvider.is_default.is_(True))
+        if except_id is not None:
+            stmt = stmt.where(PlatformAiProvider.id != except_id)
+        await self.session.execute(stmt.values(is_default=False))
+
+    async def add(self, provider: PlatformAiProvider) -> PlatformAiProvider:
+        self.session.add(provider)
+        await self.session.flush()
+        return provider

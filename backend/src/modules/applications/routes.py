@@ -44,7 +44,7 @@ async def create_application(
 async def apply_application(
     payload: ApplicationApply, current: CurrentUserDep
 ) -> ApiResponse[ApplicationView]:
-    """Run the end-to-end apply pipeline: consent -> cover letter -> send -> funnel (TZ §9)."""
+    """Run the end-to-end apply pipeline: cover letter -> send -> funnel (TZ §9)."""
     view = await _service.apply(current.user_id, payload)
     return ApiResponse[ApplicationView].success(data=view)
 

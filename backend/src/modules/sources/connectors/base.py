@@ -24,9 +24,9 @@ class SourceCapabilities:
 class SourceOnboarding:
     """Connection instructions surfaced to the UI by `GET /sources` (TZ §8.5)."""
 
-    auth_type: str  # oauth2 | api_key | login
-    setup_url: str
-    docs_url: str
+    auth_type: str  # oauth2 | api_key | none
+    setup_url: str | None = None
+    docs_url: str | None = None
     required_fields: list[str] = field(default_factory=list)
     instructions: str = ""
 
@@ -51,6 +51,9 @@ class VacancyDTO:
     title: str
     company: str | None = None
     url: str | None = None
+    salary_from: int | None = None
+    salary_to: int | None = None
+    currency: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
 

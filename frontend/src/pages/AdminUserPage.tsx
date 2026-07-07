@@ -14,6 +14,7 @@ import {
   useApproveUser,
   useBlockUser,
   useUnblockUser,
+  useAdminUserAnalytics,
 } from '@/lib/hooks/useSuperadmin';
 import type { SuperadminUser } from '@/lib/api/superadmin';
 import { useState } from 'react';
@@ -21,16 +22,7 @@ import { useState } from 'react';
 // ─── AdminUserPage - wired to GET /superadmin/users ──────────────────────────
 // With :id -> find user in list and show detail + approve/block/unblock actions.
 // Without :id -> show full user list (same data source).
-// No per-user KPIs/funnel/activity endpoint exists -> those sections stay MOCK-MOCK.
-
-// ─── MOCK-MOCK: per-user KPIs ─────────────────────────────────────────────────
-// Reason: no /superadmin/users/{id}/kpis endpoint exists (API_CONTRACT.md).
-const MOCK_MOCK_kpis = [
-  { value: '-', label: 'Откликов' },
-  { value: '-', label: 'Ответов' },
-  { value: '-', label: 'Интервью' },
-  { value: '-', label: 'AI-вызовов' },
-];
+// Per-user KPIs and funnel from GET /superadmin/users/{id}/analytics.
 
 // ─── Status badge ────────────────────────────────────────────────────────────
 
@@ -127,19 +119,90 @@ function ProfileCard({
   );
 }
 
-// ─── KPI row (MOCK-MOCK: no per-user stats endpoint) ──────────────────────────
+// ─── KPI row + stage breakdown (GET /superadmin/users/{id}/analytics) ────────
 
-function UserKpis() {
-  return (
-    // MOCK-MOCK: per-user KPIs - no /superadmin/users/{id}/kpis endpoint exists (API_CONTRACT.md)
-    <div className="u-kpis" data-mock="MOCK-MOCK">
-      {MOCK_MOCK_kpis.map((kpi) => (
-        <div key={kpi.label} className="card u-kpi">
-          <div className="v" style={{ color: 'var(--faint)' }}>{kpi.value}</div>
-          <div className="l">{kpi.label}</div>
+function UserAnalyticsSection({ userId }: { userId: string }) {
+  const { data: envelope, isLoading, isError } = useAdminUserAnalytics(userId);
+  const analytics = envelope?.data;
+
+  if (isLoading) {
+    return (
+      <>
+        <div className="u-kpis">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="card u-kpi">
+              <Skeleton height={28} width="60%" style={{ margin: '0 auto 6px' }} />
+              <Skeleton height={12} width="50%" style={{ margin: '0 auto' }} />
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+        <Card style={{ marginBottom: 18 }}>
+          <div className="adm-card-core">
+            <Skeleton height={70} />
+          </div>
+        </Card>
+      </>
+    );
+  }
+
+  if (isError || !analytics) {
+    return (
+      <Card style={{ marginBottom: 18 }}>
+        <div className="adm-card-core" style={{ color: 'var(--muted)', fontSize: 13 }}>
+          {isError ? 'Ошибка загрузки статистики пользователя' : 'Нет данных'}
+        </div>
+      </Card>
+    );
+  }
+
+  const stageEntries = Object.entries(analytics.by_stage).sort((a, b) => b[1] - a[1]);
+  const topStages = stageEntries.slice(0, 2);
+
+  const kpis = [
+    { value: String(analytics.sent_total), label: 'Откликов всего' },
+    { value: `${Math.round(analytics.reply_rate * 100)}%`, label: 'Ответов' },
+    ...(topStages[0] ? [{ value: String(topStages[0][1]), label: topStages[0][0] }] : []),
+    ...(topStages[1] ? [{ value: String(topStages[1][1]), label: topStages[1][0] }] : []),
+  ];
+
+  return (
+    <>
+      <div className="u-kpis">
+        {kpis.map((kpi) => (
+          <div key={kpi.label} className="card u-kpi">
+            <div className="v">{kpi.value}</div>
+            <div className="l">{kpi.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {stageEntries.length > 0 && (
+        <Card style={{ marginBottom: 18 }}>
+          <div className="adm-card-core">
+            <h2 className="adm-card-h">Воронка по стадиям</h2>
+            <div className="adm-card-sub">количество заявок на каждой стадии</div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Стадия</th>
+                    <th>Кол-во</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stageEntries.map(([stage, count]) => (
+                    <tr key={stage}>
+                      <td>{stage}</td>
+                      <td className="mono">{count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </Card>
+      )}
+    </>
   );
 }
 
@@ -192,14 +255,7 @@ function UserDetail({ user }: { user: SuperadminUser }) {
         />
 
         <section>
-          <UserKpis />
-
-          {/* MOCK-MOCK: funnel and activity - no per-user detail endpoints exist (API_CONTRACT.md) */}
-          <Card data-mock="MOCK-MOCK" style={{ marginBottom: 18 }}>
-            <div className="adm-card-core" style={{ padding: '24px', color: 'var(--muted)', fontSize: 13, textAlign: 'center' }}>
-              <p>Детальная статистика (воронка, активность) недоступна - нет endpoint для /superadmin/users/{'{id}'}/stats</p>
-            </div>
-          </Card>
+          <UserAnalyticsSection userId={user.id} />
         </section>
       </div>
     </>

@@ -12,16 +12,21 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/ui';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { useMe, useUpdateMe } from '@/lib/hooks/useSettings';
-import { useCredentials, useCreateCredential, useDeleteCredential, useTestCredential } from '@/lib/hooks/useCredentials';
+import { useMe, useUpdateMe, useChangePassword, useDeleteMe } from '@/lib/hooks/useSettings';
+import { useCredentials, useCreateCredential, useDeleteCredential, useImportOpenAiAccount, useImportOpenAiCredential, usePollOpenAiAccount, useStartOpenAiAccount, useTestCredential, useUpdateCredential } from '@/lib/hooks/useCredentials';
 import type { Credential } from '@/lib/api/credentials';
 
 // SettingsPage - wired to real endpoints per API_CONTRACT.md.
 // Profile: GET/PATCH /api/v1/users/me (real).
 // AI keys: GET/POST/DELETE/test /api/v1/credentials filtered kind=='llm' (real).
 // Theme: ThemeContext (local).
-// Security: MOCK-MOCK (no session/password endpoints exist).
-// Data / 152-FZ: MOCK-MOCK (compliance module stub, no /compliance/export endpoint).
+// Security: POST /auth/change-password (real). Sessions - no endpoint yet.
+// Account: DELETE /users/me (real).
+
+function apiErrorMessage(error: unknown, fallback: string): string {
+  const response = (error as { response?: { data?: { error?: { message?: string } | null } } })?.response;
+  return response?.data?.error?.message ?? (error instanceof Error ? error.message : fallback);
+}
 
 // ─── Profile section ──────────────────────────────────────────────────────────
 
@@ -134,6 +139,7 @@ function ProfileSection() {
 function AiKeyRow({ cred }: { cred: Credential }) {
   const deleteCred = useDeleteCredential();
   const testCred = useTestCredential();
+  const updateCred = useUpdateCredential();
   const [testResult, setTestResult] = useState<{ is_valid: boolean; detail: string | null } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -155,6 +161,12 @@ function AiKeyRow({ cred }: { cred: Credential }) {
         <div style={{ flex: 1 }}>
           <div className="lbl" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {cred.provider}
+            {cred.auth_type === 'openai_account' && (
+              <span style={{ fontSize: 11, color: 'var(--accent)', background: 'var(--accent-soft)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>account</span>
+            )}
+            {cred.is_default && (
+              <span style={{ fontSize: 11, color: 'var(--ink)', background: 'var(--surface2)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>default</span>
+            )}
             {cred.is_valid ? (
               <span style={{ fontSize: 11, color: 'var(--ok)', background: 'rgba(22,179,100,0.12)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>валиден</span>
             ) : (
@@ -167,6 +179,15 @@ function AiKeyRow({ cred }: { cred: Credential }) {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
+          {!cred.is_default && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => updateCred.mutate({ id: cred.id, data: { is_default: true } })}
+              disabled={updateCred.isPending}
+            >
+              По умолчанию
+            </button>
+          )}
           <button
             className="btn btn-secondary btn-sm"
             onClick={handleTest}
@@ -199,23 +220,107 @@ function AiKeyRow({ cred }: { cred: Credential }) {
 
 function AddAiKeyForm({ onDone }: { onDone: () => void }) {
   const createCred = useCreateCredential();
-  const [provider, setProvider] = useState('openai');
+  const importOpenAi = useImportOpenAiCredential();
+  const importOpenAiAccount = useImportOpenAiAccount();
+  const startOpenAiAccount = useStartOpenAiAccount();
+  const pollOpenAiAccount = usePollOpenAiAccount();
+  const testCred = useTestCredential();
+  const [mode, setMode] = useState<AiKeyMode>('api_key');
+  const [provider, setProvider] = useState<AiProvider>('openai');
   const [apiKey, setApiKey] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [model, setModel] = useState('');
+  const [timewebMode, setTimewebMode] = useState<'agent' | 'gateway'>('agent');
+  const [agentId, setAgentId] = useState('');
+  const [rawJson, setRawJson] = useState('');
+  const [accountToken, setAccountToken] = useState('');
+  const [deviceCode, setDeviceCode] = useState('');
+  const [deviceInfo, setDeviceInfo] = useState<{ user_code: string; verification_uri: string; verification_uri_complete: string | null } | null>(null);
   const [error, setError] = useState('');
+  const keyField = AI_KEY_FIELD[provider];
+  const showOpenAiModes = provider === 'openai';
+
+  useEffect(() => {
+    if (!showOpenAiModes && mode !== 'api_key') {
+      setMode('api_key');
+    }
+  }, [mode, showOpenAiModes]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    const meta: Record<string, string> = {};
+    if (mode === 'openai_account') {
+      try {
+        if (accountToken.trim()) {
+          const created = await importOpenAiAccount.mutateAsync({ raw: accountToken.trim(), is_default: true });
+          if (created?.id) await testCred.mutateAsync(created.id);
+          onDone();
+          return;
+        }
+        if (!deviceCode) {
+          const started = await startOpenAiAccount.mutateAsync();
+          if (!started) { setError('Не удалось начать OpenAI login.'); return; }
+          setDeviceCode(started.device_code);
+          setDeviceInfo({
+            user_code: started.user_code,
+            verification_uri: started.verification_uri,
+            verification_uri_complete: started.verification_uri_complete,
+          });
+          return;
+        }
+        const created = await pollOpenAiAccount.mutateAsync({
+          device_code: deviceCode,
+          user_code: deviceInfo?.user_code,
+          is_default: true,
+        });
+        if (!created) { setError('Вход ещё не завершён. Откройте ссылку, введите код и повторите проверку.'); return; }
+        onDone();
+      } catch (err) {
+        setError(apiErrorMessage(err, 'Не удалось подключить OpenAI Account.'));
+      }
+      return;
+    }
+    if (mode === 'openai_json') {
+      if (!rawJson.trim()) { setError('Вставьте JSON с OpenAI Platform API key'); return; }
+      try {
+        const created = await importOpenAi.mutateAsync({ raw: rawJson.trim() });
+        if (created?.id) await testCred.mutateAsync(created.id);
+        onDone();
+      } catch (err) {
+        setError(apiErrorMessage(err, 'Не удалось импортировать API-key JSON. Для ChatGPT/Codex JSON используйте OpenAI Account.'));
+      }
+      return;
+    }
     if (!apiKey.trim()) { setError('Введите API-ключ'); return; }
+    if (baseUrl.trim()) meta.base_url = baseUrl.trim();
+    if (model.trim()) meta.model = model.trim();
+    if (provider === 'timeweb') {
+      meta.mode = timewebMode;
+      if (timewebMode === 'agent') {
+        if (!agentId.trim()) { setError('Для Timeweb agent нужен UUID бота'); return; }
+        meta.agent_id = agentId.trim();
+      }
+      if (timewebMode === 'gateway' && !model.trim()) {
+        setError('Для Timeweb AI Gateway укажите model');
+        return;
+      }
+    }
+    if (provider === 'custom' && !model.trim()) {
+      setError('Для custom OpenAI-compatible укажите model');
+      return;
+    }
     try {
-      await createCred.mutateAsync({
+      const created = await createCred.mutateAsync({
         kind: 'llm',
         provider,
         payload: { api_key: apiKey.trim() },
+        meta,
       });
+      if (created?.id) await testCred.mutateAsync(created.id);
       onDone();
-    } catch {
-      setError('Не удалось добавить ключ. Проверьте правильность.');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Не удалось добавить ключ. Проверьте правильность.'));
     }
   }
 
@@ -223,30 +328,147 @@ function AddAiKeyForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14, padding: '14px 0 0', borderTop: '1px solid var(--border)' }}>
       <div style={{ fontWeight: 600, fontSize: 14 }}>Добавить AI-ключ</div>
       <div className="input-wrap">
-        <label className="input-label">Провайдер</label>
-        <select className="input" value={provider} onChange={(e) => setProvider(e.target.value)}>
-          <option value="openai">OpenAI</option>
-          <option value="anthropic">Anthropic</option>
-          <option value="deepseek">DeepSeek</option>
-          <option value="timeweb">Timeweb Cloud</option>
-          <option value="custom">Custom (OpenAI-совместимый)</option>
+        <LabelWithInfo info="Провайдер определяет формат ключа и дополнительные поля. OpenAI-режимы JSON/Account показываются только для OpenAI.">
+          Провайдер
+        </LabelWithInfo>
+        <select className="input" value={provider} onChange={(e) => setProvider(e.target.value as AiProvider)}>
+          {AI_PROVIDER_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
         </select>
       </div>
+      <div className="tabs" style={{ width: 'fit-content' }}>
+        <button type="button" className={mode === 'api_key' ? 'tab on' : 'tab'} onClick={() => setMode('api_key')}>
+          API Key
+        </button>
+        {showOpenAiModes && (
+          <>
+            <button type="button" className={mode === 'openai_json' ? 'tab on' : 'tab'} onClick={() => setMode('openai_json')}>
+              OpenAI API JSON
+              <InfoTip text='JSON с Platform API key: {"api_key":"sk-...","model":"gpt-4o-mini"}. Не подходит для accessToken/sessionToken.' />
+            </button>
+            <button type="button" className={mode === 'openai_account' ? 'tab on' : 'tab'} onClick={() => setMode('openai_account')}>
+              OpenAI Account
+              <InfoTip text="Codex/ChatGPT account JSON или access token: accessToken, account.id, expires. Это не sk-ключ." />
+            </button>
+          </>
+        )}
+      </div>
+      {mode === 'openai_account' ? (
+        <div className="input-wrap">
+          <LabelWithInfo info="Сюда вставляется JSON аккаунта ChatGPT/Codex с accessToken и account.id, либо один access token. Такой JSON работает через OpenAI Account режим.">
+            OpenAI Account / Codex JSON
+          </LabelWithInfo>
+          <textarea
+            className="input"
+            value={accountToken}
+            onChange={(e) => setAccountToken(e.target.value)}
+            placeholder='{"accessToken":"...","account":{"id":"..."}}'
+            rows={4}
+          />
+          {deviceInfo ? (
+            <div style={{ display: 'grid', gap: 8, color: 'var(--muted)', fontSize: 13 }}>
+              <div>Код: <span className="mono" style={{ color: 'var(--ink)' }}>{deviceInfo.user_code}</span></div>
+              <a className="link" href={deviceInfo.verification_uri_complete ?? deviceInfo.verification_uri} target="_blank" rel="noopener">
+                Открыть OpenAI login
+              </a>
+              <div>После входа нажмите “Проверить вход”.</div>
+            </div>
+          ) : (
+            <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>
+              Вставьте Codex/OpenAI Account JSON или access token. Это не Platform API key.
+            </div>
+          )}
+        </div>
+      ) : mode === 'openai_json' ? (
+        <div className="input-wrap">
+          <LabelWithInfo info='Сюда вставляется только JSON с OpenAI Platform API key, например {"api_key":"sk-...","model":"gpt-4o-mini","base_url":"https://api.openai.com/v1"}. JSON с accessToken надо вставлять во вкладку OpenAI Account.'>
+            JSON с OpenAI Platform API key
+          </LabelWithInfo>
+          <textarea
+            className="input"
+            value={rawJson}
+            onChange={(e) => setRawJson(e.target.value)}
+            placeholder='{"api_key":"sk-...","model":"gpt-4o-mini"}'
+            rows={7}
+            autoFocus
+          />
+          <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>
+            Это только Platform API key из JSON. Для JSON аккаунта ChatGPT/Codex используйте OpenAI Account.
+          </div>
+        </div>
+      ) : (
+        <>
+      {provider === 'timeweb' && (
+        <div className="input-wrap">
+          <LabelWithInfo info="Agent использует UUID бота Timeweb. AI Gateway работает без UUID, но требует model.">
+            Режим Timeweb
+          </LabelWithInfo>
+          <select className="input" value={timewebMode} onChange={(e) => setTimewebMode(e.target.value as 'agent' | 'gateway')}>
+            <option value="agent">Agent - UUID бота</option>
+            <option value="gateway">AI Gateway - model в запросе</option>
+          </select>
+        </div>
+      )}
       <div className="input-wrap">
-        <label className="input-label">API Key</label>
+        <LabelWithInfo info={keyField.help}>{keyField.label}</LabelWithInfo>
         <input
           className="input"
           type="password"
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
-          placeholder="sk-..."
+          placeholder={keyField.placeholder}
           autoFocus
         />
+        <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>{keyField.help}</div>
       </div>
+      {provider === 'timeweb' && timewebMode === 'agent' && (
+        <div className="input-wrap">
+          <LabelWithInfo info="UUID агента Timeweb из кабинета Cloud AI. Нужен только для режима Agent.">
+            UUID бота
+          </LabelWithInfo>
+          <input
+            className="input"
+            value={agentId}
+            onChange={(e) => setAgentId(e.target.value)}
+            placeholder="agent_id"
+          />
+        </div>
+      )}
+      {(provider === 'custom' || provider === 'timeweb' || provider === 'openai' || provider === 'deepseek') && (
+        <div className="input-wrap">
+          <LabelWithInfo info="Имя модели, которое backend передаст провайдеру. Для Timeweb Gateway и Custom обязательно.">
+            Model
+          </LabelWithInfo>
+          <input
+            className="input"
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            placeholder={MODEL_PLACEHOLDER[provider] ?? 'опционально'}
+          />
+        </div>
+      )}
+      {(provider === 'custom' || provider === 'openai' || provider === 'deepseek') && (
+        <div className="input-wrap">
+          <LabelWithInfo info="Base URL нужен для OpenAI-compatible провайдеров и override. Для обычного Anthropic поле не используется.">
+            Base URL
+          </LabelWithInfo>
+          <input
+            className="input"
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder={BASE_URL_PLACEHOLDER[provider] ?? 'https://provider.example.com/v1'}
+          />
+        </div>
+      )}
+        </>
+      )}
       {error && <div style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</div>}
       <div style={{ display: 'flex', gap: 10 }}>
-        <button type="submit" className="btn btn-primary btn-sm" disabled={createCred.isPending}>
-          {createCred.isPending ? 'Сохранение...' : 'Добавить и проверить'}
+        <button type="submit" className="btn btn-primary btn-sm" disabled={createCred.isPending || importOpenAi.isPending || importOpenAiAccount.isPending || testCred.isPending || startOpenAiAccount.isPending || pollOpenAiAccount.isPending}>
+          {mode === 'openai_account'
+            ? accountToken.trim() ? 'Подключить token' : deviceCode ? 'Проверить вход' : 'Начать вход'
+            : createCred.isPending || importOpenAi.isPending || testCred.isPending ? 'Проверка...' : 'Добавить и проверить'}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onDone}>Отмена</button>
       </div>
@@ -304,6 +526,76 @@ function AiProviderSection() {
 
 type ThemeChoice = 'light' | 'dark' | 'auto';
 
+type AiProvider = 'openai' | 'anthropic' | 'deepseek' | 'timeweb' | 'custom';
+type AiKeyMode = 'api_key' | 'openai_json' | 'openai_account';
+
+const AI_PROVIDER_OPTIONS: { value: AiProvider; label: string }[] = [
+  { value: 'openai', label: 'OpenAI' },
+  { value: 'anthropic', label: 'Anthropic' },
+  { value: 'deepseek', label: 'DeepSeek' },
+  { value: 'timeweb', label: 'Timeweb Cloud' },
+  { value: 'custom', label: 'Custom (OpenAI-совместимый)' },
+];
+
+const AI_KEY_FIELD: Record<AiProvider, { label: string; placeholder: string; help: string }> = {
+  openai: {
+    label: 'OpenAI API key',
+    placeholder: 'sk-...',
+    help: 'Platform API key из platform.openai.com. Для ChatGPT/Codex JSON используйте вкладку OpenAI Account.',
+  },
+  anthropic: {
+    label: 'Anthropic API key',
+    placeholder: 'sk-ant-...',
+    help: 'Ключ Anthropic Console. Base URL для обычного Anthropic не нужен.',
+  },
+  deepseek: {
+    label: 'DeepSeek API key',
+    placeholder: 'sk-...',
+    help: 'Ключ DeepSeek для OpenAI-compatible API.',
+  },
+  timeweb: {
+    label: 'Timeweb token',
+    placeholder: 'Bearer token',
+    help: 'Токен Timeweb Cloud AI. Для agent режима нужен UUID бота, для gateway - model.',
+  },
+  custom: {
+    label: 'API key / Bearer token',
+    placeholder: 'token',
+    help: 'Ключ любого OpenAI-compatible провайдера.',
+  },
+};
+
+const BASE_URL_PLACEHOLDER: Partial<Record<AiProvider, string>> = {
+  openai: 'https://api.openai.com/v1',
+  deepseek: 'https://api.deepseek.com/v1',
+  custom: 'https://provider.example.com/v1',
+};
+
+const MODEL_PLACEHOLDER: Partial<Record<AiProvider, string>> = {
+  openai: 'опционально, например gpt-4o-mini',
+  deepseek: 'опционально, например deepseek-chat',
+  timeweb: 'обязательно для AI Gateway',
+  custom: 'обязательно',
+};
+
+function InfoTip({ text }: { text: string }) {
+  return (
+    <span className="info-tip" tabIndex={0} aria-label={text}>
+      i
+      <span className="info-tip-pop">{text}</span>
+    </span>
+  );
+}
+
+function LabelWithInfo({ children, info }: { children: React.ReactNode; info: string }) {
+  return (
+    <label className="input-label label-info">
+      <span>{children}</span>
+      <InfoTip text={info} />
+    </label>
+  );
+}
+
 function ThemeSection() {
   const { theme, setTheme } = useTheme();
   const [choice, setChoice] = useState<ThemeChoice>(() => {
@@ -360,25 +652,75 @@ function ThemeSection() {
 // ─── Security section ─────────────────────────────────────────────────────────
 
 function SecuritySection() {
+  const [open, setOpen] = useState(false);
+  const [cur, setCur] = useState('');
+  const [next, setNext] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const { mutate: changePass, isPending } = useChangePassword();
+
+  function submit() {
+    setMsg(null);
+    changePass(
+      { current_password: cur, new_password: next },
+      {
+        onSuccess: () => {
+          setMsg({ ok: true, text: 'Пароль изменён' });
+          setCur(''); setNext(''); setOpen(false);
+        },
+        onError: (err: unknown) => {
+          const detail = (err as { response?: { data?: { error?: { message?: string } } } })
+            ?.response?.data?.error?.message ?? 'Ошибка';
+          setMsg({ ok: false, text: detail });
+        },
+      },
+    );
+  }
+
   return (
     <div className="card set-card">
       <h2>
         <Lock size={17} weight="duotone" />
         Безопасность
       </h2>
-      {/* MOCK-MOCK: password change - no POST /api/v1/auth/change-password endpoint exists */}
-      <div className="set-row" data-mock="MOCK-MOCK">
+      <div className="set-row">
         <div>
           <div className="lbl">Сменить пароль</div>
-          <div className="hint">Функция в разработке</div>
+          {msg && (
+            <div className="hint" style={{ color: msg.ok ? 'var(--ok)' : 'var(--danger)' }}>
+              {msg.text}
+            </div>
+          )}
+          {!msg && <div className="hint">Введите текущий и новый пароль</div>}
         </div>
-        <button className="btn btn-secondary btn-sm ctl" disabled>Изменить</button>
+        <button className="btn btn-secondary btn-sm ctl" onClick={() => { setOpen((v) => !v); setMsg(null); }}>
+          {open ? 'Отмена' : 'Изменить'}
+        </button>
       </div>
-      {/* MOCK-MOCK: active sessions - no GET /api/v1/auth/sessions endpoint exists */}
-      <div className="set-row" data-mock="MOCK-MOCK">
+      {open && (
+        <div className="form-grid" style={{ marginTop: 12 }}>
+          <div className="input-wrap">
+            <label className="input-label">Текущий пароль</label>
+            <input className="input" type="password" value={cur} onChange={(e) => setCur(e.target.value)} />
+          </div>
+          <div className="input-wrap">
+            <label className="input-label">Новый пароль</label>
+            <input className="input" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={submit}
+              disabled={isPending || !cur || next.length < 8}
+            >
+              {isPending ? 'Сохранение...' : 'Сохранить'}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="set-row">
         <div>
           <div className="lbl">Активные сессии</div>
-          <div className="hint">Функция в разработке</div>
+          <div className="hint">Управление сессиями появится в следующей версии</div>
         </div>
         <button className="btn btn-ghost btn-sm ctl" disabled>Завершить остальные</button>
       </div>
@@ -393,39 +735,42 @@ function SecuritySection() {
   );
 }
 
-// ─── Data / 152-FZ section ────────────────────────────────────────────────────
+// ─── Account deletion section ─────────────────────────────────────────────────
 
 function DataSection() {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { mutate: deleteMe, isPending: isDeleting } = useDeleteMe();
+
+  function handleDelete() {
+    deleteMe(undefined, {
+      onSuccess: () => {
+        window.location.href = '/auth';
+      },
+    });
+  }
+
   return (
     <div className="card set-card danger-zone">
       <h2 style={{ color: 'var(--danger)' }}>
         <Trash size={17} weight="duotone" style={{ stroke: 'var(--danger)' }} />
-        Данные и 152-ФЗ
+        Аккаунт
       </h2>
-      <div className="desc">Ваши права на персональные данные. Действия фиксируются в аудите.</div>
-      {/* MOCK-MOCK: data export - no GET /api/v1/compliance/export endpoint exists */}
-      <div className="danger-row" data-mock="MOCK-MOCK">
-        <div>
-          <div className="lbl">Экспорт данных</div>
-          <div className="hint">Функция в разработке</div>
-        </div>
-        <button className="btn btn-secondary btn-sm" disabled>Запросить экспорт</button>
-      </div>
-      {/* MOCK-MOCK: consent log - GET /compliance/consents exists but not wired here */}
-      <div className="danger-row" data-mock="MOCK-MOCK">
-        <div>
-          <div className="lbl">Журнал согласий</div>
-          <div className="hint">152-ФЗ</div>
-        </div>
-        <a className="btn btn-ghost btn-sm" href="/policy">Открыть</a>
-      </div>
-      {/* MOCK-MOCK: account deletion - no DELETE /api/v1/users/me endpoint exists */}
-      <div className="danger-row" data-mock="MOCK-MOCK">
+      <div className="desc">Управление вашим аккаунтом.</div>
+      <div className="danger-row">
         <div>
           <div className="lbl">Удалить аккаунт</div>
-          <div className="hint">Данные анонимизируются безвозвратно</div>
+          <div className="hint">Данные удаляются безвозвратно</div>
         </div>
-        <button className="btn btn-danger btn-sm" disabled>Удалить</button>
+        {confirmDelete ? (
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)}>Отмена</button>
+            <button className="btn btn-danger btn-sm" onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting ? 'Удаление...' : 'Подтвердить'}
+            </button>
+          </div>
+        ) : (
+          <button className="btn btn-danger btn-sm" onClick={() => setConfirmDelete(true)}>Удалить</button>
+        )}
       </div>
     </div>
   );

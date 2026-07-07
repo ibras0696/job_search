@@ -24,6 +24,7 @@ class AiTask(enum.StrEnum):
 
     COVER_LETTER = "cover_letter"
     RESUME_ANALYZE = "resume_analyze"
+    RESUME_STRUCTURE = "resume_structure"
     VACANCY_ANALYZE = "vacancy_analyze"
     MATCH = "match"
     SCORE_BATCH = "score_batch"
@@ -36,6 +37,7 @@ class AiTask(enum.StrEnum):
 TASK_MODEL_CLASS: dict[AiTask, ModelClass] = {
     AiTask.COVER_LETTER: ModelClass.STRONG,
     AiTask.RESUME_ANALYZE: ModelClass.STRONG,
+    AiTask.RESUME_STRUCTURE: ModelClass.STRONG,
     AiTask.VACANCY_ANALYZE: ModelClass.MEDIUM,
     AiTask.MATCH: ModelClass.MEDIUM,
     AiTask.SCORE_BATCH: ModelClass.CHEAP,
@@ -57,10 +59,23 @@ PROVIDER_MODEL_BY_CLASS: dict[str, dict[ModelClass, str]] = {
         ModelClass.MEDIUM: "gpt-4o-mini",
         ModelClass.CHEAP: "gpt-4o-mini",
     },
+    "openai_codex": {
+        ModelClass.STRONG: "gpt-5.1-codex",
+        ModelClass.MEDIUM: "gpt-5.1-codex",
+        ModelClass.CHEAP: "gpt-5.1-codex",
+    },
     "deepseek": {
         ModelClass.STRONG: "deepseek-reasoner",
         ModelClass.MEDIUM: "deepseek-chat",
         ModelClass.CHEAP: "deepseek-chat",
+    },
+    # Timeweb ignores the model field (the agent's own model is always used), so
+    # these ids are placeholders just to satisfy resolution. `custom` is omitted
+    # on purpose: a local/self-hosted server must supply its model on the cred.
+    "timeweb": {
+        ModelClass.STRONG: "timeweb-agent",
+        ModelClass.MEDIUM: "timeweb-agent",
+        ModelClass.CHEAP: "timeweb-agent",
     },
 }
 

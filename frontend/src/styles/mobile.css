@@ -37,6 +37,15 @@
 .mobile-main .kanban {
   grid-template-columns: 1fr;
   overflow-x: visible;
+  /* Stacked into one column - let the page scroll naturally instead of the
+     desktop's fixed-height inner scroll. */
+  height: auto;
+}
+.mobile-main .kcol {
+  overflow: visible;
+}
+.mobile-main .kcol-body {
+  overflow-y: visible;
 }
 
 /* Tab rows (filters on notifications/analytics/admin) have a min-content wider

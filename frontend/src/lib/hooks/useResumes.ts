@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { resumesApi } from '@/lib/api/resumes';
-import type { CreateResumePayload, UpdateResumePayload } from '@/lib/api/resumes';
+import type { AuthorResumePayload, CreateResumePayload, UpdateResumePayload } from '@/lib/api/resumes';
 
 // Hook for GET /api/v1/resumes - list of all resumes.
 export function useResumes() {
@@ -65,5 +65,50 @@ export function useAnalyzeResume() {
     onSuccess: (_data, id) => {
       void qc.invalidateQueries({ queryKey: ['resumes', id] });
     },
+  });
+}
+
+// Mutation for POST /api/v1/resumes/author - AI builds the canonical resume from
+// free text (needs an llm credential).
+export function useAuthorResume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: AuthorResumePayload) =>
+      resumesApi.author(data).then((r) => r.data?.data ?? null),
+    onSuccess: (data) => {
+      void qc.invalidateQueries({ queryKey: ['resumes'] });
+      if (data?.id) void qc.invalidateQueries({ queryKey: ['resumes', data.id] });
+    },
+  });
+}
+
+// Resume platforms (hh.ru, later others): status + pull/import/push.
+export function useResumePlatforms() {
+  return useQuery({
+    queryKey: ['resumes', 'platforms'],
+    queryFn: () => resumesApi.listPlatforms().then((r) => r.data?.data ?? []),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function usePullPlatform() {
+  return useMutation({
+    mutationFn: (name: string) => resumesApi.pullPlatform(name).then((r) => r.data?.data ?? null),
+  });
+}
+
+export function useImportPlatform() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ name, resumeId }: { name: string; resumeId?: string }) =>
+      resumesApi.importPlatform(name, resumeId).then((r) => r.data?.data ?? null),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['resumes'] }); },
+  });
+}
+
+export function usePushPlatform() {
+  return useMutation({
+    mutationFn: ({ name, resumeId }: { name: string; resumeId?: string }) =>
+      resumesApi.pushPlatform(name, resumeId).then((r) => r.data?.data ?? null),
   });
 }

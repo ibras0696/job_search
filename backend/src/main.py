@@ -11,6 +11,9 @@ only mounted in prod to mirror the deployment profile.
 
 from __future__ import annotations
 
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
@@ -26,6 +29,36 @@ from src.middleware.request_size import RequestSizeLimitMiddleware
 from src.middleware.security_headers import SecurityHeadersMiddleware
 from src.router import api_router
 
+logger = logging.getLogger(__name__)
+
+
+def _run_migrations() -> None:
+    """Применяет все отставшие Alembic-миграции (idempotent).
+
+    Запускается в отдельном потоке через run_in_executor, чтобы asyncio.run()
+    внутри env.py мог создать свой event loop без конфликта с основным.
+    """
+    from alembic import command  # noqa: PLC0415
+    from alembic.config import Config  # noqa: PLC0415
+
+    cfg = Config("alembic.ini")
+    command.upgrade(cfg, "head")
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):  # noqa: ARG001
+    import asyncio  # noqa: PLC0415
+    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
+
+    try:
+        loop = asyncio.get_event_loop()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            await loop.run_in_executor(pool, _run_migrations)
+        logger.info("Alembic migrations: up to date.")
+    except Exception:
+        logger.exception("Alembic migration failed on startup — continuing anyway.")
+    yield
+
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application."""
@@ -34,6 +67,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
+        lifespan=_lifespan,
     )
 
     _add_middleware(app)

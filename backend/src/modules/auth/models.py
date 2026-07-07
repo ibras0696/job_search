@@ -1,7 +1,7 @@
 """ORM models for the `auth` module (TZ §6). Extend `BaseDBModel`.
 
-Holds the identity + moderation + consent tables: ``User``, ``ModerationRequest``
-and ``Consent``. Enum values mirror TZ §6 exactly.
+Holds the identity + moderation tables: ``User`` and ``ModerationRequest``.
+Enum values mirror TZ §6 exactly.
 """
 
 from __future__ import annotations
@@ -47,13 +47,6 @@ class ModerationStatus(enum.StrEnum):
     BLACKLISTED = "blacklisted"
 
 
-class ConsentType(enum.StrEnum):
-    """Consent kinds tracked for 152-FZ (TZ §6, §10)."""
-
-    PDN_PROCESSING = "pdn_processing"
-    PRIVACY_POLICY = "privacy_policy"
-
-
 class User(BaseDBModel):
     """A platform account (TZ §6)."""
 
@@ -93,19 +86,3 @@ class ModerationRequest(BaseDBModel):
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-
-
-class Consent(BaseDBModel):
-    """A versioned consent record for 152-FZ (TZ §6, §10)."""
-
-    __tablename__ = "consent"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True), ForeignKey("users.id"), index=True, nullable=False
-    )
-    type: Mapped[ConsentType] = mapped_column(
-        SAEnum(ConsentType, name="consent_type", values_callable=_enum_values), nullable=False
-    )
-    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
-    granted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

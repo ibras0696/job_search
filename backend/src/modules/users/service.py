@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from src.common.exceptions import NotFoundError
 from src.infrastructure.uow import UnitOfWork
+from src.modules.auth.models import UserStatus
 from src.modules.users.repository import UsersRepository
 from src.modules.users.schemas import ProfileUpdate, ProfileView, StatusView
 
@@ -29,7 +30,7 @@ def _view(user: User) -> ProfileView:
 
 
 class UsersService:
-    """Use-cases: get profile, update profile, get status."""
+    """Use-cases: get profile, update profile, get status, self-delete."""
 
     async def get_profile(self, user_id: uuid.UUID) -> ProfileView:
         async with UnitOfWork() as uow:
@@ -46,6 +47,24 @@ class UsersService:
     async def get_status(self, user_id: uuid.UUID) -> StatusView:
         async with UnitOfWork() as uow:
             return StatusView(status=(await self._require(uow, user_id)).status)
+
+    async def delete_self(self, user_id: uuid.UUID) -> None:
+        """Anonymize and soft-delete the current user account (152-FZ art. 14).
+
+        Clears all PII fields and blocks the account so sessions are rejected
+        immediately on the next token verification. A deleted email address is
+        replaced with a non-reversible placeholder so the unique constraint is
+        preserved and re-registration with the same address remains possible.
+        """
+        async with UnitOfWork() as uow:
+            user = await UsersRepository(uow.session).get(user_id)
+            if user is None:
+                raise NotFoundError("User not found.", code="user_not_found")
+            user.email = f"deleted_{user_id}@deleted.local"
+            user.display_name = None
+            user.password_hash = ""
+            user.status = UserStatus.BLOCKED
+            await uow.session.flush()
 
     async def _require(self, uow: UnitOfWork, user_id: uuid.UUID) -> User:
         user = await UsersRepository(uow.session).get(user_id)

@@ -8,8 +8,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from src.modules.auth.models import (
-    Consent,
-    ConsentType,
     ModerationRequest,
     ModerationStatus,
     User,
@@ -34,8 +32,8 @@ class AuthRepository:
     async def get_user_by_id(self, user_id: uuid.UUID) -> User | None:
         return await self.session.get(User, user_id)
 
-    async def create_registration(self, *, user: User, policy_version: str) -> ModerationRequest:
-        """Persist a pending user + its moderation request + consent records.
+    async def create_registration(self, *, user: User) -> ModerationRequest:
+        """Persist a pending user + its moderation request.
 
         Flushed so generated ids are available; the single commit is the UoW's.
         """
@@ -44,17 +42,6 @@ class AuthRepository:
 
         request = ModerationRequest(user_id=user.id, status=ModerationStatus.PENDING)
         self.session.add(request)
-
-        now = datetime.now(UTC)
-        for consent_type in (ConsentType.PDN_PROCESSING, ConsentType.PRIVACY_POLICY):
-            self.session.add(
-                Consent(
-                    user_id=user.id,
-                    type=consent_type,
-                    policy_version=policy_version,
-                    granted_at=now,
-                )
-            )
         await self.session.flush()
         return request
 

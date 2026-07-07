@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING
 import pytest
 from sqlalchemy import select, update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 from src.modules.notifications.models import NotificationType
 from src.modules.notifications.service import NotificationsService
@@ -29,7 +28,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _active_user(client, db_session, email: str):
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(

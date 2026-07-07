@@ -9,13 +9,14 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from src.common.exceptions import ConflictError, UnauthorizedError
+from src.common.exceptions import BadRequestError, ConflictError, UnauthorizedError
 from src.config import settings
 from src.infrastructure.uow import UnitOfWork
 from src.modules.auth.domain import rules
 from src.modules.auth.models import User, UserStatus
 from src.modules.auth.repository import AuthRepository
 from src.modules.auth.schemas import (
+    ChangePasswordRequest,
     LoginRequest,
     RegisterRequest,
     RegisterResponse,
@@ -53,11 +54,10 @@ def _view(user: User) -> UserView:
 
 
 class AuthService:
-    """Use-cases: register (moderated), login, refresh, me."""
+    """Use-cases: register (moderated), login, refresh, me, change password."""
 
     async def register(self, payload: RegisterRequest) -> RegisterResponse:
-        """Create a ``pending`` user + moderation request + consents (TZ §5.1)."""
-        rules.validate_consent_version(payload.consent_version)
+        """Create a ``pending`` user + moderation request (TZ §5.1)."""
         async with UnitOfWork() as uow:
             repo = AuthRepository(uow.session)
             if await repo.get_user_by_email(payload.email) is not None:
@@ -68,7 +68,7 @@ class AuthService:
                 status=UserStatus.PENDING,
                 display_name=payload.display_name,
             )
-            await repo.create_registration(user=user, policy_version=payload.consent_version)
+            await repo.create_registration(user=user)
             return RegisterResponse(user_id=str(user.id), status=user.status)
 
     async def login(self, payload: LoginRequest) -> IssuedSession:
@@ -104,6 +104,21 @@ class AuthService:
             if user is None:
                 raise UnauthorizedError("Unknown account.", code="invalid_token")
             return _view(user)
+
+    async def change_password(
+        self, user_id: uuid.UUID, payload: ChangePasswordRequest
+    ) -> None:
+        """Verify the current password and replace it with the new one."""
+        async with UnitOfWork() as uow:
+            user = await AuthRepository(uow.session).get_user_by_id(user_id)
+            if user is None:
+                raise UnauthorizedError("Unknown account.", code="invalid_token")
+            if not verify_password(payload.current_password, user.password_hash):
+                raise BadRequestError(
+                    "Текущий пароль неверный.", code="wrong_current_password"
+                )
+            user.password_hash = hash_password(payload.new_password)
+            await uow.session.flush()
 
     def _issue(self, user: User, *, remember: bool) -> IssuedSession:
         ttl = rules.select_refresh_ttl(

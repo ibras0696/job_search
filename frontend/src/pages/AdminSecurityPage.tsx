@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import {
   Desktop,
-  DeviceMobile,
   DownloadSimple,
-  MapPin,
   Spinner,
 } from '@phosphor-icons/react';
 import { PageHeader } from '@/components/PageHeader';
@@ -13,34 +11,7 @@ import type { AuditLogEntry } from '@/lib/hooks/useSuperadmin';
 
 // ─── AdminSecurityPage ────────────────────────────────────────────────────────
 // Audit log: wired to GET /compliance/audit (real data).
-// Login geo, sessions, suspicious activity, blacklist: MOCK-MOCK - no endpoint exists.
-
-// ─── MOCK-MOCK: last logins ───────────────────────────────────────────────────
-// Reason: no /superadmin/last-logins or /admin/sessions endpoint exists (API_CONTRACT.md).
-type LoginDevice = 'desktop' | 'mobile';
-interface LoginEntry {
-  id: string;
-  email: string;
-  device: LoginDevice;
-  browser: string;
-  os: string;
-  location: string;
-  time: string;
-}
-const MOCK_MOCK_logins: LoginEntry[] = [
-  { id: 'l1', email: 'davea5201@zohomail.com', device: 'desktop', browser: 'Chrome', os: 'macOS', location: 'Москва', time: '-' },
-  { id: 'l2', email: 'root@jobpilot.io', device: 'desktop', browser: 'Firefox', os: 'Linux', location: 'VPN', time: '-' },
-];
-
-// ─── MOCK-MOCK: suspicious activity ──────────────────────────────────────────
-// Reason: no /superadmin/suspicious or /admin/security/alerts endpoint exists (API_CONTRACT.md).
-interface SuspiciousEntry {
-  id: string;
-  title: string;
-  detail: string;
-  kind: 'brute' | 'geo';
-}
-const MOCK_MOCK_suspicious: SuspiciousEntry[] = [];
+// Last logins + suspicious activity: no /superadmin/login-history endpoint yet.
 
 // ─── Audit log action tag classifier ─────────────────────────────────────────
 
@@ -151,77 +122,32 @@ function AuditLogCard() {
   );
 }
 
-// ─── Device icon ──────────────────────────────────────────────────────────────
-
-function DeviceIcon({ device }: { device: LoginDevice }) {
-  return device === 'mobile'
-    ? <DeviceMobile size={16} color="var(--muted)" />
-    : <Desktop size={16} color="var(--muted)" />;
-}
-
-// ─── Last logins card (MOCK-MOCK: no endpoint) ────────────────────────────────
+// ─── Last logins card ─────────────────────────────────────────────────────────
 
 function LastLoginsCard() {
   return (
-    // MOCK-MOCK: last logins - no /superadmin/last-logins endpoint exists (API_CONTRACT.md)
-    <Card data-mock="MOCK-MOCK">
+    <Card>
       <CardHead title="Последние входы" />
-      <div className="card-body" style={{ paddingTop: 8 }}>
-        {MOCK_MOCK_logins.length === 0 ? (
-          <p style={{ color: 'var(--muted)', fontSize: 13 }}>Нет данных о входах</p>
-        ) : (
-          MOCK_MOCK_logins.map((entry) => (
-            <div key={entry.id} className="login-row">
-              <span className="li">
-                <DeviceIcon device={entry.device} />
-              </span>
-              <div>
-                <div className="le">{entry.email}</div>
-                <div className="lm">{entry.browser} - {entry.os} - {entry.location}</div>
-              </div>
-              <span className="lt">{entry.time}</span>
-            </div>
-          ))
-        )}
+      <div style={{ padding: '16px 0', color: 'var(--muted)', fontSize: 13 }}>
+        <Desktop size={16} style={{ marginRight: 6, verticalAlign: 'middle' }} />
+        История входов появится после подключения журнала сессий
       </div>
     </Card>
   );
 }
 
-// ─── Suspicious activity card (MOCK-MOCK: no endpoint) ───────────────────────
+// ─── Suspicious activity card ─────────────────────────────────────────────────
 
 function SuspiciousCard() {
   return (
-    // MOCK-MOCK: suspicious activity - no /superadmin/suspicious endpoint exists (API_CONTRACT.md)
-    <Card data-mock="MOCK-MOCK">
+    <Card>
       <CardHead
         title="Подозрительная активность"
-        actions={<Badge tone="faint">{MOCK_MOCK_suspicious.length.toString()}</Badge>}
+        actions={<Badge tone="faint">0</Badge>}
       />
-      {MOCK_MOCK_suspicious.length === 0 ? (
-        <div style={{ padding: '12px 0', color: 'var(--muted)', fontSize: 13 }}>
-          Нет подозрительной активности
-        </div>
-      ) : (
-        MOCK_MOCK_suspicious.map((entry) => (
-          <div key={entry.id} className="susp">
-            <span className="si">
-              {entry.kind === 'brute' ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="2" strokeLinecap="round">
-                  <rect x="3" y="11" width="18" height="10" rx="2" />
-                  <path d="M7 11V8a5 5 0 0 1 10 0v3" />
-                </svg>
-              ) : (
-                <MapPin size={17} color="var(--danger)" />
-              )}
-            </span>
-            <div>
-              <div className="st">{entry.title}</div>
-              <div className="sd">{entry.detail}</div>
-            </div>
-          </div>
-        ))
-      )}
+      <div style={{ padding: '12px 0', color: 'var(--muted)', fontSize: 13 }}>
+        Нет подозрительной активности
+      </div>
     </Card>
   );
 }
@@ -239,8 +165,7 @@ export function AdminSecurityPage() {
         title="Аудит и безопасность"
         sub={auditCount > 0 ? `${auditCount} записей в журнале` : 'журнал аудита'}
         actions={
-          // MOCK-MOCK: CSV export - no /compliance/audit/export or /superadmin/audit/export endpoint exists
-          <Button variant="secondary" data-mock="MOCK-MOCK">
+          <Button variant="secondary" disabled title="Экспорт будет доступен после добавления endpoint">
             <DownloadSimple size={15} />
             Экспорт CSV
           </Button>
@@ -251,7 +176,7 @@ export function AdminSecurityPage() {
         {/* Left column: real audit log from GET /compliance/audit */}
         <AuditLogCard />
 
-        {/* Right column: MOCK-MOCK sections (no endpoints) */}
+        {/* Right column: login history + suspicious activity */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <LastLoginsCard />
           <SuspiciousCard />

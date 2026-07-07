@@ -19,19 +19,19 @@ from src.modules.ai.llm.registry import get_provider
 from src.modules.ai.llm.routing import AiTask, resolve_model
 
 _PREP_SYSTEM = (
-    "You are an expert technical interviewer. Given a candidate resume and a target "
-    "vacancy, produce a structured set of likely interview questions. Return a JSON "
-    "object with a single key 'categories', an array of objects each having: 'name' "
-    "(one of 'technical', 'behavioral', 'role_specific') and 'questions' (an array of "
-    "objects with 'question' (string) and 'talking_points' (string with a suggested "
-    "answer outline)). Reply with JSON only, no preamble."
+    "Ты — опытный технический интервьюер. По резюме кандидата и целевой вакансии "
+    "сформируй структурированный набор вероятных вопросов на собеседовании. "
+    "Верни JSON-объект с единственным ключом 'categories' — массивом объектов, "
+    "каждый из которых содержит: 'name' (одно из 'technical', 'behavioral', 'role_specific') "
+    "и 'questions' (массив объектов с 'question' (строка) и 'talking_points' "
+    "(строка с тезисами для ответа)). "
+    "Все вопросы и подсказки — на русском языке. Верни только JSON без предисловий."
 )
 
 _FEEDBACK_SYSTEM = (
-    "You are an expert interview coach. Given an interview question and the "
-    "candidate's draft answer, return concise, actionable feedback: what is strong, "
-    "what to improve, and a better-answer outline. Return the feedback text only, no "
-    "preamble."
+    "Ты — опытный коуч по собеседованиям. По вопросу и черновику ответа кандидата "
+    "дай краткую конкретную обратную связь: что сильно, что улучшить и как выглядит "
+    "лучший ответ. Отвечай на русском языке. Верни только текст без предисловий."
 )
 
 
@@ -59,6 +59,9 @@ async def generate_questions(
     provider: str,
     api_key: str,
     base_url: str | None = None,
+    model: str | None = None,
+    account_id: str | None = None,
+    session_token: str | None = None,
 ) -> GeneratedQuestions:
     """Generate categorised interview questions via the provider registry (DIP).
 
@@ -66,14 +69,19 @@ async def generate_questions(
     ``AiTask.INTERVIEW_PREP`` so this heavy task lands on a strong model.
     """
     adapter = get_provider(provider)
-    model = resolve_model(provider, AiTask.INTERVIEW_PREP)
+    model = resolve_model(provider, AiTask.INTERVIEW_PREP, override=model)
     user = _prep_message(
         resume_content=resume_content,
         vacancy_title=vacancy_title,
         vacancy_text=vacancy_text,
     )
     prompt = Prompt(system=_PREP_SYSTEM, messages=[{"role": "user", "content": user}])
-    result = await adapter.complete(prompt, model=model, api_key=api_key, base_url=base_url)
+    opts = {"api_key": api_key, "base_url": base_url}
+    if account_id:
+        opts["account_id"] = account_id
+    if session_token:
+        opts["session_token"] = session_token
+    result = await adapter.complete(prompt, model=model, **opts)
     return GeneratedQuestions(categories=_parse_categories(result.text), model=result.model)
 
 
@@ -84,13 +92,21 @@ async def review_answer(
     provider: str,
     api_key: str,
     base_url: str | None = None,
+    model: str | None = None,
+    account_id: str | None = None,
+    session_token: str | None = None,
 ) -> AnswerFeedback:
     """Review a candidate's draft answer via the provider registry (DIP)."""
     adapter = get_provider(provider)
-    model = resolve_model(provider, AiTask.INTERVIEW_PREP)
+    model = resolve_model(provider, AiTask.INTERVIEW_PREP, override=model)
     user = f"QUESTION:\n{question}\n\nCANDIDATE ANSWER:\n{answer}"
     prompt = Prompt(system=_FEEDBACK_SYSTEM, messages=[{"role": "user", "content": user}])
-    result = await adapter.complete(prompt, model=model, api_key=api_key, base_url=base_url)
+    opts = {"api_key": api_key, "base_url": base_url}
+    if account_id:
+        opts["account_id"] = account_id
+    if session_token:
+        opts["session_token"] = session_token
+    result = await adapter.complete(prompt, model=model, **opts)
     return AnswerFeedback(text=result.text.strip(), model=result.model)
 
 

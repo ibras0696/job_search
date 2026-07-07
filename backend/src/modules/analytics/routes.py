@@ -7,10 +7,10 @@ See docs/api/analytics.md.
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from src.common.schemas import ApiResponse
-from src.modules.analytics.schemas import FunnelView, OverviewView
+from src.modules.analytics.schemas import ByPlatformView, FunnelView, OverviewView, TimeseriesView
 from src.modules.analytics.service import AnalyticsService
 from src.modules.auth.dependencies import (
     CurrentUserDep,  # noqa: TC001 - FastAPI resolves this annotation at runtime
@@ -33,3 +33,20 @@ async def overview(current: CurrentUserDep) -> ApiResponse[OverviewView]:
     """Top-line KPIs for the current user's dashboard (TZ §12.3)."""
     view = await _service.overview(current.user_id)
     return ApiResponse[OverviewView].success(data=view)
+
+
+@router.get("/timeseries", response_model=ApiResponse[TimeseriesView])
+async def timeseries(
+    current: CurrentUserDep,
+    days: int = Query(default=30, ge=7, le=90),
+) -> ApiResponse[TimeseriesView]:
+    """Daily sent + replied counts for the last N days (TZ §12.3)."""
+    view = await _service.timeseries(current.user_id, days=days)
+    return ApiResponse[TimeseriesView].success(data=view)
+
+
+@router.get("/by-platform", response_model=ApiResponse[ByPlatformView])
+async def by_platform(current: CurrentUserDep) -> ApiResponse[ByPlatformView]:
+    """Application breakdown by job source platform (TZ §12.3)."""
+    view = await _service.by_platform(current.user_id)
+    return ApiResponse[ByPlatformView].success(data=view)

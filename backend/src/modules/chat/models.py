@@ -34,6 +34,9 @@ class ChatConversation(BaseDBModel):
         PgUUID(as_uuid=True), ForeignKey("users.id"), index=True, nullable=False
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
+    resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("resume.id"), nullable=True
+    )
 
 
 class ChatMessage(BaseDBModel):

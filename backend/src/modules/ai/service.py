@@ -19,7 +19,11 @@ from src.modules.ai.schemas import (
     CoverLetterRequest,
     CoverLetterResult,
     ProviderView,
+    VacancyInsightsRequest,
+    VacancyInsightsResult,
 )
+from src.modules.ai.usage import TASK_COVER_LETTER, track_ai_usage
+from src.modules.ai.vacancy_insights import generate_vacancy_insights
 from src.modules.credentials.models import CredentialKind
 from src.modules.credentials.repository import CredentialsRepository
 from src.modules.resumes.llm_credential import resolve_llm_credential
@@ -43,15 +47,25 @@ class AiService:
         async with UnitOfWork() as uow:
             resume_content = await self._resume_content(uow, owner_id, payload)
             cred = await resolve_llm_credential(uow.session, owner_id)
-        letter = await generate_cover_letter(
-            resume_content=resume_content,
-            vacancy_title=payload.vacancy_title,
-            vacancy_text=payload.vacancy_text,
+        input_chars = len(resume_content) + len(payload.vacancy_title) + len(payload.vacancy_text)
+        async with track_ai_usage(
+            user_id=owner_id,
+            task=TASK_COVER_LETTER,
             provider=cred.provider,
-            api_key=cred.api_key,
-            base_url=cred.base_url,
-            model=cred.model,
-        )
+            model=cred.model or cred.provider,
+            input_chars=input_chars,
+            used_platform_key=cred.is_platform,
+        ) as usage:
+            letter = await generate_cover_letter(
+                resume_content=resume_content,
+                vacancy_title=payload.vacancy_title,
+                vacancy_text=payload.vacancy_text,
+                provider=cred.provider,
+                api_key=cred.api_key,
+                base_url=cred.base_url,
+            )
+            usage["output_chars"] = len(letter.text)
+            usage["model"] = letter.model
         return CoverLetterResult(text=letter.text, model=letter.model)
 
     async def analyze_resume(
@@ -60,6 +74,31 @@ class AiService:
         """Analyze an owned resume by reusing the resumes service (DRY, TZ §5.5)."""
         result = await self._resumes.analyze(owner_id, payload.resume_id)
         return AnalyzeResumeResult(id=result.id, model=result.model, fields=result.fields)
+
+    async def vacancy_insights(
+        self, owner_id: uuid.UUID, payload: VacancyInsightsRequest
+    ) -> VacancyInsightsResult:
+        """Analyze a vacancy for requirements, red flags and culture signals (TZ §24.3)."""
+        async with UnitOfWork() as uow:
+            cred = await resolve_llm_credential(uow.session, owner_id)
+            resume_text: str | None = None
+            if payload.resume_id is not None:
+                resume = await ResumesRepository(uow.session).get_owned(
+                    payload.resume_id, owner_id
+                )
+                if resume is None:
+                    raise NotFoundError("Resume not found.", code="resume_not_found")
+                resume_text = resume.raw_text or None
+        data = await generate_vacancy_insights(
+            vacancy_title=payload.vacancy_title,
+            vacancy_text=payload.vacancy_text,
+            resume_context=resume_text,
+            provider=cred.provider,
+            api_key=cred.api_key,
+            base_url=cred.base_url,
+            model=None,
+        )
+        return VacancyInsightsResult(**data)
 
     async def list_providers(self, owner_id: uuid.UUID) -> list[ProviderView]:
         """List the providers the owner has LLM credentials for + model classes (TZ §24)."""

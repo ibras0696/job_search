@@ -20,6 +20,7 @@ export interface Application {
   id: string;
   resume_id: string;
   vacancy_ref: string;
+  vacancy_title: string | null;
   cover_letter: string | null;
   stage: ApplicationStage;
   external_ref: string | null;
@@ -57,7 +58,7 @@ export const applicationsApi = {
   create: (data: { resume_id: string; vacancy_ref: string; cover_letter?: string }) =>
     client.post<ApiResponse<Application>>('/applications', data),
 
-  // End-to-end apply pipeline (consent -> cover letter -> source send -> funnel).
+  // End-to-end apply pipeline (cover letter -> source send -> funnel).
   apply: (data: ApplyPayload) =>
     client.post<ApiResponse<Application>>('/applications/apply', data),
 };

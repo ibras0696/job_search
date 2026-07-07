@@ -14,19 +14,6 @@ from __future__ import annotations
 from src.common.exceptions import BadRequestError
 from src.modules.applications.domain import rules
 from src.modules.applications.domain.stages import FunnelStage
-from src.modules.compliance.domain.consent_types import ConsentType
-
-
-def required_consents(*, auto_apply: bool) -> tuple[ConsentType, ...]:
-    """Return the consents that must be active before sending (TZ §10, §5.12).
-
-    Every send needs the personal-data consent; an auto-apply send additionally
-    needs the auto-apply consent. Pure rule: the service loads the owner's
-    consent rows and the guard enforces each must be active.
-    """
-    if auto_apply:
-        return (ConsentType.PERSONAL_DATA, ConsentType.AUTO_APPLY)
-    return (ConsentType.PERSONAL_DATA,)
 
 
 def ensure_sendable(stage: FunnelStage) -> None:

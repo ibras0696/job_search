@@ -20,3 +20,19 @@ class FunnelStage(enum.StrEnum):
     INVITED = "invited"
     REJECTED = "rejected"
     FAILED = "failed"
+
+
+# Stages that mean the application actually reached the employer (it left the
+# draft state and the send succeeded). Used by the autopilot daily-limit counter:
+# counting only ``SENT`` would undercount an application that was sent today and
+# then advanced (viewed/replied/invited) the same day, letting the daily cap be
+# exceeded. ``DRAFT`` was never sent; ``FAILED`` never reached the employer.
+SENT_STAGES = frozenset(
+    {
+        FunnelStage.SENT,
+        FunnelStage.VIEWED,
+        FunnelStage.REPLIED,
+        FunnelStage.INVITED,
+        FunnelStage.REJECTED,
+    }
+)

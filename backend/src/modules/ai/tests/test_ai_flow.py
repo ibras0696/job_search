@@ -12,7 +12,6 @@ import pytest
 from sqlalchemy import select, update
 
 from src.modules.ai.cover_letter import CoverLetter
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 from src.modules.resumes.analyzer import ResumeAnalysis
 
@@ -24,7 +23,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(
@@ -57,7 +56,7 @@ async def test_cover_letter_from_inline_text(client, db_session, random_email, m
     await _llm_credential(client, auth)
 
     async def _fake_generate(
-        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None, model=None
+        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None, **_kwargs
     ):
         assert "Python" in resume_content
         assert vacancy_title == "Senior Backend Engineer"
@@ -102,7 +101,7 @@ async def test_cover_letter_from_stored_resume(client, db_session, random_email,
     captured: dict = {}
 
     async def _fake_generate(
-        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None, model=None
+        *, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None, **_kwargs
     ):
         captured["content"] = resume_content
         assert vacancy_title
@@ -166,7 +165,7 @@ async def test_analyze_resume_reuses_resumes_service(
     )
     resume_id = create.json()["data"]["id"]
 
-    async def _fake_analyze(*, content, provider, api_key, base_url=None, model=None):
+    async def _fake_analyze(*, content, provider, api_key, base_url=None, **_kwargs):
         assert "Python" in content
         assert provider == "anthropic"
         assert api_key

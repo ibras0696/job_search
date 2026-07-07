@@ -45,3 +45,5 @@ class Application(BaseDBModel):
         nullable=False,
         index=True,
     )
+    source: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    vacancy_title: Mapped[str | None] = mapped_column(String(512), nullable=True)

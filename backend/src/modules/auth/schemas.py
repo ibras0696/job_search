@@ -22,7 +22,6 @@ class RegisterRequest(BaseModel):
 
     email: Email
     password: str = Field(min_length=8, max_length=128)
-    consent_version: str = Field(min_length=1, max_length=64)
     display_name: str | None = Field(default=None, max_length=255)
 
 
@@ -57,3 +56,10 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"  # OAuth2 scheme label, not a secret
     user: UserView
+
+
+class ChangePasswordRequest(BaseModel):
+    """POST /auth/change-password body - verify old password, set new one."""
+
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=128)

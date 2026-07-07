@@ -11,7 +11,6 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select, update
 
-from src.modules.auth.domain.rules import CURRENT_POLICY_VERSION
 from src.modules.auth.models import User, UserStatus
 from src.modules.resumes.analyzer import ResumeAnalysis
 
@@ -23,7 +22,7 @@ _PASSWORD = "Sup3rSecret!"
 async def _active_token(client, db_session, email: str) -> str:
     await client.post(
         "/api/v1/auth/register",
-        json={"email": email, "password": _PASSWORD, "consent_version": CURRENT_POLICY_VERSION},
+        json={"email": email, "password": _PASSWORD},
     )
     user = (await db_session.execute(select(User).where(User.email == email))).scalar_one()
     await db_session.execute(
@@ -77,7 +76,7 @@ async def test_create_analyze_and_delete_resume(client, db_session, random_email
     assert len(res.json()["data"]) == 1
 
     # Analyze: mock the LLM adapter so no network call happens (CONVENTIONS §5).
-    async def _fake_analyze(*, content, provider, api_key, base_url=None, model=None):
+    async def _fake_analyze(*, content, provider, api_key, base_url=None, **_kwargs):
         assert "Python" in content
         assert provider == "anthropic"
         assert api_key  # the resolved credential key is passed through
@@ -102,6 +101,162 @@ async def test_create_analyze_and_delete_resume(client, db_session, random_email
     # Soft-delete removes it from the list.
     assert (await client.delete(f"/api/v1/resumes/{resume_id}", headers=auth)).status_code == 200
     assert len((await client.get("/api/v1/resumes", headers=auth)).json()["data"]) == 0
+
+
+async def test_author_from_text_builds_canonical_resume(
+    client, db_session, random_email, monkeypatch
+):
+    """Free text -> AI -> structured meta + rendered raw_text on a default resume,
+    so scoring (skills/experience_years) and letters (raw_text) get real content."""
+    from src.modules.resumes.resume_author import AuthoredResume
+
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    await _llm_credential(client, auth)
+
+    async def _fake_structure(*, free_text, provider, api_key, **_kwargs):
+        assert "Python" in free_text
+        assert provider == "anthropic"
+        assert api_key
+        return AuthoredResume(
+            model="claude-opus-4-8",
+            fields={
+                "role": "Backend Python Developer",
+                "summary": "5 лет на бэкенде",
+                "skills": ["Python", "FastAPI", "PostgreSQL"],
+                "experience": [
+                    {"title": "Backend Dev", "company": "Acme", "period": "2019 — 2024",
+                     "description": "Сервисы на FastAPI"}
+                ],
+                "education": [{"school": "МГУ", "degree": "ВМК", "period": "2014 — 2018"}],
+                "experience_years": 5,
+                "contacts": {"name": "Иван", "email": "i@x.ru"},
+            },
+        )
+
+    monkeypatch.setattr("src.modules.resumes.service.structure_resume", _fake_structure)
+
+    res = await client.post(
+        "/api/v1/resumes/author",
+        headers=auth,
+        json={"free_text": "Я Python-разработчик, 5 лет опыта, FastAPI, PostgreSQL."},
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert data["is_default"] is True
+    assert data["source_kind"] == "text"
+    # Structured fields land in meta (what scoring reads).
+    assert data["meta"]["skills"] == ["Python", "FastAPI", "PostgreSQL"]
+    assert data["meta"]["experience_years"] == 5
+    assert data["meta"]["experience"][0]["company"] == "Acme"
+    assert data["meta"]["experience"][0]["id"]  # stable id assigned for the UI
+    # raw_text (what the cover letter reads) is rendered from the structure.
+    assert "Навыки: Python, FastAPI, PostgreSQL" in data["raw_text"]
+    assert "Backend Dev / Acme" in data["raw_text"]
+
+
+_HH_CURL = (
+    "curl 'https://hh.ru/' "
+    "-H 'cookie: hhtoken=tok-1; hhrole=anonymous; hhuid=uid-1; _xsrf=xsrf-1' "
+    "-H 'user-agent: TestAgent/1.0'"
+)
+_HH_RESUME_HTML = (
+    '{"schema":{"title":{"status":"ok","parts":[{"string":{}}]}},"data":{'
+    '"firstName":[{"string":"Иван"}],"lastName":[{"string":"Петров"}],'
+    '"title":[{"string":"Python-разработчик"}],"totalExperience":[{"string":24}],'
+    '"keySkills":[{"string":"Python"},{"string":"FastAPI"}],'
+    '"experience":[{"id":1,"startDate":"2024-01-01","endDate":"2026-01-01",'
+    '"companyName":"Acme","position":"Backend Engineer","description":"FastAPI сервисы"}],'
+    '"primaryEducation":[]}}'
+)
+
+
+async def test_pull_and_import_hh_resume_into_canonical(
+    client, db_session, random_email, monkeypatch
+):
+    """Connect an hh.ru session -> Pull shows the platform resume -> Import writes
+    it into the canonical resume (skills/experience -> meta, rendered raw_text)."""
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    await client.post(
+        "/api/v1/hh-web/session",
+        json={"raw": _HH_CURL, "hh_resume_id": "abc123hash"},
+        headers=auth,
+    )
+
+    async def _fake_detail(self, resume_hash):  # noqa: ARG001 - bound as HhWebClient method
+        assert resume_hash == "abc123hash"
+        return _HH_RESUME_HTML
+
+    monkeypatch.setattr(
+        "src.modules.hh_web.client.HhWebClient.get_resume_detail", _fake_detail
+    )
+
+    # Platforms list marks hh_web connected + writable.
+    platforms = await client.get("/api/v1/resumes/platforms", headers=auth)
+    hh = next(p for p in platforms.json()["data"] if p["name"] == "hh_web")
+    assert hh["connected"] is True
+    assert hh["can_write"] is True
+
+    # Pull returns the normalised platform resume.
+    pulled = await client.post("/api/v1/resumes/platforms/hh_web/pull", headers=auth)
+    assert pulled.status_code == 200, pulled.text
+    pdata = pulled.json()["data"]
+    assert pdata["title"] == "Python-разработчик"
+    assert pdata["skills"] == ["Python", "FastAPI"]
+    assert pdata["experience_years"] == 2  # 24 months
+    assert pdata["experience"][0]["company"] == "Acme"
+
+    # Import writes it into the canonical (default) resume.
+    imported = await client.post(
+        "/api/v1/resumes/platforms/hh_web/import", json={}, headers=auth
+    )
+    assert imported.status_code == 200, imported.text
+    idata = imported.json()["data"]
+    assert idata["is_default"] is True
+    assert idata["meta"]["skills"] == ["Python", "FastAPI"]
+    assert idata["meta"]["experience_years"] == 2
+    assert idata["meta"]["platform_sync"]["hh_web"]["hash"] == "abc123hash"
+    assert "Backend Engineer / Acme" in idata["raw_text"]
+
+
+async def test_push_canonical_resume_to_platform(
+    client, db_session, random_email, monkeypatch
+):
+    """Push writes the canonical resume onto the platform (hh write mocked)."""
+    from src.modules.resumes.platforms.base import WriteResult
+
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    await client.post(
+        "/api/v1/hh-web/session",
+        json={"raw": _HH_CURL, "hh_resume_id": "abc123hash"},
+        headers=auth,
+    )
+    # A canonical resume to push.
+    await client.post(
+        "/api/v1/resumes",
+        headers=auth,
+        json={"title": "Python Dev", "source_kind": "text", "raw_text": "Python.",
+              "is_default": True},
+    )
+
+    captured = {}
+
+    async def _fake_write(self, *, credential, title, meta):  # noqa: ARG001
+        captured["title"] = title
+        return WriteResult(ok=True, detail="Черновик создан")
+
+    monkeypatch.setattr(
+        "src.modules.resumes.platforms.hh.HhResumePlatform.write_resume", _fake_write
+    )
+
+    res = await client.post(
+        "/api/v1/resumes/platforms/hh_web/push", json={}, headers=auth
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["ok"] is True
+    assert captured["title"] == "Python Dev"
 
 
 async def test_analyze_without_llm_credential_fails(client, db_session, random_email):
