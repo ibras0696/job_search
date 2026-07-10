@@ -15,6 +15,7 @@
 
 - [🧭 Что это такое](#-что-это-такое)
 - [🧱 Стек](#-стек)
+- [🏁 Запуск локально](#-запуск-локально)
 - [🗺️ Общая архитектура](#️-общая-архитектура)
 - [🤖 Поток авто-отклика (главный цикл)](#-поток-авто-отклика-главный-цикл)
 - [⏱️ Что происходит по шагам](#️-что-происходит-по-шагам)
@@ -46,10 +47,69 @@ JobPilot автоматизирует рутину поиска работы:
 |------|-----------|
 | 🖥️ **Frontend** | React + Vite + TypeScript, TanStack Query |
 | ⚙️ **Backend** | FastAPI, Pydantic, SQLAlchemy (async), Alembic |
-| ⏲️ **Фоновые задачи** | Celery (worker + beat), RabbitMQ (брокер), Redis (результаты/локи/pub-sub) |
-| 🗄️ **Хранилище** | PostgreSQL |
+| ⏲️ **Фоновые задачи** | Celery (worker + beat) |
+| 🐇 **Брокер / кэш** | RabbitMQ 3.13 (брокер задач), Redis 7 (результаты, локи, pub/sub) |
+| 🗄️ **Хранилище** | PostgreSQL 16 · MinIO (S3-совместимое хранилище файлов) |
 | 🌐 **Интеграция hh.ru** | `curl_cffi` (impersonate Chrome) — реверс cookie-сессии |
 | 🤖 **LLM** | OpenAI-совместимые + Anthropic адаптеры, маршрутизация по задачам |
+| 📈 **Observability** | Prometheus + Grafana (дашборд `jobpilot_overview`), Nginx |
+| 🐳 **Инфраструктура** | Docker Compose (`dev` / `prod` / `debug`), Makefile |
+
+---
+
+## 🏁 Запуск локально
+
+### 📦 Требования
+- 🐳 **Docker** + **Docker Compose**
+- 🛠️ **Make** (обёртка над compose-командами)
+
+> Локально ставить Python/Node не нужно — всё поднимается в контейнерах.
+
+### ⚡ Быстрый старт
+
+```bash
+# 1. Клонировать и войти в проект
+git clone https://github.com/ibras0696/job_search.git
+cd job_search
+
+# 2. Создать .env из шаблона (потом впиши секреты: БД, LLM-ключи)
+make init          # cp .env.example .env
+
+# 3. Поднять весь стек (сборка + запуск)
+make up            # foreground, логи в консоли
+#   или в фоне с проброшенными портами инфраструктуры:
+make up-exposed
+
+# 4. Применить миграции БД
+make migrate       # alembic upgrade head
+```
+
+### 🌐 Что где открывается
+
+| Сервис | URL | Назначение |
+|--------|-----|-----------|
+| 🖥️ Frontend | http://localhost:5173 | веб-интерфейс |
+| ⚙️ API (Swagger) | http://localhost:8000/docs | REST + документация |
+| 🐇 RabbitMQ | http://localhost:15672 | management-панель |
+| 🗄️ MinIO | http://localhost:9001 | консоль хранилища |
+| 🐘 PostgreSQL | localhost:5432 | база данных |
+| ⚡ Redis | localhost:6379 | кэш / локи / pub-sub |
+
+### 🧰 Полезные команды
+
+| Команда | Что делает |
+|---------|-----------|
+| `make up` / `make down` | поднять / остановить стек |
+| `make ps` | статус контейнеров |
+| `make logs` · `make logs-api` · `make logs-front` | логи (всё / api / фронт) |
+| `make migrate` | применить миграции (`alembic upgrade head`) |
+| `make migration m="..."` | сгенерировать новую миграцию |
+| `make test` | прогнать тесты (`pytest`) |
+| `make lint` / `make lint-fix` | проверить / починить стиль (`ruff`) |
+| `make shell-api` / `make shell-db` | shell в контейнере api / psql в БД |
+
+> ⚠️ **worker и beat не хот-релоадятся** — после изменений в коде фоновых задач
+> перезапусти их: `make down && make up` (или `docker compose ... restart worker beat`).
 
 ---
 
