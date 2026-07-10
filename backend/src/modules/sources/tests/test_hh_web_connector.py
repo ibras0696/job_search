@@ -329,4 +329,6 @@ async def test_apply_reports_test_required_without_guessing_answers(
         },
     )
     assert res.status_code == 409, res.text
-    assert res.json()["error"]["code"] == "source_apply_failed"
+    # A vacancy needing a test/questionnaire surfaces its own specific reason now,
+    # not the generic source_apply_failed - so the user sees WHY it was skipped.
+    assert res.json()["error"]["code"] == "requires_test"

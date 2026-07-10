@@ -10,12 +10,15 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from src.common.schemas import ApiResponse
+from src.modules.ai.limits import AiLimitService
 from src.modules.ai.schemas import (
     AnalyzeResumeRequest,
     AnalyzeResumeResult,
     CoverLetterRequest,
     CoverLetterResult,
     ProviderView,
+    UserAiLimitSettingsPatch,
+    UserAiLimitSettingsView,
     VacancyInsightsRequest,
     VacancyInsightsResult,
 )
@@ -27,6 +30,7 @@ from src.modules.auth.dependencies import (
 router = APIRouter(prefix="/ai", tags=["ai"])
 
 _service = AiService()
+_limits = AiLimitService()
 
 
 @router.post("/cover-letter", response_model=ApiResponse[CoverLetterResult])
@@ -52,6 +56,22 @@ async def list_providers(current: CurrentUserDep) -> ApiResponse[list[ProviderVi
     """List providers the user has configured + their model classes (TZ §24)."""
     items = await _service.list_providers(current.user_id)
     return ApiResponse[list[ProviderView]].success(data=items)
+
+
+@router.get("/limits", response_model=ApiResponse[UserAiLimitSettingsView])
+async def get_user_ai_limits(current: CurrentUserDep) -> ApiResponse[UserAiLimitSettingsView]:
+    """Owner-controlled limits for calls made with the owner's own AI key."""
+    view = await _limits.get_user(current.user_id)
+    return ApiResponse[UserAiLimitSettingsView].success(data=view)
+
+
+@router.patch("/limits", response_model=ApiResponse[UserAiLimitSettingsView])
+async def update_user_ai_limits(
+    payload: UserAiLimitSettingsPatch, current: CurrentUserDep
+) -> ApiResponse[UserAiLimitSettingsView]:
+    """Patch owner-controlled AI limits; set enabled=false to remove them."""
+    view = await _limits.update_user(current.user_id, payload)
+    return ApiResponse[UserAiLimitSettingsView].success(data=view)
 
 
 @router.post("/vacancy-insights", response_model=ApiResponse[VacancyInsightsResult])

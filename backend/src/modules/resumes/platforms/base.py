@@ -38,6 +38,18 @@ class PlatformResume:
 
 
 @dataclass(slots=True)
+class PlatformResumeRef:
+    """A pointer to one of the owner's resumes on a platform (for a picker).
+
+    A user can keep several resumes on hh.ru; ``hash`` identifies which one to
+    Pull, ``title`` is what they see when choosing.
+    """
+
+    hash: str
+    title: str
+
+
+@dataclass(slots=True)
 class WriteResult:
     """Outcome of pushing the canonical resume to a platform."""
 
@@ -54,7 +66,11 @@ class ResumePlatform(Protocol):
     label: str
     capabilities: ResumePlatformCapabilities
 
-    async def read_resume(self, *, credential: Any) -> PlatformResume: ...
+    async def list_resumes(self, *, credential: Any) -> list[PlatformResumeRef]: ...
+
+    async def read_resume(
+        self, *, credential: Any, resume_hash: str | None = None
+    ) -> PlatformResume: ...
 
     async def write_resume(
         self, *, credential: Any, title: str, meta: dict[str, Any]

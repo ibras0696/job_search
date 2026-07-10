@@ -85,10 +85,25 @@ class PlatformResumeView(BaseModel):
     experience_years: int
 
 
+class PlatformResumeRefView(BaseModel):
+    """One of the owner's resumes on a platform (GET /resumes/platforms/{name}/resumes)."""
+
+    hash: str
+    title: str
+
+
+class PlatformPullRequest(BaseModel):
+    """Body for platform pull - which platform resume to read (default if omitted)."""
+
+    resume_hash: str | None = None
+
+
 class PlatformSyncRequest(BaseModel):
-    """Body for platform import/push - which canonical resume to sync (default if omitted)."""
+    """Body for platform import/push - which canonical resume to sync (default if
+    omitted) and, for import, which platform resume to read from."""
 
     resume_id: str | None = None
+    resume_hash: str | None = None
 
 
 class PlatformPushResult(BaseModel):

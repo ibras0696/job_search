@@ -99,6 +99,25 @@ export function useAdminAiEvents(limit = 50) {
   });
 }
 
+export function useAdminAiLimits() {
+  return useQuery({
+    queryKey: ['superadmin', 'ai-limits'],
+    queryFn: () => superadminApi.aiLimits().then((r) => r.data),
+    staleTime: 30_000,
+  });
+}
+
+export function useUpdateAdminAiLimits() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: Parameters<typeof superadminApi.updateAiLimits>[0]) =>
+      superadminApi.updateAiLimits(payload).then((r) => r.data),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['superadmin', 'ai-limits'] });
+    },
+  });
+}
+
 // ─── Per-user analytics ───────────────────────────────────────────────────────
 
 export function useAdminUserAnalytics(userId: string) {

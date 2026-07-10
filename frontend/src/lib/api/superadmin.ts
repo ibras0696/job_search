@@ -91,6 +91,15 @@ export interface AiUsageEvent {
   created_at: string;
 }
 
+export interface AiLimitSettings {
+  enabled: boolean;
+  daily_calls_per_user: number;
+  daily_input_chars_per_user: number;
+  daily_output_chars_per_user: number;
+}
+
+export type AiLimitSettingsPatch = Partial<AiLimitSettings>;
+
 export interface AdminUserAnalytics {
   sent_total: number;
   reply_rate: number;
@@ -124,6 +133,12 @@ export const superadminApi = {
 
   aiAnalyticsEvents: (params?: { limit?: number }) =>
     client.get<ApiResponse<AiUsageEvent[]>>('/superadmin/ai-analytics/events', { params }),
+
+  aiLimits: () =>
+    client.get<ApiResponse<AiLimitSettings>>('/superadmin/ai-limits'),
+
+  updateAiLimits: (payload: AiLimitSettingsPatch) =>
+    client.patch<ApiResponse<AiLimitSettings>>('/superadmin/ai-limits', payload),
 
   userAnalytics: (userId: string) =>
     client.get<ApiResponse<AdminUserAnalytics>>(`/superadmin/users/${userId}/analytics`),

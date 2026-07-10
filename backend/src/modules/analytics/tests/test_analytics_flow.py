@@ -110,6 +110,10 @@ async def test_overview_kpis(client, db_session, random_email):
     assert data["response_rate"] == 0.5
     # Both in-flight applications use the same resume -> one active search.
     assert data["active_searches"] == 1
+    # Just created -> all activity is in the current 30d window, the prior window
+    # is empty, so the trend reads as +100% (new momentum), not a fake constant.
+    assert data["applications_delta"] == 1.0
+    assert data["responses_delta"] == 1.0
 
 
 async def test_overview_excludes_drafts_from_total_and_rate(

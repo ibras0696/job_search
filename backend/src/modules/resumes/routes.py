@@ -15,7 +15,9 @@ from src.modules.auth.dependencies import (
     CurrentUserDep,  # noqa: TC001 - FastAPI resolves this annotation at runtime
 )
 from src.modules.resumes.schemas import (
+    PlatformPullRequest,
     PlatformPushResult,
+    PlatformResumeRefView,
     PlatformResumeView,
     PlatformSyncRequest,
     ResumeAnalysisResult,
@@ -48,10 +50,24 @@ async def list_resume_platforms(current: CurrentUserDep) -> ApiResponse[list[Res
     return ApiResponse[list[ResumePlatformStatus]].success(data=items)
 
 
+@router.get(
+    "/platforms/{name}/resumes", response_model=ApiResponse[list[PlatformResumeRefView]]
+)
+async def list_platform_resumes(
+    name: str, current: CurrentUserDep
+) -> ApiResponse[list[PlatformResumeRefView]]:
+    """List the resumes the owner keeps on a platform (to choose which to Pull)."""
+    items = await _service.list_platform_resumes(current.user_id, name)
+    return ApiResponse[list[PlatformResumeRefView]].success(data=items)
+
+
 @router.post("/platforms/{name}/pull", response_model=ApiResponse[PlatformResumeView])
-async def pull_platform_resume(name: str, current: CurrentUserDep) -> ApiResponse[PlatformResumeView]:
-    """Read the owner's resume from a platform (Pull) for viewing/comparison."""
-    view = await _service.pull_platform(current.user_id, name)
+async def pull_platform_resume(
+    name: str, current: CurrentUserDep, payload: PlatformPullRequest | None = None
+) -> ApiResponse[PlatformResumeView]:
+    """Read one of the owner's resumes from a platform (Pull) for viewing/comparison."""
+    resume_hash = payload.resume_hash if payload else None
+    view = await _service.pull_platform(current.user_id, name, resume_hash)
     return ApiResponse[PlatformResumeView].success(data=view)
 
 

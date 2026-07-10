@@ -39,7 +39,10 @@ class SearchQuery:
     stack: list[str] = field(default_factory=list)
     salary_from: int | None = None
     location: str | None = None
+    experience: str | None = None
     is_remote: bool | None = None
+    # How many vacancies the caller wants; connectors paginate to reach it.
+    limit: int = 20
 
 
 @dataclass(slots=True)

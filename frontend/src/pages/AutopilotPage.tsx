@@ -29,6 +29,9 @@ interface SettingsDraft {
   resumeId: string | null;
   role: string;
   salaryFrom: string;
+  location: string;
+  experience: string;
+  preferences: string;
   stack: string[];
   remoteOnly: boolean;
   dailyLimit: number;
@@ -56,6 +59,9 @@ const DEFAULTS: SettingsDraft = {
   resumeId: null,
   role: '',
   salaryFrom: '',
+  location: '',
+  experience: '',
+  preferences: '',
   stack: ['Python', 'FastAPI', 'PostgreSQL'],
   remoteOnly: true,
   dailyLimit: 30,
@@ -70,6 +76,9 @@ function settingsToDraft(settings: AutopilotSettings): SettingsDraft {
     resumeId: settings.resume_id,
     role: settings.role ?? '',
     salaryFrom: settings.salary_from === null ? '' : String(settings.salary_from),
+    location: settings.location ?? '',
+    experience: settings.experience ?? '',
+    preferences: settings.preferences ?? '',
     stack: settings.stack,
     remoteOnly: settings.remote_only,
     dailyLimit: settings.daily_limit,
@@ -90,6 +99,9 @@ function draftToSettings(draft: SettingsDraft): AutopilotSettings {
     resume_id: draft.resumeId,
     role: draft.role.trim() || null,
     salary_from: draft.salaryFrom ? Number(draft.salaryFrom) : null,
+    location: draft.location.trim() || null,
+    experience: draft.experience || null,
+    preferences: draft.preferences.trim() || null,
     stack: draft.stack,
     remote_only: draft.remoteOnly,
     daily_limit: draft.dailyLimit,
@@ -133,6 +145,32 @@ function parseVacancy(ref: string): { title: string; source: string } {
 const STAGE_LABEL: Record<string, string> = {
   draft: 'Черновик', sent: 'Отправлен', viewed: 'Просмотрен', replied: 'Ответ', invited: 'Приглашение', rejected: 'Отказ', failed: 'Ошибка',
 };
+
+const SKIP_LABEL: Record<string, string> = {
+  ai_limit_calls: 'лимит AI-запросов',
+  ai_limit_input: 'лимит AI-текста',
+  ai_limit_output: 'лимит AI-ответов',
+  consent_required: 'нужно согласие',
+  daily_limit: 'дневной лимит',
+  duplicate: 'дубликаты',
+  llm_credential_missing: 'нет AI-ключа',
+  not_relevant: 'не подходит',
+  source_apply_failed: 'площадка отклонила',
+  source_not_applyable: 'нет автоотклика',
+};
+
+function skipSummary(skipped: { reason: string }[]): string {
+  if (skipped.length === 0) return '';
+  const counts = skipped.reduce<Record<string, number>>((acc, item) => {
+    acc[item.reason] = (acc[item.reason] ?? 0) + 1;
+    return acc;
+  }, {});
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([reason, count]) => `${SKIP_LABEL[reason] ?? reason}: ${count}`)
+    .join(', ');
+}
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
@@ -192,7 +230,10 @@ export function AutopilotPage() {
       await persistSettings();
       const res = await runAutopilot.mutateAsync({ mode: 'preview', limit: 6 });
       setCandidates(res.candidates);
-      if (res.skipped.length > 0) setRunMessage(`Пропущено: ${res.skipped.length}`);
+      const reasons = skipSummary(res.skipped);
+      if (res.skipped.length > 0) {
+        setRunMessage(`Пропущено: ${res.skipped.length}${reasons ? ` (${reasons})` : ''}.`);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '';
       if (/402|llm|provider|ai[- ]?key|ключ/i.test(msg)) {
@@ -247,7 +288,8 @@ export function AutopilotPage() {
       const res = await runAutopilot.mutateAsync({ mode, limit: 6 });
       setCandidates(res.candidates);
       const action = mode === 'draft' ? 'Черновиков' : 'Отправлено';
-      setRunMessage(`${action}: ${res.applications.length}. Пропущено: ${res.skipped.length}.`);
+      const reasons = skipSummary(res.skipped);
+      setRunMessage(`${action}: ${res.applications.length}. Пропущено: ${res.skipped.length}${reasons ? ` (${reasons})` : ''}.`);
     } catch (err: unknown) {
       setCandError(err instanceof Error ? err.message : 'Не удалось выполнить запуск.');
     }
@@ -299,6 +341,45 @@ export function AutopilotPage() {
               <div className="input-wrap">
                 <label className="input-label">Зарплата от, руб.</label>
                 <input className="input" value={settings.salaryFrom} placeholder="200000" inputMode="numeric" onChange={(e) => patch({ salaryFrom: e.target.value.replace(/\D/g, '') })} />
+              </div>
+            </div>
+            <div className="form-grid2" style={{ marginTop: 14 }}>
+              <div className="input-wrap">
+                <label className="input-label">Опыт</label>
+                <select className="input" value={settings.experience} onChange={(e) => patch({ experience: e.target.value })}>
+                  <option value="">Не важно</option>
+                  <option value="noExperience">Нет опыта</option>
+                  <option value="between1And3">1–3 года</option>
+                  <option value="between3And6">3–6 лет</option>
+                  <option value="moreThan6">Более 6 лет</option>
+                </select>
+              </div>
+              <div className="input-wrap">
+                <label className="input-label">Регион</label>
+                <select className="input" value={settings.location} onChange={(e) => patch({ location: e.target.value })}>
+                  <option value="">Любой</option>
+                  <option value="113">Вся Россия</option>
+                  <option value="1">Москва</option>
+                  <option value="2">Санкт-Петербург</option>
+                  <option value="4">Новосибирск</option>
+                  <option value="3">Екатеринбург</option>
+                  <option value="88">Казань</option>
+                  <option value="66">Нижний Новгород</option>
+                  <option value="40">Казахстан</option>
+                </select>
+              </div>
+            </div>
+            <div className="input-wrap" style={{ marginTop: 14 }}>
+              <label className="input-label">Доп. пожелания для ИИ</label>
+              <textarea
+                className="input"
+                style={{ minHeight: 70, resize: 'vertical', fontFamily: 'inherit' }}
+                value={settings.preferences}
+                placeholder="напр. продуктовые компании, без крипты и гемблинга, готовность к финтеху"
+                onChange={(e) => patch({ preferences: e.target.value })}
+              />
+              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+                ИИ учитывает это при отборе вакансий — наравне с резюме.
               </div>
             </div>
             <div className="input-wrap" style={{ marginTop: 14 }}>

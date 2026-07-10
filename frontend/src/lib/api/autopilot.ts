@@ -10,6 +10,9 @@ export interface AutopilotSettings {
   resume_id: string | null;
   role: string | null;
   salary_from: number | null;
+  location: string | null;
+  experience: string | null;
+  preferences: string | null;
   stack: string[];
   remote_only: boolean;
   daily_limit: number;

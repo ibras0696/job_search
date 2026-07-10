@@ -18,6 +18,7 @@ from src.modules.compliance.routes import router as compliance_router
 from src.modules.credentials.routes import router as credentials_router
 from src.modules.hh_web.routes import router as hh_web_router
 from src.modules.interview.routes import router as interview_router
+from src.modules.monitoring.routes import router as monitoring_router
 from src.modules.notifications.routes import router as notifications_router
 from src.modules.resumes.routes import router as resumes_router
 from src.modules.search.routes import router as search_router
@@ -44,5 +45,6 @@ for _r in (
     chat_router,
     interview_router,
     hh_web_router,
+    monitoring_router,
 ):
     api_router.include_router(_r)

@@ -11,6 +11,7 @@ import {
   useAnalyzeResume,
   useAuthorResume,
   useResumePlatforms,
+  usePlatformResumes,
   usePullPlatform,
   useImportPlatform,
   usePushPlatform,
@@ -549,19 +550,33 @@ function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported
   const push = usePushPlatform();
   const [openName, setOpenName] = useState<string | null>(null);
   const [pulled, setPulled] = useState<PlatformResumeView | null>(null);
+  const [selectedHash, setSelectedHash] = useState<string>('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const list = platforms ?? [];
+  // The resumes the opened platform hosts (hh.ru may have several) - a picker.
+  const { data: platformResumes } = usePlatformResumes(openName);
 
+  async function pullHash(name: string, hash?: string) {
+    setErr(''); setPulled(null);
+    try {
+      const r = await pull.mutateAsync({ name, resumeHash: hash });
+      if (r) { setPulled(r); if (r.hash) setSelectedHash(r.hash); }
+    } catch { setErr('Не удалось получить резюме с платформы. Проверьте подключение сессии.'); }
+  }
   async function handlePull(name: string) {
-    setErr(''); setMsg(''); setPulled(null); setOpenName(name);
-    try { const r = await pull.mutateAsync(name); if (r) setPulled(r); }
-    catch { setErr('Не удалось получить резюме с платформы. Проверьте подключение сессии.'); }
+    setMsg(''); setSelectedHash(''); setOpenName(name);
+    await pullHash(name);
+  }
+  async function handleSelect(name: string, hash: string) {
+    setSelectedHash(hash);
+    setMsg('');
+    await pullHash(name, hash);
   }
   async function handleImport(name: string) {
     setErr(''); setMsg('');
     try {
-      const r = await importPlatform.mutateAsync({ name, resumeId });
+      const r = await importPlatform.mutateAsync({ name, resumeId, resumeHash: selectedHash || undefined });
       if (r) { onImported(r); setMsg('Резюме импортировано в ваше каноническое резюме.'); }
     } catch { setErr('Не удалось импортировать.'); }
   }
@@ -606,6 +621,22 @@ function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported
             {!p.connected && (
               <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6 }}>
                 Подключите сессию в разделе «{p.label} (веб-сессия)».
+              </div>
+            )}
+            {openName === p.name && (platformResumes?.length ?? 0) > 1 && (
+              <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>Резюме на площадке:</span>
+                <select
+                  className="input"
+                  style={{ width: 'auto', minWidth: 200, flex: 1 }}
+                  value={selectedHash}
+                  onChange={(e) => void handleSelect(p.name, e.target.value)}
+                  disabled={pull.isPending}
+                >
+                  {(platformResumes ?? []).map((r) => (
+                    <option key={r.hash} value={r.hash}>{r.title}</option>
+                  ))}
+                </select>
               </div>
             )}
             {openName === p.name && pulled && (

@@ -12,6 +12,9 @@ export interface OverviewData {
   responses: number;
   response_rate: number;
   active_searches: number;
+  // Fractional change of the last 30 days vs the 30 before (0.25 = +25%).
+  applications_delta: number;
+  responses_delta: number;
 }
 
 export interface FunnelStage {

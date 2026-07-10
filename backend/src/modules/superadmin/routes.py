@@ -14,7 +14,14 @@ from fastapi import APIRouter, Depends
 
 from src.common.schemas import ApiResponse
 from src.modules.ai.analytics import AiAnalyticsService
-from src.modules.ai.schemas import AiUsageEventView, AiUsageOverview, AiUserUsage
+from src.modules.ai.limits import AiLimitService
+from src.modules.ai.schemas import (
+    AiLimitSettingsPatch,
+    AiLimitSettingsView,
+    AiUsageEventView,
+    AiUsageOverview,
+    AiUserUsage,
+)
 from src.modules.analytics.schemas import ByPlatformView
 from src.modules.analytics.service import AnalyticsService
 from src.modules.auth.dependencies import CurrentUser, require_roles
@@ -41,6 +48,7 @@ _service = SuperadminService()
 _analytics = AnalyticsService()
 _platform_ai = PlatformAiService()
 _ai_analytics = AiAnalyticsService()
+_ai_limits = AiLimitService()
 
 # Shared role gate: only a superadmin reaches any handler below (TZ §5.11).
 _require_admin = require_roles(UserRole.SUPERADMIN)
@@ -190,6 +198,27 @@ async def run_ai_provider_test(
 
 
 # ─── AI usage analytics (read-only aggregations, TZ §5.11) ────────────────────
+
+
+@router.get(
+    "/ai-limits",
+    response_model=ApiResponse[AiLimitSettingsView],
+    dependencies=_admin_only,
+)
+async def get_ai_limits() -> ApiResponse[AiLimitSettingsView]:
+    """Platform AI fallback limits. User-owned keys use owner settings instead."""
+    data = await _ai_limits.get()
+    return ApiResponse[AiLimitSettingsView].success(data=data)
+
+
+@router.patch("/ai-limits", response_model=ApiResponse[AiLimitSettingsView])
+async def update_ai_limits(
+    payload: AiLimitSettingsPatch,
+    admin: CurrentUser = AdminDep,  # noqa: ARG001 - role gate
+) -> ApiResponse[AiLimitSettingsView]:
+    """Patch platform AI fallback limits; set enabled=false to disable them."""
+    data = await _ai_limits.update(payload)
+    return ApiResponse[AiLimitSettingsView].success(data=data)
 
 
 @router.get(

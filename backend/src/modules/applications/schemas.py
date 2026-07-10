@@ -63,3 +63,26 @@ class FunnelSummary(BaseModel):
 
     counts: dict[str, int]
     total: int
+
+
+class StageChange(BaseModel):
+    """One application whose stage advanced during a status sync."""
+
+    application_id: str
+    vacancy_title: str | None
+    from_stage: FunnelStage
+    to_stage: FunnelStage
+
+
+class StatusSyncResult(BaseModel):
+    """POST /applications/sync - outcome of reconciling stages from the platform.
+
+    ``connected`` is false when the owner has no platform session to read from;
+    ``checked`` counts the non-terminal applications examined, ``updated`` how
+    many advanced, and ``changes`` lists them for a toast/log.
+    """
+
+    connected: bool
+    checked: int
+    updated: int
+    changes: list[StageChange] = Field(default_factory=list)

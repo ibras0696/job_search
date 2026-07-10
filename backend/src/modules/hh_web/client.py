@@ -73,12 +73,17 @@ class HhWebClient:
             impersonate=_IMPERSONATE,
         )
 
-    async def list_chats(self) -> dict[str, Any]:
-        """GET /chatik/api/chats - every negotiation/chat the owner has."""
+    async def list_chats(self, page: int = 0) -> dict[str, Any]:
+        """GET /chatik/api/chats - one page of the owner's negotiations/chats.
+
+        The response is paginated (``chats.page`` / ``chats.hasNextPage``, 20 per
+        page). Pass ``page`` to walk the full history - needed to dedup EVERY
+        vacancy the owner already responded to, not just the ~20 most recent.
+        """
         async with self._session(_CHATIK_BASE_URL) as http:
             response = await http.get(
                 "/chatik/api/chats",
-                params={"do_not_track_session_events": "true"},
+                params={"do_not_track_session_events": "true", "page": page},
                 headers=self._headers(f"{_CHATIK_BASE_URL}/"),
             )
         return _parse_json(response, action="list hh.ru chats")
@@ -193,6 +198,25 @@ class HhWebClient:
             )
         return response.text
 
+    async def get_vacancy_detail(self, vacancy_id: str) -> str:
+        """GET the vacancy page HTML (its embedded JSON carries the description).
+
+        The search list has no description; the AI screener needs the real
+        requirements/stack, so we read the full page (parsed by
+        ``hh_web/domain/vacancy_detail_parser.py``).
+        """
+        async with self._session(_HH_BASE_URL) as http:
+            response = await http.get(
+                f"/vacancy/{vacancy_id}",
+                headers=self._headers(f"{_HH_BASE_URL}/search/vacancy"),
+            )
+        if response.status_code >= 400:
+            raise BadRequestError(
+                f"hh.ru vacancy request failed with status {response.status_code}.",
+                code="hh_web_request_failed",
+            )
+        return response.text
+
     async def apply(
         self, vacancy_id: str, resume_hash: str, cover_letter: str | None
     ) -> HhWebApplyResult:
@@ -240,10 +264,21 @@ def _interpret_apply_response(response: Response) -> HhWebApplyResult:
             f"hh.ru apply request failed with status {response.status_code}.",
             code="hh_web_apply_failed",
         )
-    body = response.text
-    if response.status_code in (200, 201, 204) and (
-        "error" not in body.lower()[:2000] if body else True
-    ):
+    body = response.text or ""
+    lower = body.lower()[:4000]
+    # Already responded to this vacancy on hh: not a failure, effectively a
+    # duplicate the dedup missed. Distinct signal so it isn't mislabeled as a test.
+    if "alreadyapplied" in lower:
+        return HhWebApplyResult(
+            ok=False, needs_additional_info=False, detail="already_applied", raw_snippet=body[:4000]
+        )
+    # Anti-bot challenge (DDoS-Guard / captcha) rather than a form: distinct signal
+    # so monitoring can show "сессия/антибот" instead of a generic rejection.
+    if any(m in lower for m in ("ddos-guard", "captcha", "проверка не пройдена", "just a moment")):
+        return HhWebApplyResult(
+            ok=False, needs_additional_info=False, detail="anti_bot", raw_snippet=body[:4000]
+        )
+    if response.status_code in (200, 201, 204) and "error" not in lower[:2000]:
         return HhWebApplyResult(ok=True)
     return HhWebApplyResult(
         ok=False,

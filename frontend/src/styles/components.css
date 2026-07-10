@@ -715,7 +715,10 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
 .mode-seg button svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
 .mode-seg button.act{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
 :root[data-theme="dark"] .mode-seg button.act{background:var(--accent);color:#fff}
-.paper{background:#fff;border:1px solid var(--line2);border-radius:6px;box-shadow:var(--shadow-lg);padding:28px;color:#1a1d27;aspect-ratio:1/1.414;overflow:hidden;font-size:11px;line-height:1.5}
+/* A4-proportioned page for a short resume (min-height), but it grows with the
+   content instead of clipping it (aspect-ratio + overflow:hidden hid anything
+   past one page). The preview column scrolls with the page so nothing is lost. */
+.paper{background:#fff;border:1px solid var(--line2);border-radius:6px;box-shadow:var(--shadow-lg);padding:28px;color:#1a1d27;min-height:600px;overflow:visible;font-size:11px;line-height:1.5}
 .paper .pname{font-size:21px;font-weight:700;letter-spacing:-.01em}
 .paper .prole{font-size:12px;color:#2f6bff;font-weight:600;margin-top:2px}
 .paper .pcontacts{display:flex;flex-wrap:wrap;gap:10px;font-size:9.5px;color:#5e6273;margin-top:8px}
@@ -937,7 +940,7 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
 .an-kpi-l{font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .an-kpi-v{font-size:32px;font-weight:700;margin-top:10px;letter-spacing:-.02em}
 .an-kpi-d{font-family:'Geist Mono';font-size:11.5px;margin-top:7px;display:flex;align-items:center;gap:4px}
-.an-kpi-d.up{color:var(--ok)}.an-kpi-d.dn{color:var(--danger)}
+.an-kpi-d.up{color:var(--ok)}.an-kpi-d.dn{color:var(--danger)}.an-kpi-d.nt{color:var(--muted)}
 .an-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
 .an-sub{font-family:'Geist Mono';font-size:12px;color:var(--muted);margin:4px 0 18px}
 .an-legend{display:flex;gap:18px;margin-top:14px;font-family:'Geist Mono';font-size:12px;color:var(--muted)}
@@ -959,6 +962,25 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
 .an-seg button.on{background:var(--accent);color:#fff}
 @keyframes an-da{to{opacity:1}}
 @media(max-width:1060px){.an-grid{grid-template-columns:1fr}.an-kpis{grid-template-columns:repeat(2,1fr)}}
+
+/* === MONITORING PAGE ===================================================== */
+.an-chiprow{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 14px}
+.an-chip{padding:5px 12px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-family:'Geist Mono';font-size:12px;cursor:pointer;transition:background .15s,color .15s}
+.an-chip:hover{color:var(--ink);background:var(--surface2)}
+.an-chip.act{background:var(--accent);color:#fff;border-color:transparent}
+.an-runs{width:100%;border-collapse:collapse;font-size:13px}
+.an-runs th{text-align:left;font-family:'Geist Mono';font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--surface);z-index:1}
+.an-runs td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.an-runs .num{font-family:'Geist Mono';text-align:right;white-space:nowrap}
+.an-runs th.num{text-align:right}
+.an-runs tr.an-rrow{cursor:pointer;transition:background .12s}
+.an-runs tr.an-rrow:hover{background:var(--surface2)}
+.an-rexp{background:rgba(0,0,0,.015)}
+:root[data-theme="dark"] .an-rexp{background:rgba(255,255,255,.02)}
+.an-barrow{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.an-barlbl{width:150px;font-size:13px;flex-shrink:0}
+.an-bartrack{flex:1;height:24px;border-radius:7px;background:var(--surface2);overflow:hidden}
+.an-barfill{height:100%;border-radius:7px;display:flex;align-items:center;justify-content:flex-end;padding-right:9px;font-family:'Geist Mono';font-size:11.5px;color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent2,var(--accent)));min-width:26px;animation:an-gr 1s var(--ease) both}
 
 /* === CHAT PAGE ============================================================ */
 .ch-sidebar{width:220px;flex-shrink:0;border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%}
@@ -1168,3 +1190,9 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
     box-shadow: none; border: none; border-radius: 0; padding: 0;
   }
 }
+
+/* ─── MONITORING sub-module tabs (centered) ─────────────────────────── */
+.mon-tabs{display:flex;justify-content:center;gap:4px;margin:0 auto 20px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;width:fit-content}
+.mon-tab{padding:8px 20px;border:0;background:transparent;color:var(--muted);font-family:'Geist Mono',monospace;font-size:13px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .15s,color .15s}
+.mon-tab:hover{color:var(--ink)}
+.mon-tab.act{background:var(--accent);color:#fff}

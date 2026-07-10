@@ -126,7 +126,10 @@ function TransitionPanel({ appId, stage }: { appId: string; stage: ApplicationSt
 
 // ─── Vacancy link helper ──────────────────────────────────────────────────────
 
-function VacancyLink({ ref: vacancyRef }: { ref: string }) {
+// NB: the prop must NOT be named `ref` - React reserves `ref`, so passing a
+// string to it on a function component crashes ("Function components cannot have
+// string refs"). It's a plain data prop, so give it a plain name.
+function VacancyLink({ vacancyRef }: { vacancyRef: string }) {
   let isUrl = false;
   try {
     new URL(vacancyRef);
@@ -247,7 +250,7 @@ export function ApplicationPage() {
                 <h1>{vacancyLabel || application.vacancy_ref}</h1>
                 <div className="co" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <StageBadge stage={application.stage} />
-                  <VacancyLink ref={application.vacancy_ref} />
+                  <VacancyLink vacancyRef={application.vacancy_ref} />
                 </div>
               </div>
             </div>

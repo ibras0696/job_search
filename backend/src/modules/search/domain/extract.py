@@ -125,3 +125,66 @@ def _vacancy_text(raw: dict[str, Any]) -> str:
         if isinstance(value, str) and value.strip():
             parts.append(value)
     return " ".join(parts)
+
+
+# hh maps its coded conditions to human labels; keep the common ones so the AI
+# screener and the cover letter see "удалённо" / "senior" rather than raw codes.
+_SCHEDULE_LABELS = {
+    "remote": "удалённо",
+    "fullDay": "полный день",
+    "flexible": "гибкий график",
+    "shift": "сменный график",
+    "flyInFlyOut": "вахта",
+}
+_EXPERIENCE_LABELS = {
+    "noExperience": "без опыта",
+    "between1And3": "1-3 года",
+    "between3And6": "3-6 лет",
+    "moreThan6": "более 6 лет",
+}
+
+
+def vacancy_summary_from_raw(raw: dict[str, Any]) -> str:
+    """A human-readable vacancy brief (description + stack + conditions).
+
+    Composed from what hh's search list actually carries: requirement and
+    responsibility snippets, work schedule and required experience. This is the
+    text the AI screener reads to judge real fit, and what the cover-letter model
+    is given so it answers the vacancy instead of writing a generic letter.
+    Deliberately tolerant of missing keys - different sources fill different ones.
+    """
+    lines: list[str] = []
+    schedule = _labelled(raw.get("workSchedule") or raw.get("schedule"), _SCHEDULE_LABELS)
+    experience = _labelled(raw.get("workExperience") or raw.get("experience"), _EXPERIENCE_LABELS)
+    conditions = [c for c in (schedule, experience) if c]
+    if conditions:
+        lines.append("Условия: " + ", ".join(conditions))
+
+    snippet = raw.get("snippet") if isinstance(raw.get("snippet"), dict) else {}
+    requirement = _first_text(snippet.get("requirement"), raw.get("requirement"))
+    responsibility = _first_text(snippet.get("responsibility"), raw.get("responsibility"))
+    description = _first_text(raw.get("description"))
+    if requirement:
+        lines.append("Требования: " + requirement)
+    if responsibility:
+        lines.append("Обязанности: " + responsibility)
+    if description and description not in (requirement, responsibility):
+        lines.append(description)
+    return "\n".join(lines).strip()
+
+
+def _labelled(value: Any, labels: dict[str, str]) -> str | None:
+    """Map an hh code (str, or ``{"id": code}``) to its human label, else passthrough."""
+    if isinstance(value, dict):
+        value = value.get("id") or value.get("name")
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return labels.get(value, value)
+
+
+def _first_text(*values: Any) -> str:
+    """Return the first non-empty string among ``values`` (hh HTML tags stripped)."""
+    for value in values:
+        if isinstance(value, str) and value.strip():
+            return re.sub(r"<[^>]+>", "", value).strip()
+    return ""

@@ -89,6 +89,25 @@ class AiLimitSettingsPatch(BaseModel):
     daily_output_chars_per_user: int | None = Field(default=None, ge=0)
 
 
+class UserAiLimitSettingsView(BaseModel):
+    """Owner-controlled guardrails for calls made with the owner's own key."""
+
+    enabled: bool
+    daily_calls: int
+    daily_input_chars: int
+    daily_output_chars: int
+    has_user_llm_key: bool
+
+
+class UserAiLimitSettingsPatch(BaseModel):
+    """PATCH body for owner-controlled AI limits."""
+
+    enabled: bool | None = None
+    daily_calls: int | None = Field(default=None, ge=0)
+    daily_input_chars: int | None = Field(default=None, ge=0)
+    daily_output_chars: int | None = Field(default=None, ge=0)
+
+
 class AiUsageOverview(BaseModel):
     """Platform-wide AI usage totals."""
 

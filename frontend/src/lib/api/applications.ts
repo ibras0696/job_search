@@ -42,6 +42,22 @@ export interface ApplicationFunnelData {
   total: number;
 }
 
+// Shape returned by POST /applications/sync - funnel stages reconciled from the
+// platform (hh.ru negotiation state: views / replies / invitations / rejections).
+export interface StageChange {
+  application_id: string;
+  vacancy_title: string | null;
+  from_stage: ApplicationStage;
+  to_stage: ApplicationStage;
+}
+
+export interface StatusSyncResult {
+  connected: boolean;
+  checked: number;
+  updated: number;
+  changes: StageChange[];
+}
+
 export const applicationsApi = {
   list: () =>
     client.get<ApiResponse<Application[]>>('/applications'),
@@ -51,6 +67,9 @@ export const applicationsApi = {
 
   funnel: () =>
     client.get<ApiResponse<ApplicationFunnelData>>('/applications/funnel'),
+
+  syncStatuses: () =>
+    client.post<ApiResponse<StatusSyncResult>>('/applications/sync'),
 
   transition: (id: string, target: ApplicationStage) =>
     client.post<ApiResponse<Application>>(`/applications/${id}/transition`, { target }),

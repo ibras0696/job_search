@@ -45,6 +45,11 @@ class OverviewKpis:
     responses: int  # applications with a positive movement (replied/invited)
     response_rate: float  # 0-1, responses / total
     active_searches: int
+    # Momentum: fractional change of the last 30 days vs the 30 days before it
+    # (e.g. 0.25 = +25%, -0.4 = -40%). Powers the real up/down trend arrows on the
+    # KPI cards - they used to be hardcoded. Zero when there is no prior activity.
+    applications_delta: float = 0.0
+    responses_delta: float = 0.0
 
 
 def _rate(numerator: int, denominator: int) -> float:
@@ -52,6 +57,18 @@ def _rate(numerator: int, denominator: int) -> float:
     if denominator <= 0:
         return 0.0
     return round(numerator / denominator, 4)
+
+
+def pct_change(current: int, previous: int) -> float:
+    """Fractional change ``current`` vs ``previous`` for a trend arrow.
+
+    No prior activity (``previous == 0``) reads as +100% when something happened
+    this window and flat otherwise - a clean "new momentum" signal rather than a
+    divide-by-zero. Result is not clamped: a real 3x jump shows as 2.0 (+200%).
+    """
+    if previous <= 0:
+        return 1.0 if current > 0 else 0.0
+    return round((current - previous) / previous, 4)
 
 
 def zero_filled_counts(raw: dict[str, int]) -> dict[str, int]:
@@ -101,13 +118,24 @@ def build_funnel(raw_counts: dict[str, int]) -> FunnelReport:
     )
 
 
-def build_overview(raw_counts: dict[str, int], *, active_searches: int) -> OverviewKpis:
+def build_overview(
+    raw_counts: dict[str, int],
+    *,
+    active_searches: int,
+    current_window: tuple[int, int] = (0, 0),
+    previous_window: tuple[int, int] = (0, 0),
+) -> OverviewKpis:
     """Build top-line KPIs from raw per-stage counts + a search count (pure).
 
     ``total_applications`` counts applications actually sent to an employer, not
     every row: a ``draft`` (autopilot's draft mode creates these) was never sent
     and a ``failed`` send never reached anyone, so including them would inflate
     the total and dilute ``response_rate`` (a draft can never get a response).
+
+    ``current_window`` / ``previous_window`` are ``(sent, responses)`` counts for
+    the last 30 days and the 30 before them; they drive the real trend deltas.
+    Default ``(0, 0)`` keeps callers that don't need momentum (e.g. the superadmin
+    per-user summary) working with flat deltas.
     """
     counts = zero_filled_counts(raw_counts)
     sent_total = sum(counts.get(stage.value, 0) for stage in SENT_STAGES)
@@ -118,4 +146,6 @@ def build_overview(raw_counts: dict[str, int], *, active_searches: int) -> Overv
         responses=responses,
         response_rate=_rate(responses, sent_total),
         active_searches=max(active_searches, 0),
+        applications_delta=pct_change(current_window[0], previous_window[0]),
+        responses_delta=pct_change(current_window[1], previous_window[1]),
     )

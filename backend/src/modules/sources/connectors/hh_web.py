@@ -23,12 +23,16 @@ employer.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import random
 from typing import Any
 
 from src.common.exceptions import BadRequestError
 from src.modules.hh_web.client import HhWebClient
+from src.modules.hh_web.domain.negotiations import parse_negotiation_states
 from src.modules.hh_web.domain.search_parser import extract_vacancies
+from src.modules.hh_web.domain.vacancy_detail_parser import extract_vacancy_description
 from src.modules.sources.connectors.base import (
     ApplyResult,
     SearchQuery,
@@ -38,6 +42,12 @@ from src.modules.sources.connectors.base import (
 )
 
 _ITEMS_ON_PAGE = 20
+# Hard cap on pages walked per search, so a wide request can never hammer hh.ru.
+_MAX_PAGES = 5
+# Hard cap on negotiation pages read for the applied-dedup (20 chats/page).
+_MAX_CHAT_PAGES = 15
+# Anti-ban pause between page fetches (seconds).
+_PAGE_PACING = (0.3, 0.9)
 
 
 class HhWebSourceConnector:
@@ -61,12 +71,65 @@ class HhWebSourceConnector:
     )
 
     async def search(self, query: SearchQuery, *, credential: Any) -> list[VacancyDTO]:
-        """Search via the cookie-session results page (own session, own cookies)."""
+        """Search via the cookie-session results page, sorted newest-first.
+
+        Walks as many pages as needed to reach ``query.limit`` (capped at
+        ``_MAX_PAGES``), so a scan sees a wide, fresh pool instead of the same
+        first page every time (which, after applying, is all duplicates). Pages
+        are paced to stay gentle on hh.ru's anti-bot.
+        """
         client = HhWebClient(cookies=_cookies(credential), user_agent=_user_agent(credential))
-        params = _build_search_params(query)
-        html = await client.search_vacancies(params)
-        raw_items = extract_vacancies(html)
-        return [_to_vacancy(item) for item in raw_items if isinstance(item, dict)]
+        base_params = _build_search_params(query)
+        wanted = max(query.limit, _ITEMS_ON_PAGE)
+        pages = min(-(-wanted // _ITEMS_ON_PAGE), _MAX_PAGES)  # ceil division
+
+        items: list[dict[str, Any]] = []
+        for page in range(pages):
+            if page > 0:
+                await asyncio.sleep(random.uniform(*_PAGE_PACING))
+            html = await client.search_vacancies({**base_params, "page": page})
+            raw_items = extract_vacancies(html)
+            items.extend(item for item in raw_items if isinstance(item, dict))
+            if len(raw_items) < _ITEMS_ON_PAGE:
+                break  # last page reached
+        return [_to_vacancy(item) for item in items]
+
+    async def fetch_applied_vacancy_ids(self, *, credential: Any) -> set[str]:
+        """Vacancy ids the owner already has an hh negotiation on (applied / rejected).
+
+        Reads the hh chat list - the source of truth for what the user really
+        applied to on hh, INCLUDING applications made outside JobPilot and ones the
+        employer rejected. Walks ALL pages (not just the recent 20) so the autopilot
+        never re-screens or re-applies to a vacancy with an existing response - which
+        otherwise wastes AI tokens and hits hh's "alreadyApplied". Best-effort.
+        """
+        client = HhWebClient(cookies=_cookies(credential), user_agent=_user_agent(credential))
+        ids: set[str] = set()
+        try:
+            for page in range(_MAX_CHAT_PAGES):
+                if page > 0:
+                    await asyncio.sleep(random.uniform(*_PAGE_PACING))
+                payload = await client.list_chats(page=page)
+                ids.update(state.vacancy_id for state in parse_negotiation_states(payload))
+                if not (payload.get("chats") or {}).get("hasNextPage"):
+                    break
+        except BadRequestError:
+            pass  # partial set is still useful; degrade gracefully
+        return ids
+
+    async def fetch_description(self, vacancy_id: str, *, credential: Any) -> str | None:
+        """Full vacancy description (requirements/stack) for the AI screener.
+
+        The search list carries no description, so the screener would otherwise
+        judge on the title alone and reject genuine matches. Best-effort: on any
+        error return ``None`` and let the caller keep the thin description.
+        """
+        try:
+            client = HhWebClient(cookies=_cookies(credential), user_agent=_user_agent(credential))
+            html = await client.get_vacancy_detail(vacancy_id)
+            return extract_vacancy_description(html) or None
+        except BadRequestError:
+            return None
 
     async def apply(self, vacancy_id: str, cover: str | None, *, credential: Any) -> ApplyResult:
         """Submit an application through the hh.ru web (cookie) endpoint."""
@@ -78,12 +141,15 @@ class HhWebSourceConnector:
             )
         client = HhWebClient(cookies=_cookies(credential), user_agent=_user_agent(credential))
         result = await client.apply(vacancy_id, resume_hash, cover)
+        if result.ok:
+            return ApplyResult(ok=True)
+        if result.detail == "already_applied":
+            return ApplyResult(ok=False, error="already_applied")
+        if result.detail == "anti_bot":
+            return ApplyResult(ok=False, error="anti_bot")
         if result.needs_additional_info:
-            return ApplyResult(
-                ok=False,
-                error="requires_test_or_additional_questions",
-            )
-        return ApplyResult(ok=result.ok, error=None if result.ok else result.detail)
+            return ApplyResult(ok=False, error="requires_test")
+        return ApplyResult(ok=False, error="apply_rejected")
 
     async def healthcheck(self, *, api_key: str) -> tuple[bool, str]:
         """Confirm the cookie session still works via a cheap chat-list call.
@@ -136,7 +202,10 @@ def _build_search_params(query: SearchQuery) -> dict[str, Any]:
     page's own param - the API's ``per_page`` is silently ignored here.
     """
     text_parts = [p for p in (query.role, *query.stack) if p]
-    params: dict[str, Any] = {"items_on_page": _ITEMS_ON_PAGE}
+    # Sort newest-first so each scan surfaces freshly-published vacancies rather
+    # than the same relevance-ranked first page (which becomes all duplicates
+    # once the owner has applied to it).
+    params: dict[str, Any] = {"items_on_page": _ITEMS_ON_PAGE, "order_by": "publication_time"}
     if text_parts:
         params["text"] = " ".join(text_parts)
     if query.salary_from is not None:
@@ -144,6 +213,8 @@ def _build_search_params(query: SearchQuery) -> dict[str, Any]:
         params["only_with_salary"] = "true"
     if query.location:
         params["area"] = query.location
+    if query.experience:
+        params["experience"] = query.experience
     if query.is_remote:
         params["schedule"] = "remote"
     return params

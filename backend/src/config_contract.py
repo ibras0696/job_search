@@ -56,6 +56,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     deploy_port: int = 22
 
+    # ─── Autopilot / auto-apply (operational tuning) ────────────────
+    autopilot_scan_interval_seconds: int = 300  # как часто beat запускает авто-отклик (5 мин)
+    status_sync_interval_seconds: int = 600  # как часто синхронизируются статусы откликов (10 мин)
+    autopilot_daily_limit_default: int = 10  # дневной лимит откликов для нового пользователя
+    autopilot_apply_jitter_min: float = 8.0  # мин. пауза между двумя отправками, сек (анти-бан)
+    autopilot_apply_jitter_max: float = 25.0  # макс. пауза между двумя отправками, сек (анти-бан)
+
     @property
     def is_dev(self) -> bool:
         return self.env == "dev"

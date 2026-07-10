@@ -34,3 +34,17 @@ export function useTransitionApplication() {
     },
   });
 }
+
+// Mutation for POST /applications/sync - reconcile funnel stages from the
+// platform (hh.ru): views, replies, invitations, rejections. Refreshes the
+// funnel + list on success so the kanban stops freezing at "sent".
+export function useSyncStatuses() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => applicationsApi.syncStatuses().then((r) => r.data?.data ?? null),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['applications', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['applications', 'funnel'] });
+    },
+  });
+}

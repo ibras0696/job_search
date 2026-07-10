@@ -60,6 +60,28 @@ class AnalyticsRepository:
         )
         return {stage.value: count for stage, count in result.all()}
 
+    async def counts_in_window(
+        self, owner_id: uuid.UUID, *, start: datetime, end: datetime
+    ) -> tuple[int, int]:
+        """``(sent, responses)`` for applications created in ``[start, end)``.
+
+        Time-bounds on ``created_at`` (the only timestamp we have per row), so it
+        measures activity that *started* in the window - the momentum the KPI
+        trend arrows compare period-over-period.
+        """
+        sent_count = func.count(Application.id).filter(Application.stage.in_(_SENT_STAGES))
+        replied_count = func.count(Application.id).filter(Application.stage.in_(_REPLIED_STAGES))
+        result = await self.session.execute(
+            select(sent_count, replied_count).where(
+                Application.owner_id == owner_id,
+                Application.is_deleted.is_(False),
+                Application.created_at >= start,
+                Application.created_at < end,
+            )
+        )
+        row = result.one()
+        return int(row[0] or 0), int(row[1] or 0)
+
     async def count_active_resumes(self, owner_id: uuid.UUID) -> int:
         """Distinct resumes with at least one in-flight application (TZ §12.3).
 

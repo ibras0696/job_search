@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String
+from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PgUUID  # noqa: N811
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +28,25 @@ class AiLimitSettings(BaseDBModel):
     daily_calls_per_user: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     daily_input_chars_per_user: Mapped[int] = mapped_column(Integer, default=200000, nullable=False)
     daily_output_chars_per_user: Mapped[int] = mapped_column(Integer, default=200000, nullable=False)
+
+
+class UserAiLimitSettings(BaseDBModel):
+    """Owner-controlled limits for AI calls made with the owner's own key.
+
+    Platform limits never apply to user-paid keys. This row lets a user add a
+    personal guardrail if they want one; by default it is disabled.
+    """
+
+    __tablename__ = "user_ai_limit_settings"
+    __table_args__ = (UniqueConstraint("owner_id", name="uq_user_ai_limit_settings_owner"),)
+
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id"), index=True, nullable=False
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    daily_calls: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    daily_input_chars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    daily_output_chars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 
 class AiUsageEvent(BaseDBModel):

@@ -20,6 +20,7 @@ from src.modules.applications.schemas import (
     ApplicationView,
     FunnelSummary,
     StageTransition,
+    StatusSyncResult,
 )
 from src.modules.applications.service import ApplicationsService
 from src.modules.auth.dependencies import (
@@ -63,6 +64,13 @@ async def funnel_summary(current: CurrentUserDep) -> ApiResponse[FunnelSummary]:
     """Counts per funnel stage for the current user (TZ §9.2, §12)."""
     summary = await _service.funnel_summary(current.user_id)
     return ApiResponse[FunnelSummary].success(data=summary)
+
+
+@router.post("/sync", response_model=ApiResponse[StatusSyncResult])
+async def sync_statuses(current: CurrentUserDep) -> ApiResponse[StatusSyncResult]:
+    """Reconcile funnel stages from the platform (hh.ru) - views/replies/rejections."""
+    result = await _service.sync_statuses(current.user_id)
+    return ApiResponse[StatusSyncResult].success(data=result)
 
 
 @router.get("/{app_id}", response_model=ApiResponse[ApplicationView])

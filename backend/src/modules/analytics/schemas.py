@@ -33,6 +33,10 @@ class OverviewView(BaseModel):
     responses: int
     response_rate: float = Field(ge=0.0, le=1.0)
     active_searches: int
+    # Fractional change of the last 30 days vs the 30 before (0.25 = +25%); powers
+    # the KPI trend arrows. Not clamped - a 3x jump is 2.0 (+200%).
+    applications_delta: float = 0.0
+    responses_delta: float = 0.0
 
 
 class PlatformStat(BaseModel):

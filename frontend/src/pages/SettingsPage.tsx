@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   User,
   Lightning,
@@ -14,6 +15,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMe, useUpdateMe, useChangePassword, useDeleteMe } from '@/lib/hooks/useSettings';
 import { useCredentials, useCreateCredential, useDeleteCredential, useImportOpenAiAccount, useImportOpenAiCredential, usePollOpenAiAccount, useStartOpenAiAccount, useTestCredential, useUpdateCredential } from '@/lib/hooks/useCredentials';
+import { aiApi } from '@/lib/api/ai';
 import type { Credential } from '@/lib/api/credentials';
 
 // SettingsPage - wired to real endpoints per API_CONTRACT.md.
@@ -522,6 +524,84 @@ function AiProviderSection() {
   );
 }
 
+function AiLimitSection() {
+  const qc = useQueryClient();
+  const limitsQ = useQuery({
+    queryKey: ['ai', 'limits'],
+    queryFn: () => aiApi.limits().then((r) => r.data),
+    staleTime: 30_000,
+  });
+  const updateLimits = useMutation({
+    mutationFn: (payload: Parameters<typeof aiApi.updateLimits>[0]) =>
+      aiApi.updateLimits(payload).then((r) => r.data),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['ai', 'limits'] });
+    },
+  });
+
+  const limits = limitsQ.data?.data;
+
+  function patch(field: string, value: number | boolean) {
+    updateLimits.mutate({ [field]: value });
+  }
+
+  return (
+    <div className="card set-card">
+      <h2>
+        <Lightning size={17} weight="duotone" />
+        Лимиты моего AI-ключа
+      </h2>
+      <div className="desc">
+        Эти лимиты работают только когда используется ваш собственный AI-ключ. Платформенные лимиты к нему не применяются.
+      </div>
+
+      {limitsQ.isLoading ? (
+        <Skeleton height={80} />
+      ) : limits ? (
+        <>
+          {!limits.has_user_llm_key && (
+            <div className="hint" style={{ marginBottom: 12 }}>
+              Личный AI-ключ не подключён, сейчас используется ключ платформы.
+            </div>
+          )}
+          <div className="set-row">
+            <div>
+              <div className="lbl">Включить личный лимитер</div>
+              <div className="hint">Выключено = без ограничений на вашем ключе</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={limits.enabled}
+              onChange={(e) => patch('enabled', e.target.checked)}
+              disabled={updateLimits.isPending}
+            />
+          </div>
+          {[
+            ['daily_calls', 'Вызовов в день', limits.daily_calls],
+            ['daily_input_chars', 'Input chars в день', limits.daily_input_chars],
+            ['daily_output_chars', 'Output chars в день', limits.daily_output_chars],
+          ].map(([field, label, value]) => (
+            <div className="set-row" key={field}>
+              <div><div className="lbl">{label}</div></div>
+              <input
+                className="input"
+                type="number"
+                min={0}
+                value={Number(value)}
+                onChange={(e) => patch(String(field), Number(e.target.value))}
+                disabled={updateLimits.isPending}
+                style={{ width: 140 }}
+              />
+            </div>
+          ))}
+        </>
+      ) : (
+        <div className="hint">Не удалось загрузить лимиты.</div>
+      )}
+    </div>
+  );
+}
+
 // ─── Theme section ────────────────────────────────────────────────────────────
 
 type ThemeChoice = 'light' | 'dark' | 'auto';
@@ -785,6 +865,7 @@ export function SettingsPage() {
       <div className="set-wrap">
         <ProfileSection />
         <AiProviderSection />
+        <AiLimitSection />
         <ThemeSection />
         <SecuritySection />
         <DataSection />

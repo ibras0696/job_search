@@ -15,6 +15,7 @@ import { FunnelPage } from '@/pages/FunnelPage';
 import { HhWebPage } from '@/pages/HhWebPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { LandingPage } from '@/pages/LandingPage';
+import { MonitoringPage } from '@/pages/MonitoringPage';
 import { RequireSuperadmin } from '@/layouts/RequireSuperadmin';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { ResumesPage } from '@/pages/ResumesPage';
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
       { path: '/sources', element: <SourcesPage /> },
       { path: '/hh-web', element: <HhWebPage /> },
       { path: '/analytics', element: <AnalyticsPage /> },
+      { path: '/monitoring', element: <MonitoringPage /> },
       { path: '/notifications', element: <NotificationsPage /> },
       { path: '/settings', element: <SettingsPage /> },
       {

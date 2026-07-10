@@ -21,6 +21,7 @@ from src.modules.resumes.repository import ResumesRepository
 from src.modules.search.domain.extract import (
     resume_signals_from_meta,
     vacancy_signals_from_raw,
+    vacancy_summary_from_raw,
 )
 from src.modules.search.domain.match import score_match
 from src.modules.search.schemas import ScoredVacancy, SearchRequest, SearchResult
@@ -121,7 +122,9 @@ class SearchService:
             stack=list(payload.stack),
             salary_from=payload.salary_from,
             location=payload.location,
+            experience=payload.experience,
             is_remote=payload.is_remote,
+            limit=payload.limit,
         )
 
     @staticmethod
@@ -140,6 +143,7 @@ class SearchService:
                     salary_from=vacancy.salary_from,
                     salary_to=vacancy.salary_to,
                     currency=vacancy.currency,
+                    description=vacancy_summary_from_raw(vacancy.raw),
                     score=result.score,
                     reasons=result.reasons,
                 )

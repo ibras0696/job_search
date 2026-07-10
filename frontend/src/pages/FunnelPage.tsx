@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Skeleton } from '@/components/ui';
 import { useFunnel, useApplicationsList } from '@/lib/hooks/useFunnel';
-import { useTransitionApplication } from '@/lib/hooks/useApplication';
+import { useTransitionApplication, useSyncStatuses } from '@/lib/hooks/useApplication';
 import type { ApplicationStage, Application } from '@/lib/api/applications';
 
 // FunnelPage - wired to real backend per API_CONTRACT.md.
@@ -248,6 +248,62 @@ function FunnelSkeleton() {
 
 // ─── Root export ──────────────────────────────────────────────────────────────
 
+// ─── Status sync control (reconcile stages from hh.ru) ────────────────────────
+
+function SyncStatuses() {
+  const sync = useSyncStatuses();
+  const [msg, setMsg] = useState<string | null>(null);
+  const didAuto = useRef(false);
+
+  async function run(auto: boolean) {
+    try {
+      const res = await sync.mutateAsync();
+      if (!res) return;
+      if (!res.connected) {
+        // On an automatic mount-sync, stay quiet when there's no session.
+        if (!auto) setMsg('Подключите сессию hh.ru, чтобы обновлять статусы откликов.');
+        return;
+      }
+      if (res.updated > 0) setMsg(`Обновлено статусов: ${res.updated}`);
+      else if (!auto) setMsg('Новых изменений нет.');
+    } catch {
+      if (!auto) setMsg('Не удалось обновить статусы. Попробуйте ещё раз.');
+    }
+  }
+
+  // Auto-sync once on mount so the funnel reflects the latest employer actions.
+  useEffect(() => {
+    if (didAuto.current) return;
+    didAuto.current = true;
+    void run(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), 4000);
+    return () => clearTimeout(t);
+  }, [msg]);
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {msg && <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>{msg}</span>}
+      <button
+        className="btn btn-secondary btn-sm"
+        onClick={() => void run(false)}
+        disabled={sync.isPending}
+        title="Проверить на hh.ru, кто посмотрел, ответил, пригласил или отказал"
+      >
+        <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
+          <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+          <path d="M21 3v5h-5" />
+        </svg>
+        {sync.isPending ? 'Обновляю…' : 'Обновить статусы'}
+      </button>
+    </div>
+  );
+}
+
 export function FunnelPage() {
   const { data: funnelEnv, isLoading: loadingFunnel } = useFunnel();
   const { data: listEnv, isLoading: loadingList } = useApplicationsList();
@@ -277,6 +333,7 @@ export function FunnelPage() {
         sub={`${totalSent} отправлено · ${totalReplied} ответов`}
         actions={
           <>
+            <SyncStatuses />
             <div className="tabs viewtabs">
               <button
                 className={`tab${viewMode === 'kanban' ? ' act' : ''}`}

@@ -29,6 +29,23 @@ class CredentialsRepository:
         )
         return result.scalars().all()
 
+    async def list_owner_ids_with_source(self, source: str) -> Sequence[uuid.UUID]:
+        """Distinct owner ids that have a SOURCE credential for ``source``.
+
+        The scheduled status-sync task's work list: every owner who connected a
+        given platform session (e.g. ``hh_web``), regardless of autopilot state.
+        """
+        result = await self.session.execute(
+            select(Credential.owner_id)
+            .where(
+                Credential.kind == CredentialKind.SOURCE,
+                Credential.provider == source,
+                Credential.is_deleted.is_(False),
+            )
+            .distinct()
+        )
+        return list(result.scalars().all())
+
     async def get_owned(self, cred_id: uuid.UUID, owner_id: uuid.UUID) -> Credential | None:
         result = await self.session.execute(
             select(Credential).where(

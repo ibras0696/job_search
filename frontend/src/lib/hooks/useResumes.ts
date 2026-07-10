@@ -91,17 +91,29 @@ export function useResumePlatforms() {
   });
 }
 
+// The resumes the owner keeps ON a platform (hh.ru may have several) - lets the
+// user choose which one to Pull/import. Fetched lazily when a platform is opened.
+export function usePlatformResumes(name: string | null) {
+  return useQuery({
+    queryKey: ['resumes', 'platforms', name, 'list'],
+    queryFn: () => resumesApi.listPlatformResumes(name!).then((r) => r.data?.data ?? []),
+    enabled: name !== null,
+    staleTime: 60 * 1000,
+  });
+}
+
 export function usePullPlatform() {
   return useMutation({
-    mutationFn: (name: string) => resumesApi.pullPlatform(name).then((r) => r.data?.data ?? null),
+    mutationFn: ({ name, resumeHash }: { name: string; resumeHash?: string }) =>
+      resumesApi.pullPlatform(name, resumeHash).then((r) => r.data?.data ?? null),
   });
 }
 
 export function useImportPlatform() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ name, resumeId }: { name: string; resumeId?: string }) =>
-      resumesApi.importPlatform(name, resumeId).then((r) => r.data?.data ?? null),
+    mutationFn: ({ name, resumeId, resumeHash }: { name: string; resumeId?: string; resumeHash?: string }) =>
+      resumesApi.importPlatform(name, resumeId, resumeHash).then((r) => r.data?.data ?? null),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['resumes'] }); },
   });
 }

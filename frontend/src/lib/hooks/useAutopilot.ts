@@ -33,6 +33,8 @@ export function useUpdateAutopilotSettings() {
     },
     onSuccess: (data) => {
       qc.setQueryData(['autopilot', 'settings'], data);
+      void qc.invalidateQueries({ queryKey: ['autopilot', 'status'] });
+      void qc.invalidateQueries({ queryKey: ['monitoring'] });
     },
   });
 }
@@ -76,12 +78,13 @@ export function useRunAutopilot() {
       return res.data.data;
     },
     onSuccess: (_data, payload) => {
-      if (payload.mode !== 'preview') {
-        void qc.invalidateQueries({ queryKey: ['applications', 'list'] });
-        void qc.invalidateQueries({ queryKey: ['applications', 'funnel'] });
-        void qc.invalidateQueries({ queryKey: ['autopilot', 'status'] });
-        void qc.invalidateQueries({ queryKey: ['autopilot', 'log'] });
-      }
+      void qc.invalidateQueries({ queryKey: ['autopilot', 'settings'] });
+      void qc.invalidateQueries({ queryKey: ['autopilot', 'status'] });
+      void qc.invalidateQueries({ queryKey: ['monitoring'] });
+      if (payload.mode === 'preview') return;
+      void qc.invalidateQueries({ queryKey: ['applications', 'list'] });
+      void qc.invalidateQueries({ queryKey: ['applications', 'funnel'] });
+      void qc.invalidateQueries({ queryKey: ['autopilot', 'log'] });
     },
   });
 }

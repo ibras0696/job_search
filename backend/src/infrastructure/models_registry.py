@@ -21,6 +21,7 @@ from src.modules.chat import models as _chat_models  # noqa: F401
 from src.modules.compliance import models as _compliance_models  # noqa: F401
 from src.modules.credentials import models as _credentials_models  # noqa: F401
 from src.modules.interview import models as _interview_models  # noqa: F401
+from src.modules.monitoring import models as _monitoring_models  # noqa: F401
 from src.modules.notifications import models as _notifications_models  # noqa: F401
 from src.modules.resumes import models as _resumes_models  # noqa: F401
 from src.modules.search import models as _search_models  # noqa: F401

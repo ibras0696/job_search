@@ -123,6 +123,29 @@ def _patch_connector(monkeypatch, vacancies: list[VacancyDTO] | None = None) -> 
         "src.modules.applications.services.collaborators.get_connector",
         lambda _source: connector,
     )
+    _patch_screening(monkeypatch)
+
+
+def _patch_screening(monkeypatch, *, reject_ids: set[str] | None = None) -> None:
+    """Stub the AI screener at its boundary so tests never hit the LLM.
+
+    By default every vacancy is kept (screening is a no-op filter that preserves
+    the keyword ranking). Pass ``reject_ids`` (bare external_ids) to have the fake
+    model drop those, exercising the "AI rejected as not relevant" path.
+    """
+    from src.modules.ai.vacancy_screening import ScreeningDecision, ScreeningResult
+
+    reject = reject_ids or set()
+
+    async def _fake_screen(*, vacancies, **_kwargs):
+        selected = [
+            ScreeningDecision(external_id=v.external_id, score=90, reason="fit")
+            for v in vacancies
+            if v.external_id.split(":", 1)[-1] not in reject
+        ]
+        return ScreeningResult(selected=selected, model="test-screener")
+
+    monkeypatch.setattr("src.modules.autopilot.screening.screen_vacancies", _fake_screen)
 
 
 def test_remove_duplicates_is_source_aware():
@@ -273,6 +296,7 @@ async def test_send_rejected_by_source_reports_skip_not_crash(
     monkeypatch.setattr(
         "src.modules.applications.services.collaborators.get_connector", lambda _s: connector
     )
+    _patch_screening(monkeypatch)
 
     async def _fake_generate(*, vacancy_title, **_kwargs):
         return CoverLetter(text=f"Cover for {vacancy_title}", model="claude-opus-4-8")
@@ -286,7 +310,47 @@ async def test_send_rejected_by_source_reports_skip_not_crash(
     data = res.json()["data"]
     assert data["applications"] == []  # nothing sent
     reasons = {row["reason"] for row in data["skipped"]}
-    assert "source_apply_failed" in reasons  # rejection surfaces as a skip, no crash
+    # The connector's "requires_test" error surfaces as a specific skip reason
+    # (not the generic source_apply_failed), and the run does not crash.
+    assert "requires_test" in reasons
+
+
+async def test_send_skips_when_cover_letter_ai_limit_is_exhausted(
+    client, db_session, random_email, monkeypatch
+):
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    resume_id = await _resume(client, auth)
+    await _credential(client, auth, kind="llm", provider="anthropic")
+    await _credential(client, auth, kind="source", provider="hh")
+    await client.patch(
+        "/api/v1/autopilot/settings",
+        headers=auth,
+        json={"resume_id": resume_id, "sources": ["hh"], "daily_limit": 1},
+    )
+
+    connector = _StubConnector(_daily_limit_vacancies())
+    monkeypatch.setattr("src.modules.autopilot.service.get_connector", lambda _s: connector)
+    monkeypatch.setattr("src.modules.search.service.get_connector", lambda _s: connector)
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.get_connector", lambda _s: connector
+    )
+    _patch_screening(monkeypatch)
+
+    async def _ai_limit(*_args, **_kwargs):
+        from src.common.exceptions import PaymentRequiredError
+
+        raise PaymentRequiredError("Daily AI input limit reached.", code="ai_limit_input")
+
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.generate_cover_letter", _ai_limit
+    )
+
+    res = await client.post("/api/v1/autopilot/run", headers=auth, json={"mode": "send", "limit": 1})
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert data["applications"] == []
+    assert data["skipped"][0]["reason"] == "ai_limit_input"
 
 
 async def test_send_uses_apply_pipeline_and_enforces_duplicate_and_daily_limit(
@@ -329,7 +393,9 @@ async def test_send_uses_apply_pipeline_and_enforces_duplicate_and_daily_limit(
     ):
         assert "Python" in resume_content
         assert vacancy_title in {"Python Engineer", "Senior Python Backend Engineer"}
-        assert vacancy_title in vacancy_text
+        # vacancy_text now carries the vacancy context (company/conditions/
+        # description), not the title - the title is passed separately.
+        assert "Компания" in vacancy_text
         assert provider == "anthropic"
         assert api_key
         assert base_url is None
@@ -475,3 +541,46 @@ async def test_scan_task_sends_for_enabled_owners(
 
     sent = await client.get("/api/v1/applications?stage=sent", headers=auth)
     assert len(sent.json()["data"]) == 2
+
+
+async def test_ai_screening_skips_vacancies_it_rejects(
+    client, db_session, random_email, monkeypatch
+):
+    """Stage 1: the AI screener drops vacancies that don't really fit, and only the
+    kept ones are sent - a keyword-strong but AI-rejected vacancy surfaces as a
+    ``not_relevant`` skip instead of a send."""
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    resume_id = await _resume(client, auth)
+    await _credential(client, auth, kind="llm", provider="anthropic")
+    await _credential(client, auth, kind="source", provider="hh")
+    await client.patch(
+        "/api/v1/autopilot/settings",
+        headers=auth,
+        json={"resume_id": resume_id, "sources": ["hh"], "daily_limit": 5},
+    )
+
+    connector = _StubConnector(_daily_limit_vacancies())
+    monkeypatch.setattr("src.modules.autopilot.service.get_connector", lambda _s: connector)
+    monkeypatch.setattr("src.modules.search.service.get_connector", lambda _s: connector)
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.get_connector", lambda _s: connector
+    )
+    # The model rejects the frontend role ("weak") as not relevant to a backend CV.
+    _patch_screening(monkeypatch, reject_ids={"weak"})
+
+    async def _fake_generate(*, vacancy_title, **_kwargs):
+        return CoverLetter(text=f"Cover for {vacancy_title}", model="claude-opus-4-8")
+
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.generate_cover_letter", _fake_generate
+    )
+
+    res = await client.post("/api/v1/autopilot/run", headers=auth, json={"mode": "send", "limit": 5})
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    sent_ids = {row["external_id"] for row in data["applications"] if row["action"] == "sent"}
+    skips = {(row["external_id"], row["reason"]) for row in data["skipped"]}
+    assert "weak" not in sent_ids  # AI-rejected, never sent
+    assert ("weak", "not_relevant") in skips
+    assert {"strong", "mid"} <= sent_ids  # the real fits went out

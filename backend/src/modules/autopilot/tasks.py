@@ -13,7 +13,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+from collections import Counter
 
+from src.config import settings
 from src.infrastructure.celery_app import celery_app
 from src.modules.autopilot.schemas import AutopilotRunRequest, RunMode
 from src.modules.autopilot.service import AutopilotService
@@ -21,7 +23,12 @@ from src.modules.autopilot.service import AutopilotService
 logger = logging.getLogger(__name__)
 
 # Anti-ban pacing (seconds). Conservative so a worker never bursts a source API.
-APPLY_JITTER: tuple[float, float] = (8.0, 25.0)  # between two sends, same owner
+# The send jitter is config-driven (settings / .env); the small between-owners
+# pause stays a constant (implementation detail, not an operator knob).
+APPLY_JITTER: tuple[float, float] = (
+    settings.autopilot_apply_jitter_min,  # мин. пауза между двумя отправками, сек
+    settings.autopilot_apply_jitter_max,  # макс. пауза между двумя отправками, сек
+)
 OWNER_JITTER: tuple[float, float] = (2.0, 6.0)  # between owners in one scan
 
 # One event loop per worker process: asyncpg connections are loop-bound, so we
@@ -61,6 +68,7 @@ async def _scan(service: AutopilotService | None = None) -> dict[str, int]:
                 owner_id,
                 AutopilotRunRequest(mode=RunMode.SEND, limit=None),
                 pacer=_apply_pacer,
+                trigger="beat",
             )
         except Exception:  # one owner's failure must not abort the whole batch
             failed += 1
@@ -69,8 +77,16 @@ async def _scan(service: AutopilotService | None = None) -> dict[str, int]:
         owner_sent = sum(1 for row in result.applications if row.action == "sent")
         sent += owner_sent
         skipped += len(result.skipped)
+        # Log WHY vacancies were skipped (not just how many): "not_relevant" means
+        # the AI screener judged it off-profile, "duplicate" already applied, etc.
+        # Without this breakdown a low send count looks like a broken clicker.
+        reasons = Counter(row.reason for row in result.skipped)
         logger.info(
-            "autopilot owner=%s sent=%d skipped=%d", owner_id, owner_sent, len(result.skipped)
+            "autopilot owner=%s sent=%d skipped=%d reasons=%s",
+            owner_id,
+            owner_sent,
+            len(result.skipped),
+            dict(reasons),
         )
 
     summary = {"owners": len(owner_ids), "sent": sent, "skipped": skipped, "failed": failed}

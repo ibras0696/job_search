@@ -30,22 +30,33 @@ interface KpiItem {
   label: string;
   value: string | number;
   delta: string;
-  up: boolean;
+  // true = up arrow, false = down arrow, null = no real trend (neutral label).
+  up: boolean | null;
 }
 
 function KpiCard({ item, delay = 0 }: { item: KpiItem; delay?: number }) {
+  const trendClass = item.up === null ? 'nt' : item.up ? 'up' : 'dn';
   return (
     <div className="an-kpi" style={{ animationDelay: `${delay}ms` }}>
       <div className="an-kpi-inner">
         <div className="an-kpi-l">{item.label}</div>
         <div className="an-kpi-v mono">{item.value}</div>
-        <div className={`an-kpi-d mono ${item.up ? 'up' : 'dn'}`}>
-          {item.up ? <ArrowUp size={10} weight="bold" /> : <ArrowDown size={10} weight="bold" />}
+        <div className={`an-kpi-d mono ${trendClass}`}>
+          {item.up === true && <ArrowUp size={10} weight="bold" />}
+          {item.up === false && <ArrowDown size={10} weight="bold" />}
           {item.delta}
         </div>
       </div>
     </div>
   );
+}
+
+// Format a fractional delta (0.25 -> "+25% за 30 дн") for the trend line. A flat
+// zero with no prior activity reads as neutral ("за 30 дн") rather than a fake +0%.
+function formatDelta(delta: number): { text: string; up: boolean | null } {
+  if (!Number.isFinite(delta) || delta === 0) return { text: 'за 30 дн', up: null };
+  const pct = Math.round(delta * 100);
+  return { text: `${pct > 0 ? '+' : ''}${pct}% за 30 дн`, up: delta > 0 };
 }
 
 function KpiSkeleton() {
@@ -282,18 +293,21 @@ export function AnalyticsPage() {
   const timeseries = timeseriesEnv?.data;
   const byPlatform = byPlatformEnv?.data;
 
+  const applicationsTrend = formatDelta(overview?.applications_delta ?? 0);
+  const responsesTrend = formatDelta(overview?.responses_delta ?? 0);
+
   const kpis: KpiItem[] = overview
     ? [
-        { label: 'Отклики', value: overview.total_applications, delta: 'всего отправлено', up: true },
-        { label: 'Ответы работодателей', value: `${Math.round(overview.response_rate * 100)}%`, delta: 'от отправленных', up: overview.response_rate > 0 },
-        { label: 'Получено ответов', value: overview.responses, delta: 'получено', up: overview.responses > 0 },
-        { label: 'Активных поисков', value: overview.active_searches, delta: 'запущено', up: overview.active_searches > 0 },
+        { label: 'Отклики', value: overview.total_applications, delta: applicationsTrend.text, up: applicationsTrend.up },
+        { label: 'Ответы работодателей', value: `${Math.round(overview.response_rate * 100)}%`, delta: 'от отправленных', up: null },
+        { label: 'Получено ответов', value: overview.responses, delta: responsesTrend.text, up: responsesTrend.up },
+        { label: 'Активных поисков', value: overview.active_searches, delta: 'резюме в работе', up: null },
       ]
     : [
-        { label: 'Отклики', value: 0, delta: 'загрузка', up: true },
-        { label: 'Ответы работодателей', value: '0%', delta: 'загрузка', up: true },
-        { label: 'Получено ответов', value: 0, delta: 'загрузка', up: true },
-        { label: 'Активных поисков', value: 0, delta: 'загрузка', up: true },
+        { label: 'Отклики', value: 0, delta: 'загрузка', up: null },
+        { label: 'Ответы работодателей', value: '0%', delta: 'загрузка', up: null },
+        { label: 'Получено ответов', value: 0, delta: 'загрузка', up: null },
+        { label: 'Активных поисков', value: 0, delta: 'загрузка', up: null },
       ];
 
   const funnelStages = funnelData?.stages ?? [];

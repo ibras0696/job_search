@@ -12,6 +12,7 @@ import pytest
 from src.modules.search.domain.extract import (
     resume_signals_from_meta,
     vacancy_signals_from_raw,
+    vacancy_summary_from_raw,
 )
 from src.modules.search.domain.match import (
     build_resume_signals,
@@ -201,3 +202,27 @@ def test_extract_derives_experience_years_from_periods_when_absent():
 def test_extract_prefers_explicit_experience_years_over_derived():
     meta = {"experience_years": 8, "experience": [{"period": "2022 — 2023"}]}
     assert resume_signals_from_meta(meta, title="Dev").experience_years == 8
+
+
+def test_vacancy_summary_composes_conditions_requirements_responsibilities():
+    raw = {
+        "workSchedule": "remote",
+        "workExperience": "between3And6",
+        "snippet": {
+            "requirement": "Python, FastAPI, PostgreSQL",
+            "responsibility": "Разработка backend-сервисов",
+        },
+    }
+    summary = vacancy_summary_from_raw(raw)
+    assert "удалённо" in summary
+    assert "3-6 лет" in summary
+    assert "Python, FastAPI" in summary
+    assert "Разработка backend" in summary
+
+
+def test_vacancy_summary_strips_html_and_tolerates_missing_fields():
+    raw = {"description": "<p>Ищем <b>сеньора</b></p>"}
+    summary = vacancy_summary_from_raw(raw)
+    assert "<" not in summary
+    assert "сеньора" in summary
+    assert vacancy_summary_from_raw({}) == ""

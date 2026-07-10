@@ -16,6 +16,8 @@ import {
   useAdminAiOverview,
   useAdminAiByUser,
   useAdminAiEvents,
+  useAdminAiLimits,
+  useUpdateAdminAiLimits,
 } from '@/lib/hooks/useSuperadmin';
 
 // AdminAnalyticsPage - headline stats from GET /superadmin/overview.
@@ -188,13 +190,56 @@ function AiUsageStats() {
   const overviewQ = useAdminAiOverview();
   const byUserQ = useAdminAiByUser(20);
   const eventsQ = useAdminAiEvents(50);
+  const limitsQ = useAdminAiLimits();
+  const updateLimits = useUpdateAdminAiLimits();
 
   const overview = overviewQ.data?.data;
   const byUser = byUserQ.data?.data ?? [];
   const events = eventsQ.data?.data ?? [];
+  const limits = limitsQ.data?.data;
+
+  function patchLimit(field: string, value: number | boolean) {
+    updateLimits.mutate({ [field]: value });
+  }
 
   return (
     <div>
+      <Card style={{ marginBottom: 18 }}>
+        <div className="adm-card-core">
+          <h2 className="adm-card-h">Лимиты платформенного AI</h2>
+          <div className="adm-card-sub">применяются только к fallback-ключу платформы, не к личным ключам пользователей</div>
+          {limitsQ.isLoading ? (
+            <Skeleton height={70} />
+          ) : limits ? (
+            <div className="form-grid2" style={{ marginTop: 12 }}>
+              <label className="set-row" style={{ margin: 0 }}>
+                <div><div className="lbl">Лимитер включён</div></div>
+                <input type="checkbox" checked={limits.enabled} onChange={(e) => patchLimit('enabled', e.target.checked)} />
+              </label>
+              {[
+                ['daily_calls_per_user', 'Вызовов в день', limits.daily_calls_per_user],
+                ['daily_input_chars_per_user', 'Input chars в день', limits.daily_input_chars_per_user],
+                ['daily_output_chars_per_user', 'Output chars в день', limits.daily_output_chars_per_user],
+              ].map(([field, label, value]) => (
+                <label key={field} className="input-wrap">
+                  <span className="input-label">{label}</span>
+                  <input
+                    className="input"
+                    type="number"
+                    min={0}
+                    value={Number(value)}
+                    onChange={(e) => patchLimit(String(field), Number(e.target.value))}
+                    disabled={updateLimits.isPending}
+                  />
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p style={{ color: 'var(--danger)', fontSize: 13 }}>Не удалось загрузить лимиты</p>
+          )}
+        </div>
+      </Card>
+
       <Card style={{ marginBottom: 18 }}>
         <div className="adm-card-core">
           <h2 className="adm-card-h">AI usage - обзор</h2>

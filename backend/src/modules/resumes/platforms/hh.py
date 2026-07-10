@@ -14,8 +14,10 @@ from typing import Any
 from src.common.exceptions import BadRequestError
 from src.modules.hh_web.client import HhWebClient
 from src.modules.hh_web.domain.resume_detail_parser import extract_resume_detail
+from src.modules.hh_web.domain.resume_parser import extract_resumes
 from src.modules.resumes.platforms.base import (
     PlatformResume,
+    PlatformResumeRef,
     ResumePlatformCapabilities,
     WriteResult,
 )
@@ -28,15 +30,31 @@ class HhResumePlatform:
     label = "hh.ru"
     capabilities = ResumePlatformCapabilities(can_read=True, can_write=True)
 
-    async def read_resume(self, *, credential: Any) -> PlatformResume:
-        """Pull the owner's hh.ru resume into the canonical field shape."""
-        resume_hash = _resume_hash(credential)
+    async def list_resumes(self, *, credential: Any) -> list[PlatformResumeRef]:
+        """Every resume the owner keeps on hh.ru, for a "which one?" picker."""
         client = HhWebClient(cookies=_cookies(credential), user_agent=_user_agent(credential))
-        html = await client.get_resume_detail(resume_hash)
+        html = await client.list_resumes()
+        return [
+            PlatformResumeRef(hash=str(r["hash"]), title=str(r.get("title") or r["hash"]))
+            for r in extract_resumes(html)
+            if r.get("hash")
+        ]
+
+    async def read_resume(
+        self, *, credential: Any, resume_hash: str | None = None
+    ) -> PlatformResume:
+        """Pull one hh.ru resume into the canonical field shape.
+
+        ``resume_hash`` picks which resume; when omitted it falls back to the
+        default one saved on the connected session.
+        """
+        chosen = (resume_hash or "").strip() or _resume_hash(credential)
+        client = HhWebClient(cookies=_cookies(credential), user_agent=_user_agent(credential))
+        html = await client.get_resume_detail(chosen)
         detail = extract_resume_detail(html)
         return PlatformResume(
             platform=self.name,
-            hash=resume_hash,
+            hash=chosen,
             title=detail.get("title") or "Резюме hh.ru",
             fields=_to_fields(detail),
         )

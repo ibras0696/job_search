@@ -128,6 +128,101 @@ async def test_non_admin_is_rejected(client, db_session):
     assert res.status_code == 403
 
 
+async def test_superadmin_controls_platform_ai_limits(client, db_session):
+    admin = await _admin_auth(client, db_session, "limitadmin@example.com")
+    user = await _active_auth(client, db_session, "limituser@example.com")
+
+    loaded = await client.get("/api/v1/superadmin/ai-limits", headers=admin)
+    assert loaded.status_code == 200, loaded.text
+    assert loaded.json()["data"]["enabled"] is True
+
+    patched = await client.patch(
+        "/api/v1/superadmin/ai-limits",
+        headers=admin,
+        json={"enabled": False, "daily_input_chars_per_user": 123456},
+    )
+    assert patched.status_code == 200, patched.text
+    data = patched.json()["data"]
+    assert data["enabled"] is False
+    assert data["daily_input_chars_per_user"] == 123456
+
+    rejected = await client.get("/api/v1/superadmin/ai-limits", headers=user)
+    assert rejected.status_code == 403
+
+
+async def test_user_key_ignores_platform_limit_but_honors_user_limit(
+    client, db_session, monkeypatch
+):
+    admin = await _admin_auth(client, db_session, "limitadmin2@example.com")
+    user = await _active_auth(client, db_session, "ownkey@example.com")
+
+    # Platform key exists and has an impossibly low input limit.
+    await client.post(
+        "/api/v1/superadmin/ai-providers",
+        headers=admin,
+        json={
+            "provider": "anthropic",
+            "label": "Platform Claude",
+            "payload": {"api_key": "sk-platform-LIMIT"},
+            "is_default": True,
+        },
+    )
+    await client.patch(
+        "/api/v1/superadmin/ai-limits",
+        headers=admin,
+        json={"enabled": True, "daily_input_chars_per_user": 1},
+    )
+
+    # The user's own key should bypass platform limits.
+    cred = await client.post(
+        "/api/v1/credentials",
+        headers=user,
+        json={"kind": "llm", "provider": "anthropic", "payload": {"api_key": "sk-user-LIMIT"}},
+    )
+    assert cred.status_code == 200, cred.text
+
+    async def _fake_generate(**_kwargs):
+        return CoverLetter(text="Own key letter.", model="claude-opus-4-8")
+
+    monkeypatch.setattr("src.modules.ai.service.generate_cover_letter", _fake_generate)
+
+    ok = await client.post(
+        "/api/v1/ai/cover-letter",
+        headers=user,
+        json={
+            "resume_text": "Python, FastAPI.",
+            "vacancy_title": "Backend Engineer",
+            "vacancy_text": "Long vacancy text that would exceed the platform limit.",
+        },
+    )
+    assert ok.status_code == 200, ok.text
+
+    # If the user chooses to enable their own guardrail, it is enforced.
+    loaded = await client.get("/api/v1/ai/limits", headers=user)
+    assert loaded.status_code == 200, loaded.text
+    assert loaded.json()["data"]["has_user_llm_key"] is True
+    assert loaded.json()["data"]["enabled"] is False
+
+    patched = await client.patch(
+        "/api/v1/ai/limits",
+        headers=user,
+        json={"enabled": True, "daily_input_chars": 1},
+    )
+    assert patched.status_code == 200, patched.text
+
+    blocked = await client.post(
+        "/api/v1/ai/cover-letter",
+        headers=user,
+        json={
+            "resume_text": "Python, FastAPI.",
+            "vacancy_title": "Backend Engineer",
+            "vacancy_text": "This should hit the user's personal input limit.",
+        },
+    )
+    assert blocked.status_code == 402
+    assert blocked.json()["error"]["code"] == "ai_limit_input"
+
+
 async def test_hybrid_fallback_uses_platform_key(client, db_session, monkeypatch):
     admin = await _admin_auth(client, db_session, "aiadmin3@example.com")
     await client.post(

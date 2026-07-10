@@ -64,6 +64,8 @@ export interface PlatformResumeView {
   experience_years: number;
 }
 
+export interface PlatformResumeRef { hash: string; title: string }
+
 export interface PlatformPushResult { ok: boolean; hash: string | null; detail: string | null }
 
 // Backward-compatible type aliases -- index.ts re-exports these names;
@@ -110,11 +112,14 @@ export const resumesApi = {
   listPlatforms: () =>
     client.get<ApiResponse<ResumePlatformStatus[]>>('/resumes/platforms'),
 
-  pullPlatform: (name: string) =>
-    client.post<ApiResponse<PlatformResumeView>>(`/resumes/platforms/${name}/pull`),
+  listPlatformResumes: (name: string) =>
+    client.get<ApiResponse<PlatformResumeRef[]>>(`/resumes/platforms/${name}/resumes`),
 
-  importPlatform: (name: string, resume_id?: string) =>
-    client.post<ApiResponse<Resume>>(`/resumes/platforms/${name}/import`, { resume_id }),
+  pullPlatform: (name: string, resume_hash?: string) =>
+    client.post<ApiResponse<PlatformResumeView>>(`/resumes/platforms/${name}/pull`, { resume_hash }),
+
+  importPlatform: (name: string, resume_id?: string, resume_hash?: string) =>
+    client.post<ApiResponse<Resume>>(`/resumes/platforms/${name}/import`, { resume_id, resume_hash }),
 
   pushPlatform: (name: string, resume_id?: string) =>
     client.post<ApiResponse<PlatformPushResult>>(`/resumes/platforms/${name}/push`, { resume_id }),

@@ -20,8 +20,10 @@ from src.modules.applications.schemas import (
     ApplicationCreate,
     ApplicationView,
     FunnelSummary,
+    StatusSyncResult,
 )
 from src.modules.applications.services.apply_service import ApplyService
+from src.modules.applications.services.status_sync_service import StatusSyncService
 from src.modules.resumes.repository import ResumesRepository
 
 if TYPE_CHECKING:
@@ -53,8 +55,13 @@ class ApplicationsService:
     (CONVENTIONS §2) and is injected so tests can substitute its collaborators.
     """
 
-    def __init__(self, apply_service: ApplyService | None = None) -> None:
+    def __init__(
+        self,
+        apply_service: ApplyService | None = None,
+        status_sync_service: StatusSyncService | None = None,
+    ) -> None:
         self._apply = apply_service or ApplyService()
+        self._status_sync = status_sync_service or StatusSyncService()
 
     async def apply(self, owner_id: uuid.UUID, payload: ApplicationApply) -> ApplicationView:
         """Run the end-to-end apply pipeline (TZ §9): gate -> letter -> send -> funnel."""
@@ -100,6 +107,10 @@ class ApplicationsService:
             application.stage = target
             await uow.session.flush()
             return _view(application)
+
+    async def sync_statuses(self, owner_id: uuid.UUID) -> StatusSyncResult:
+        """Reconcile funnel stages from the platform's negotiation state (hh.ru)."""
+        return await self._status_sync.sync_owner(owner_id)
 
     async def funnel_summary(self, owner_id: uuid.UUID) -> FunnelSummary:
         """Return counts per funnel stage, zero-filled for every stage (TZ §9.2)."""

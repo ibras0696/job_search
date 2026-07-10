@@ -67,6 +67,22 @@ def _parse_uuid(value: str) -> uuid.UUID:
         raise BadRequestError("Invalid resume_id.", code="invalid_resume_id") from exc
 
 
+def _apply_failure_code(error: str | None) -> str:
+    """Map a connector apply error to a specific, user-readable skip reason.
+
+    A vacancy that needs a test/questionnaire is not a system failure ("requires_test");
+    an anti-bot block is its own signal; everything else stays "source_apply_failed".
+    """
+    text = (error or "").lower()
+    if "already_applied" in text or "alreadyapplied" in text:
+        return "already_applied"
+    if "requires_test" in text or "additional" in text or "тест" in text or "анкет" in text:
+        return "requires_test"
+    if "anti_bot" in text or "antibot" in text or "captcha" in text or "challenge" in text:
+        return "anti_bot"
+    return "source_apply_failed"
+
+
 class ApplyService:
     """The orchestrated apply pipeline (TZ §9). Collaborators injected (DIP).
 
@@ -142,7 +158,7 @@ class ApplyService:
                 raise ConflictError(
                     f"Source {payload.source!r} rejected the application: "
                     f"{result.error or 'unknown error'}.",
-                    code="source_apply_failed",
+                    code=_apply_failure_code(result.error),
                 )
 
             application.stage = apply_rules.stage_after_apply(accepted=True)

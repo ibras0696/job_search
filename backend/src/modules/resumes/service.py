@@ -20,6 +20,7 @@ from src.modules.resumes.repository import ResumesRepository
 from src.modules.resumes.resume_author import structure_resume
 from src.modules.resumes.schemas import (
     PlatformPushResult,
+    PlatformResumeRefView,
     PlatformResumeView,
     PlatformSyncRequest,
     ResumeAnalysisResult,
@@ -284,11 +285,22 @@ class ResumesService:
                 )
             return statuses
 
-    async def pull_platform(self, owner_id: uuid.UUID, name: str) -> PlatformResumeView:
+    async def list_platform_resumes(
+        self, owner_id: uuid.UUID, name: str
+    ) -> list[PlatformResumeRefView]:
+        """List the resumes the owner keeps on a platform, for a picker."""
+        platform = get_resume_platform(name)
+        cred = await self._platform_credential(owner_id, name)
+        refs = await platform.list_resumes(credential=cred)
+        return [PlatformResumeRefView(hash=r.hash, title=r.title) for r in refs]
+
+    async def pull_platform(
+        self, owner_id: uuid.UUID, name: str, resume_hash: str | None = None
+    ) -> PlatformResumeView:
         """Read the owner's resume from a platform (Pull) for viewing/comparison."""
         platform = get_resume_platform(name)
         cred = await self._platform_credential(owner_id, name)
-        pr = await platform.read_resume(credential=cred)
+        pr = await platform.read_resume(credential=cred, resume_hash=resume_hash)
         return _platform_resume_view(platform.label, pr)
 
     async def import_platform(
@@ -297,7 +309,7 @@ class ResumesService:
         """Pull a platform resume and write it into the canonical resume."""
         platform = get_resume_platform(name)
         cred = await self._platform_credential(owner_id, name)
-        pr = await platform.read_resume(credential=cred)
+        pr = await platform.read_resume(credential=cred, resume_hash=payload.resume_hash)
         target_id = _parse_optional_uuid(payload.resume_id)
         async with UnitOfWork() as uow:
             repo = ResumesRepository(uow.session)

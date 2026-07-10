@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from src.infrastructure.uow import UnitOfWork
 from src.modules.ai.limits import AiLimitService
 from src.modules.ai.models import AiUsageEvent
+from src.modules.monitoring.live import emit_live_event
 
 if TYPE_CHECKING:
     import uuid
@@ -26,6 +27,7 @@ TASK_RESUME_ANALYZE = "resume_analyze"
 TASK_RESUME_STRUCTURE = "resume_structure"
 TASK_CHAT = "chat"
 TASK_AUTOPILOT_COVER = "autopilot_cover"
+TASK_VACANCY_SCREENING = "vacancy_screening"
 TASK_INTERVIEW = "interview"
 
 
@@ -51,7 +53,44 @@ async def track_ai_usage(
     re-raised.
     """
     start = perf_counter()
-    await AiLimitService().ensure_allowed(user_id=user_id, input_chars=input_chars)
+    if user_id is not None:
+        await emit_live_event(
+            user_id,
+            kind="ai",
+            stage="llm_started",
+            message=f"ИИ-запрос: {task}",
+            meta={
+                "task": task,
+                "provider": provider,
+                "model": model,
+                "input_chars": input_chars,
+                "used_platform_key": used_platform_key,
+            },
+        )
+    try:
+        await AiLimitService().ensure_allowed(
+            user_id=user_id,
+            input_chars=input_chars,
+            used_platform_key=used_platform_key,
+        )
+    except Exception as exc:
+        if user_id is not None:
+            await emit_live_event(
+                user_id,
+                kind="ai",
+                stage="llm_blocked",
+                message=f"ИИ-запрос заблокирован: {task} — {getattr(exc, 'code', 'error')}",
+                level="error",
+                meta={
+                    "task": task,
+                    "provider": provider,
+                    "model": model,
+                    "error_code": getattr(exc, "code", "error"),
+                    "input_chars": input_chars,
+                    "used_platform_key": used_platform_key,
+                },
+            )
+        raise
     box: dict = {
         "output_chars": 0,
         "model": model,
@@ -61,6 +100,7 @@ async def track_ai_usage(
     try:
         yield box
     except Exception as exc:
+        latency_ms = int((perf_counter() - start) * 1000)
         await _persist(
             AiUsageEvent(
                 user_id=user_id,
@@ -71,14 +111,30 @@ async def track_ai_usage(
                 tokens_out=box["tokens_out"],
                 input_chars=input_chars,
                 output_chars=box["output_chars"],
-                latency_ms=int((perf_counter() - start) * 1000),
+                latency_ms=latency_ms,
                 ok=False,
                 error_code=getattr(exc, "code", "error"),
                 used_platform_key=used_platform_key,
             )
         )
+        if user_id is not None:
+            await emit_live_event(
+                user_id,
+                kind="ai",
+                stage="llm_failed",
+                message=f"ИИ-ошибка: {task} — {getattr(exc, 'code', 'error')}",
+                level="error",
+                meta={
+                    "task": task,
+                    "provider": provider,
+                    "model": box["model"] or provider,
+                    "latency_ms": latency_ms,
+                    "error_code": getattr(exc, "code", "error"),
+                },
+            )
         raise
     else:
+        latency_ms = int((perf_counter() - start) * 1000)
         await _persist(
             AiUsageEvent(
                 user_id=user_id,
@@ -89,9 +145,24 @@ async def track_ai_usage(
                 tokens_out=box["tokens_out"],
                 input_chars=input_chars,
                 output_chars=box["output_chars"],
-                latency_ms=int((perf_counter() - start) * 1000),
+                latency_ms=latency_ms,
                 ok=True,
                 error_code=None,
                 used_platform_key=used_platform_key,
             )
         )
+        if user_id is not None:
+            await emit_live_event(
+                user_id,
+                kind="ai",
+                stage="llm_done",
+                message=f"ИИ завершил: {task}",
+                meta={
+                    "task": task,
+                    "provider": provider,
+                    "model": box["model"] or provider,
+                    "latency_ms": latency_ms,
+                    "input_chars": input_chars,
+                    "output_chars": box["output_chars"],
+                },
+            )

@@ -58,14 +58,16 @@ celery_app.conf.update(
     task_track_started=True,
 )
 
-# How often beat fires the autopilot scan (seconds). One scan walks every owner
-# with autopilot enabled and sends up to their remaining daily limit.
-AUTOPILOT_SCAN_INTERVAL_SECONDS = 30 * 60
-
+# Intervals are config-driven (settings / .env), so cadence can be tuned per
+# environment without editing code - only a beat restart is needed to pick it up.
 celery_app.conf.beat_schedule = {
-    "autopilot-scan": {
+    "autopilot-scan": {  # авто-отклик: обходит всех с включённым автопилотом
         "task": "autopilot.scan",
-        "schedule": float(AUTOPILOT_SCAN_INTERVAL_SECONDS),
+        "schedule": float(settings.autopilot_scan_interval_seconds),
+    },
+    "applications-sync-statuses": {  # синхронизация статусов откликов (read-only, дешевле)
+        "task": "applications.sync_statuses",
+        "schedule": float(settings.status_sync_interval_seconds),
     },
 }
 

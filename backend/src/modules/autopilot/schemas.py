@@ -32,6 +32,9 @@ class AutopilotSettingsView(BaseModel):
     resume_id: str | None
     role: str | None
     salary_from: int | None
+    location: str | None
+    experience: str | None
+    preferences: str | None
     stack: list[str]
     remote_only: bool
     daily_limit: int
@@ -48,6 +51,9 @@ class AutopilotSettingsPatch(BaseModel):
     resume_id: str | None = None
     role: str | None = Field(default=None, max_length=255)
     salary_from: int | None = Field(default=None, ge=0)
+    location: str | None = Field(default=None, max_length=120)
+    experience: str | None = Field(default=None, max_length=32)
+    preferences: str | None = Field(default=None, max_length=2000)
     stack: list[str] | None = None
     remote_only: bool | None = None
     daily_limit: int | None = Field(default=None, ge=1, le=100)

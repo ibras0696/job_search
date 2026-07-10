@@ -22,6 +22,8 @@ class SearchRequest(BaseModel):
     stack: list[str] = Field(default_factory=list)
     salary_from: int | None = Field(default=None, ge=0)
     location: str | None = Field(default=None, max_length=255)
+    # hh experience code: noExperience | between1And3 | between3And6 | moreThan6.
+    experience: str | None = Field(default=None, max_length=32)
     is_remote: bool | None = None
     limit: int = Field(default=20, ge=1, le=100)
 
@@ -37,6 +39,9 @@ class ScoredVacancy(BaseModel):
     salary_from: int | None = None
     salary_to: int | None = None
     currency: str | None = None
+    # Human-readable brief (requirements / responsibilities / conditions) the AI
+    # screener and cover-letter writer read - empty when the source gives nothing.
+    description: str = ""
     score: int = Field(ge=0, le=100)
     reasons: list[str]
 

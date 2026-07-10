@@ -36,3 +36,26 @@ SENT_STAGES = frozenset(
         FunnelStage.REJECTED,
     }
 )
+
+
+# Monotonic progress rank for reconciling an application's stage against an
+# authoritative external state (e.g. the hh.ru negotiation state read back from
+# the employer's chat). Status sync only *advances* a stage (never regresses it),
+# so a stale or out-of-order read can never knock an application back down the
+# funnel. ``INVITED`` outranks ``REJECTED`` deliberately: an invitation is a
+# stronger, later signal, so a lingering discard message never overrides it.
+# ``FAILED`` is not a sync target (the send never reached the employer).
+STAGE_RANK: dict[FunnelStage, int] = {
+    FunnelStage.DRAFT: 0,
+    FunnelStage.FAILED: 0,
+    FunnelStage.SENT: 1,
+    FunnelStage.VIEWED: 2,
+    FunnelStage.REPLIED: 3,
+    FunnelStage.REJECTED: 4,
+    FunnelStage.INVITED: 5,
+}
+
+
+def advances(current: FunnelStage, candidate: FunnelStage) -> bool:
+    """True when moving ``current -> candidate`` is forward progress (sync only)."""
+    return STAGE_RANK[candidate] > STAGE_RANK[current]

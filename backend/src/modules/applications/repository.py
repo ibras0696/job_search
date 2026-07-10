@@ -50,6 +50,25 @@ class ApplicationsRepository:
         await self.session.flush()
         return application
 
+    async def list_syncable(
+        self, owner_id: uuid.UUID, source: str, stages: Sequence[FunnelStage]
+    ) -> Sequence[Application]:
+        """Owner's applications on ``source`` whose stage may still advance.
+
+        Used by status sync: only non-terminal stages (sent/viewed/replied) are
+        worth re-reading from the platform - drafts were never sent and terminal
+        stages (invited/rejected/failed) no longer move.
+        """
+        result = await self.session.execute(
+            select(Application).where(
+                Application.owner_id == owner_id,
+                Application.source == source,
+                Application.is_deleted.is_(False),
+                Application.stage.in_(list(stages)),
+            )
+        )
+        return result.scalars().all()
+
     async def count_by_stage(self, owner_id: uuid.UUID) -> dict[str, int]:
         """Count the owner's applications grouped by funnel stage (TZ §9.2)."""
         result = await self.session.execute(

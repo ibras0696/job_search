@@ -26,6 +26,7 @@ class AiTask(enum.StrEnum):
     RESUME_ANALYZE = "resume_analyze"
     RESUME_STRUCTURE = "resume_structure"
     VACANCY_ANALYZE = "vacancy_analyze"
+    VACANCY_SCREENING = "vacancy_screening"
     MATCH = "match"
     SCORE_BATCH = "score_batch"
     FUNNEL_INSIGHTS = "funnel_insights"
@@ -39,6 +40,9 @@ TASK_MODEL_CLASS: dict[AiTask, ModelClass] = {
     AiTask.RESUME_ANALYZE: ModelClass.STRONG,
     AiTask.RESUME_STRUCTURE: ModelClass.STRONG,
     AiTask.VACANCY_ANALYZE: ModelClass.MEDIUM,
+    # Batch judgement over ~10 short vacancy briefs vs. the resume - reasoning
+    # matters (understand role/seniority/domain) but not a top-tier model.
+    AiTask.VACANCY_SCREENING: ModelClass.MEDIUM,
     AiTask.MATCH: ModelClass.MEDIUM,
     AiTask.SCORE_BATCH: ModelClass.CHEAP,
     AiTask.FUNNEL_INSIGHTS: ModelClass.MEDIUM,
