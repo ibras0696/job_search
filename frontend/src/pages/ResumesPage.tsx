@@ -335,6 +335,79 @@ function SkillsCard({ skills, role, onChange }: { skills: string[]; role: string
   );
 }
 
+// Structured period picker: month + year for start/end + "по наст. время", so the
+// user picks dates instead of typing free text. Composes back to the canonical
+// ``period`` string (year-based, so hh/superjob mappings keep working) and parses
+// an existing string on load.
+const MONTHS = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+];
+const YEARS = Array.from({ length: 46 }, (_, i) => String(new Date().getFullYear() + 1 - i));
+
+interface ParsedPeriod { sm: string; sy: string; em: string; ey: string; present: boolean }
+
+function parsePeriod(period: string): ParsedPeriod {
+  const [rawStart = '', rawEnd = ''] = period.split(/[—–-]/).map((s) => s.trim());
+  const present = /наст|present|now/i.test(rawEnd) || (!!rawStart && !rawEnd && /наст/i.test(period));
+  const part = (s: string) => ({
+    m: MONTHS.find((mo) => s.toLowerCase().includes(mo.toLowerCase())) ?? '',
+    y: (s.match(/(19|20)\d{2}/) ?? [''])[0],
+  });
+  const start = part(rawStart);
+  const end = present ? { m: '', y: '' } : part(rawEnd);
+  return { sm: start.m, sy: start.y, em: end.m, ey: end.y, present };
+}
+
+function composePeriod(p: ParsedPeriod): string {
+  const start = [p.sm, p.sy].filter(Boolean).join(' ');
+  const end = p.present ? 'по наст. время' : [p.em, p.ey].filter(Boolean).join(' ');
+  if (!start && !end) return '';
+  return end ? `${start} — ${end}` : start;
+}
+
+function PeriodSelects({ m, y, onM, onY }: { m: string; y: string; onM: (v: string) => void; onY: (v: string) => void }) {
+  return (
+    <>
+      <select className="input period-sel" value={m} onChange={(e) => onM(e.target.value)}>
+        <option value="">Месяц</option>
+        {MONTHS.map((mo) => <option key={mo} value={mo}>{mo}</option>)}
+      </select>
+      <select className="input period-sel" value={y} onChange={(e) => onY(e.target.value)}>
+        <option value="">Год</option>
+        {YEARS.map((yr) => <option key={yr} value={yr}>{yr}</option>)}
+      </select>
+    </>
+  );
+}
+
+function PeriodPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const p = parsePeriod(value || '');
+  const set = (patch: Partial<ParsedPeriod>) => onChange(composePeriod({ ...p, ...patch }));
+  return (
+    <div className="input-wrap">
+      <label className="input-label">Период</label>
+      <div className="period-row">
+        <PeriodSelects m={p.sm} y={p.sy} onM={(v) => set({ sm: v })} onY={(v) => set({ sy: v })} />
+        <span className="period-dash">—</span>
+        {p.present ? (
+          <span className="period-now-label">по наст. время</span>
+        ) : (
+          <PeriodSelects m={p.em} y={p.ey} onM={(v) => set({ em: v })} onY={(v) => set({ ey: v })} />
+        )}
+      </div>
+      <label className="period-check">
+        <input
+          type="checkbox"
+          checked={p.present}
+          onChange={(e) => set({ present: e.target.checked, em: '', ey: '' })}
+        />
+        по наст. время
+      </label>
+    </div>
+  );
+}
+
 function ExperienceCard({ items, onChange }: { items: ExpItem[]; onChange: (next: ExpItem[]) => void }) {
   function add() {
     onChange([...items, { id: uid(), title: '', company: '', period: '', location: '', description: '' }]);
@@ -362,11 +435,11 @@ function ExperienceCard({ items, onChange }: { items: ExpItem[]; onChange: (next
             </span>
           </div>
           <div className="form-grid2">
-            <div className="input-wrap"><label className="input-label">Должность</label><input className="input" value={e.title} onChange={(ev) => patch(e.id, 'title', ev.target.value)} placeholder="Backend Engineer" /></div>
+            <div className="input-wrap"><label className="input-label">Должность</label><input className="input" value={e.title} onChange={(ev) => patch(e.id, 'title', ev.target.value)} placeholder="Backend-разработчик" /></div>
             <div className="input-wrap"><label className="input-label">Компания</label><input className="input" value={e.company} onChange={(ev) => patch(e.id, 'company', ev.target.value)} placeholder="Компания" /></div>
-            <div className="input-wrap"><label className="input-label">Период</label><input className="input" value={e.period} onChange={(ev) => patch(e.id, 'period', ev.target.value)} placeholder="2022 - наст. время" /></div>
-            <div className="input-wrap"><label className="input-label">Локация</label><input className="input" value={e.location} onChange={(ev) => patch(e.id, 'location', ev.target.value)} placeholder="Москва / Удалённо" /></div>
           </div>
+          <PeriodPicker value={e.period} onChange={(v) => patch(e.id, 'period', v)} />
+          <div className="input-wrap"><label className="input-label">Локация</label><input className="input" value={e.location} onChange={(ev) => patch(e.id, 'location', ev.target.value)} placeholder="Москва / Удалённо" /></div>
           <div className="input-wrap">
             <label className="input-label">Описание</label>
             <textarea className="input" rows={2} value={e.description} onChange={(ev) => patch(e.id, 'description', ev.target.value)} placeholder="Чем занимались, измеримые результаты..." style={{ resize: 'vertical', fontFamily: 'inherit' }} />
@@ -543,7 +616,7 @@ function SaveBadge({ state }: { state: SaveState }) {
 
 // ─── Platform sync (pull/import/push across job platforms) ────────────────────
 
-function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported: (r: Resume) => void }) {
+function PlatformsPanel({ resumeId, linkedHash, onImported }: { resumeId: string; linkedHash: string | null; onImported: (r: Resume) => void }) {
   const { data: platforms } = useResumePlatforms();
   const pull = usePullPlatform();
   const importPlatform = useImportPlatform();
@@ -580,11 +653,14 @@ function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported
       if (r) { onImported(r); setMsg('Резюме импортировано в ваше каноническое резюме.'); }
     } catch { setErr('Не удалось импортировать.'); }
   }
-  async function handlePush(name: string, label: string) {
+  async function handlePush(name: string, label: string, resumeHash?: string) {
     setErr(''); setMsg('');
-    if (!window.confirm(`Выгрузить ваше резюме на ${label}? Будет создан черновик на площадке.`)) return;
+    const confirmText = resumeHash
+      ? `Обновить существующее резюме на ${label} вашим каноническим? Поля резюме на площадке будут перезаписаны.`
+      : `Выгрузить ваше резюме на ${label}? Будет создан новый черновик на площадке.`;
+    if (!window.confirm(confirmText)) return;
     try {
-      const r = await push.mutateAsync({ name, resumeId });
+      const r = await push.mutateAsync({ name, resumeId, resumeHash });
       setMsg(r?.detail ?? 'Готово.');
     } catch { setErr('Не удалось выгрузить на платформу.'); }
   }
@@ -594,10 +670,24 @@ function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported
   return (
     <div className="card ed-card">
       <h2><Svg>{I.grid}</Svg>Резюме на платформах</h2>
-      <p style={{ color: 'var(--muted)', fontSize: 13.5, marginBottom: 14 }}>
+      <p style={{ color: 'var(--muted)', fontSize: 13.5, marginBottom: 10 }}>
         Ваше каноническое резюме здесь — источник правды для откликов и ИИ. Подтяните
         резюме с площадки, чтобы заполнить его, или выгрузите обратно.
       </p>
+      <div style={{
+        marginBottom: 14, padding: '8px 11px', borderRadius: 8, fontSize: 12.5,
+        border: '1px solid var(--line)',
+        background: linkedHash ? 'rgba(34,197,94,0.08)' : 'rgba(148,163,184,0.08)',
+      }}>
+        {linkedHash ? (
+          <>🔗 <b>Привязано к hh-резюме</b> <code style={{ fontSize: 11 }}>{linkedHash.slice(0, 10)}…</code>.
+            Автопилот откликается этим hh-резюме. Разные резюме = разные кандидаты.</>
+        ) : (
+          <>⚠️ <b>Не привязано к hh-резюме.</b> Отклики пойдут hh-резюме по умолчанию (из настроек сессии),
+            а не как отдельный кандидат. Чтобы привязать — нажмите <b>«Показать»</b> → выберите нужное
+            hh-резюме → <b>«Импортировать в моё резюме»</b> (или <b>«Выгрузить»</b>).</>
+        )}
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {list.map((p) => (
           <div key={p.name} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 12 }}>
@@ -658,9 +748,16 @@ function PlatformsPanel({ resumeId, onImported }: { resumeId: string; onImported
                     {e.period ? <span style={{ color: 'var(--muted)' }}> ({e.period})</span> : null}
                   </div>
                 ))}
-                <button className="btn btn-primary btn-sm" style={{ marginTop: 8 }} onClick={() => handleImport(p.name)} disabled={importPlatform.isPending}>
-                  {importPlatform.isPending ? 'Импортирую...' : 'Импортировать в моё резюме'}
-                </button>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                  <button className="btn btn-primary btn-sm" onClick={() => handleImport(p.name)} disabled={importPlatform.isPending}>
+                    {importPlatform.isPending ? 'Импортирую...' : 'Импортировать в моё резюме'}
+                  </button>
+                  {p.can_write && pulled.hash && (
+                    <button className="btn btn-secondary btn-sm" onClick={() => handlePush(p.name, p.label, pulled.hash ?? undefined)} disabled={push.isPending}>
+                      {push.isPending ? 'Обновляю...' : 'Обновить это резюме каноническим'}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -847,6 +944,10 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
 
           <PlatformsPanel
             resumeId={resume.id}
+            linkedHash={
+              ((resume.meta as Record<string, { hh_web?: { hash?: string } }> | undefined)
+                ?.platform_sync?.hh_web?.hash) ?? null
+            }
             onImported={(updated) => {
               setTitle(updated.title);
               setMeta(readMeta(updated, fallback));
@@ -887,7 +988,7 @@ function Builder({ resume, fallback }: { resume: Resume; fallback: { name?: stri
           <div className="card prev-toolbar">
             <div className="mode-seg">
               <button className={mode === 'pretty' ? 'act' : ''} onClick={() => setMode('pretty')}><Svg w={13}>{I.smile}</Svg>Красивое</button>
-              <button className={mode === 'ats' ? 'act' : ''} onClick={() => setMode('ats')}><Svg w={13}>{I.grid}</Svg>ATS-safe</button>
+              <button className={mode === 'ats' ? 'act' : ''} onClick={() => setMode('ats')}><Svg w={13}>{I.grid}</Svg>Под ATS</button>
             </div>
             <span style={{ flex: 1 }} />
             <button className="btn btn-primary btn-sm" onClick={() => window.print()}><Svg w={14}>{I.download}</Svg>Скачать PDF</button>

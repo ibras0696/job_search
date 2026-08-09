@@ -4,8 +4,45 @@ import type {
   AutopilotRunPayload,
   AutopilotRunResult,
   AutopilotSettings,
+  CreateTaskPayload,
+  PatchTaskPayload,
   UpdateAutopilotSettingsPayload,
 } from '@/lib/api/autopilot';
+
+// ── Campaign tasks (target N applications, resume per platform) ────────────────
+
+export function useAutopilotTasks() {
+  return useQuery({
+    queryKey: ['autopilot', 'tasks'],
+    queryFn: () => autopilotApi.tasks().then((r) => r.data),
+    refetchInterval: 15000,
+  });
+}
+
+export function useCreateTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateTaskPayload) => autopilotApi.createTask(payload).then((r) => r.data),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['autopilot', 'tasks'] }),
+  });
+}
+
+export function usePatchTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: PatchTaskPayload }) =>
+      autopilotApi.patchTask(id, payload).then((r) => r.data),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['autopilot', 'tasks'] }),
+  });
+}
+
+export function useDeleteTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => autopilotApi.deleteTask(id).then((r) => r.data),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['autopilot', 'tasks'] }),
+  });
+}
 
 export function useAutopilotSettings() {
   return useQuery({

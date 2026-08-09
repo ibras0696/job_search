@@ -397,19 +397,15 @@ function ChatThread({ chatId }: { chatId: string | null }) {
 
 // ─── Root page ────────────────────────────────────────────────────────────────
 
-export function HhWebPage() {
+// The hh.ru session body (connect + chats), without a page header - so it can be
+// rendered both as its own page and inside the WebSessionsPage source tabs.
+export function HhWebPanel() {
   const { data: credsResp } = useCredentials();
   const hasSession = (credsResp?.data ?? []).some((c) => c.provider === 'hh_web');
   const [activeChat, setActiveChat] = useState<string | null>(null);
 
   return (
     <>
-      <PageHeader
-        crumb="Профиль"
-        title="hh.ru (веб-сессия)"
-        sub="чаты и источник для авто-откликов через приватный веб-API hh.ru"
-      />
-
       <SessionCard />
 
       {hasSession ? (
@@ -422,6 +418,19 @@ export function HhWebPage() {
           <Empty title="Сессия не подключена" description="Подключите сессию выше, чтобы увидеть чаты и отправлять отклики." />
         </Card>
       )}
+    </>
+  );
+}
+
+export function HhWebPage() {
+  return (
+    <>
+      <PageHeader
+        crumb="Профиль"
+        title="hh.ru (веб-сессия)"
+        sub="чаты и источник для авто-откликов через приватный веб-API hh.ru"
+      />
+      <HhWebPanel />
     </>
   );
 }

@@ -60,12 +60,23 @@ class HhResumePlatform:
         )
 
     async def write_resume(
-        self, *, credential: Any, title: str, meta: dict[str, Any]
+        self,
+        *,
+        credential: Any,
+        title: str,
+        meta: dict[str, Any],
+        resume_hash: str | None = None,
     ) -> WriteResult:
-        """Push the canonical resume onto hh.ru (implemented in the Push workstream)."""
+        """Push the canonical resume onto hh.ru.
+
+        ``resume_hash`` selects UPDATE (overwrite that live resume's fields) vs
+        CREATE (new unpublished draft) - see ``hh_push.push_resume``.
+        """
         from src.modules.resumes.platforms.hh_push import push_resume
 
-        return await push_resume(credential=credential, title=title, meta=meta)
+        return await push_resume(
+            credential=credential, title=title, meta=meta, resume_hash=resume_hash
+        )
 
 
 def _to_fields(detail: dict[str, Any]) -> dict[str, Any]:

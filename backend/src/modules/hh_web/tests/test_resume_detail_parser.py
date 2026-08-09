@@ -44,6 +44,19 @@ def test_parser_reads_data_not_schema():
     assert d["education"][0]["name"] == "ЧГУ"
 
 
+def test_parser_reads_html_escaped_json():
+    """The real page embeds the JSON HTML-escaped (``&quot;keySkills&quot;``);
+    the parser must unescape first or a valid session looks like an anti-bot page."""
+    import html as _html
+
+    escaped = _html.escape(_FIXTURE, quote=True)  # " -> &quot; like the real page
+    assert '"keySkills":[' not in escaped  # confirms the fixture is escaped
+    d = extract_resume_detail(escaped)
+    assert d["title"] == "Python-разработчик"
+    assert d["skills"] == ["Python", "FastAPI", "PostgreSQL"]
+    assert d["experience"][0]["company"] == "НурФинанс"
+
+
 def test_parser_raises_on_page_without_resume_data():
     with pytest.raises(BadRequestError) as exc:
         extract_resume_detail("<html>Проверка браузера</html>")

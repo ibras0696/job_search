@@ -5,7 +5,19 @@ from __future__ import annotations
 import pytest
 
 from src.common.exceptions import BadRequestError
-from src.modules.hh_web.domain.curl_parser import parse_curl
+from src.modules.hh_web.domain.curl_parser import SESSION_MARKERS, parse_curl
+
+
+def test_superjob_markers_accept_a_logged_in_sj_session():
+    raw = "curl 'https://www.superjob.ru/' -H 'cookie: sat=tok; sask=abc; sjvid=1'"
+    parsed = parse_curl(raw, markers=SESSION_MARKERS["superjob"])
+    assert parsed.cookies["sat"] == "tok"
+
+
+def test_superjob_markers_reject_hh_only_cookies():
+    raw = "curl 'https://www.superjob.ru/' -H 'cookie: hhtoken=x; region=1'"
+    with pytest.raises(BadRequestError):
+        parse_curl(raw, markers=SESSION_MARKERS["superjob"])
 
 
 def test_parses_cookie_header_and_user_agent():

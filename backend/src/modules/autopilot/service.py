@@ -7,6 +7,7 @@ import logging
 import random
 import uuid
 from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -18,9 +19,16 @@ from src.modules.applications.models import Application
 from src.modules.applications.repository import ApplicationsRepository
 from src.modules.applications.schemas import ApplicationApply
 from src.modules.applications.service import ApplicationsService
+from src.modules.autopilot.domain.filters import (
+    drop_test_required,
+    keyword_filter,
+    min_score_filter,
+)
+from src.modules.autopilot.domain.match import algorithmic_fit
 from src.modules.autopilot.domain.rules import remaining_daily_capacity, vacancy_identity
+from src.modules.autopilot.domain.template import render_cover_template
 from src.modules.autopilot.lock import owner_run_lock
-from src.modules.autopilot.models import AutopilotSettings
+from src.modules.autopilot.models import AutopilotSettings, AutopilotTask
 from src.modules.autopilot.repository import AutopilotRepository
 from src.modules.autopilot.schemas import (
     AutopilotApplicationResult,
@@ -32,13 +40,20 @@ from src.modules.autopilot.schemas import (
     AutopilotSettingsView,
     AutopilotSkippedResult,
     AutopilotStatusView,
+    AutopilotTaskCreate,
+    AutopilotTaskPatch,
+    AutopilotTaskView,
+    EngineMode,
     RunMode,
+    TaskStatus,
 )
 from src.modules.autopilot.screening import AiVacancyScreener
+from src.modules.autopilot.tailoring import TailoredResumeApplier
 from src.modules.monitoring.domain.health import classify_run_status
 from src.modules.monitoring.live import emit_live_event
 from src.modules.monitoring.recorder import record_run
 from src.modules.resumes.repository import ResumesRepository
+from src.modules.search.domain.extract import resume_signals_from_meta
 from src.modules.search.schemas import ScoredVacancy, SearchRequest
 from src.modules.search.service import SearchService
 from src.modules.sources.connectors.registry import get_connector
@@ -49,6 +64,7 @@ if TYPE_CHECKING:
 
     from src.modules.autopilot.screening import VacancyScreener
     from src.modules.resumes.models import Resume
+    from src.modules.search.domain.match import ResumeSignals
     from src.modules.sources.connectors.base import SourceConnector
 
     Pacer = Callable[[], Awaitable[None]]
@@ -64,16 +80,39 @@ _MAX_ENRICH = 25
 _ENRICH_PACING = (0.2, 0.7)
 
 # A scheduled scan pulls a wide, fresh pool (newest-first + pagination) so it
-# keeps finding new vacancies instead of the same already-applied first page.
-# After dedup we cap how many go to the (paid) AI screening + detail fetches.
-_CANDIDATE_POOL = 40
+# keeps finding new vacancies instead of the same already-applied first page - the
+# owner has applied to hundreds already, so most of a small pool is duplicates.
+_CANDIDATE_POOL = 200
+# The wide pool is processed in batches through the EXPENSIVE stages (description
+# fetch + AI screening + apply); we stop once enough relevant vacancies are found
+# to fill the daily limit, so a run never enriches/screens all 200 needlessly.
+_BATCH_SIZE = 20
+# PREVIEW (no sends) just displays this many of the pool.
 _SCREEN_CAP = 20
+# Minimum ``algorithmic_fit`` score the no-AI engine requires to apply. Tuned on
+# real hh vacancies: genuine Python-backend roles score 40-80, unrelated ones 0-20,
+# so 30 separates them cleanly. Keyword include/exclude is the user's primary gate.
+_MIN_ALGO_SCORE = 30
+# Lenient algorithmic pre-cut BEFORE the AI (screening / tailored engines): drops
+# only clear wrong-specialization junk (score 0 - php/qa/аналитик/…), so the AI
+# doesn't burn tokens on obvious mismatches but still judges every borderline role.
+_AI_PREFILTER_SCORE = 5
 
 # Skip reasons that are genuine failures of our system (vs. "nothing to send":
 # duplicate / not_relevant / daily_limit / requires_test are NOT failures).
 _FAILURE_REASONS = ("source_apply_failed", "anti_bot", "hh_web_apply_failed", "llm_unreachable")
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class TaskOverride:
+    """Scopes a run to one campaign task: its platform, resume and remaining target."""
+
+    task_id: uuid.UUID
+    source: str
+    resume_id: uuid.UUID
+    limit: int
 
 
 class AutopilotService:
@@ -86,11 +125,13 @@ class AutopilotService:
         applications_service: ApplicationsService | None = None,
         resolve_connector: Callable[[str], SourceConnector] | None = None,
         screener: VacancyScreener | None = None,
+        tailoring: TailoredResumeApplier | None = None,
     ) -> None:
         self._search = search_service or SearchService()
         self._applications = applications_service or ApplicationsService()
         self._resolve_connector = resolve_connector
         self._screener = screener or AiVacancyScreener()
+        self._tailoring = tailoring or TailoredResumeApplier()
 
     async def get_settings(self, owner_id: uuid.UUID) -> AutopilotSettingsView:
         async with UnitOfWork() as uow:
@@ -119,6 +160,8 @@ class AutopilotService:
                     "location",
                     "experience",
                     "preferences",
+                    "cover_template",
+                    "autopilot_hh_resume_hash",
                 }:
                     setattr(settings, field, None)
             await uow.session.flush()
@@ -128,6 +171,11 @@ class AutopilotService:
         """Owner ids with autopilot enabled - the scheduled scan's work list."""
         async with UnitOfWork() as uow:
             return list(await AutopilotRepository(uow.session).list_enabled_owner_ids())
+
+    async def list_active_task_owners(self) -> list[uuid.UUID]:
+        """Owner ids with at least one active campaign task - for the scan."""
+        async with UnitOfWork() as uow:
+            return list(await AutopilotRepository(uow.session).list_active_task_owner_ids())
 
     async def status(self, owner_id: uuid.UUID) -> AutopilotStatusView:
         async with UnitOfWork() as uow:
@@ -174,6 +222,7 @@ class AutopilotService:
         *,
         pacer: Pacer | None = None,
         trigger: str = "manual",
+        override: TaskOverride | None = None,
     ) -> AutopilotRunResult:
         """Run the autopilot for one owner.
 
@@ -183,7 +232,9 @@ class AutopilotService:
         modes (preview/draft) don't mutate the funnel, so they skip the lock.
         """
         if payload.mode != RunMode.SEND:
-            return await self._execute_run(owner_id, payload, pacer=pacer, trigger=trigger)
+            return await self._execute_run(
+                owner_id, payload, pacer=pacer, trigger=trigger, override=override
+            )
         async with owner_run_lock(owner_id) as acquired:
             if not acquired:
                 await emit_live_event(
@@ -202,7 +253,117 @@ class AutopilotService:
                     applications=[],
                     skipped=[],
                 )
-            return await self._execute_run(owner_id, payload, pacer=pacer, trigger=trigger)
+            return await self._execute_run(
+                owner_id, payload, pacer=pacer, trigger=trigger, override=override
+            )
+
+    # ── Campaign tasks ─────────────────────────────────────────────────────────
+
+    async def create_task(
+        self, owner_id: uuid.UUID, payload: AutopilotTaskCreate
+    ) -> AutopilotTaskView:
+        """Create a campaign: apply until ``target_count``, a resume per platform."""
+        async with UnitOfWork() as uow:
+            task = await AutopilotRepository(uow.session).add_task(
+                AutopilotTask(
+                    owner_id=owner_id,
+                    name=payload.name,
+                    target_count=payload.target_count,
+                    sources=list(payload.sources),
+                    source_resumes=dict(payload.source_resumes),
+                    engine_mode=payload.engine_mode.value,
+                )
+            )
+            await uow.session.flush()
+            return _task_view(task)
+
+    async def list_tasks(self, owner_id: uuid.UUID) -> list[AutopilotTaskView]:
+        async with UnitOfWork() as uow:
+            tasks = await AutopilotRepository(uow.session).list_tasks(owner_id)
+            return [_task_view(t) for t in tasks]
+
+    async def patch_task(
+        self, owner_id: uuid.UUID, task_id: uuid.UUID, patch: AutopilotTaskPatch
+    ) -> AutopilotTaskView:
+        async with UnitOfWork() as uow:
+            repo = AutopilotRepository(uow.session)
+            task = await repo.get_task(task_id, owner_id)
+            if task is None:
+                raise NotFoundError("Задача не найдена.", code="task_not_found")
+            if patch.name is not None:
+                task.name = patch.name
+            if patch.target_count is not None:
+                task.target_count = patch.target_count
+            if patch.status is not None:
+                task.status = patch.status.value
+                task.finished_at = datetime.now(UTC) if patch.status == TaskStatus.DONE else None
+            await uow.session.flush()
+            return _task_view(task)
+
+    async def delete_task(self, owner_id: uuid.UUID, task_id: uuid.UUID) -> None:
+        async with UnitOfWork() as uow:
+            repo = AutopilotRepository(uow.session)
+            task = await repo.get_task(task_id, owner_id)
+            if task is None:
+                raise NotFoundError("Задача не найдена.", code="task_not_found")
+            task.soft_delete()
+            await uow.session.flush()
+
+    async def run_tasks(self, owner_id: uuid.UUID, *, pacer: Pacer | None = None) -> int:
+        """Advance every active campaign task for one owner (called by the scan).
+
+        Each task applies with its per-platform resume until its target is met,
+        then flips to ``done``. Applications are attributed to the task
+        (``Application.task_id``) so progress survives restarts. Returns total sent.
+        """
+        async with UnitOfWork() as uow:
+            tasks = list(await AutopilotRepository(uow.session).list_active_tasks(owner_id))
+        total_sent = 0
+        for task in tasks:
+            total_sent += await self._advance_task(owner_id, task, pacer=pacer)
+        return total_sent
+
+    async def _advance_task(
+        self, owner_id: uuid.UUID, task: AutopilotTask, *, pacer: Pacer | None
+    ) -> int:
+        sent = 0
+        for source in task.sources:
+            resume_raw = (task.source_resumes or {}).get(source)
+            remaining = task.target_count - (task.sent_count + sent)
+            if remaining <= 0 or not resume_raw:
+                continue
+            try:
+                resume_id = uuid.UUID(str(resume_raw))
+            except ValueError:
+                continue
+            result = await self.run(
+                owner_id,
+                AutopilotRunRequest(mode=RunMode.SEND, limit=remaining),
+                pacer=pacer,
+                trigger="task",
+                override=TaskOverride(
+                    task_id=task.id, source=source, resume_id=resume_id, limit=remaining
+                ),
+            )
+            app_ids = [
+                uuid.UUID(a.application_id)
+                for a in result.applications
+                if a.application_id and a.action == "sent"
+            ]
+            if app_ids:
+                async with UnitOfWork() as uow:
+                    await AutopilotRepository(uow.session).stamp_task_applications(app_ids, task.id)
+            sent += len(app_ids)
+        # Persist progress + completion.
+        async with UnitOfWork() as uow:
+            fresh = await AutopilotRepository(uow.session).get_task(task.id, owner_id)
+            if fresh is not None:
+                fresh.sent_count += sent
+                if fresh.sent_count >= fresh.target_count:
+                    fresh.status = TaskStatus.DONE.value
+                    fresh.finished_at = datetime.now(UTC)
+                await uow.session.flush()
+        return sent
 
     async def _execute_run(
         self,
@@ -211,6 +372,7 @@ class AutopilotService:
         *,
         pacer: Pacer | None = None,
         trigger: str = "manual",
+        override: TaskOverride | None = None,
     ) -> AutopilotRunResult:
         started_at = datetime.now(UTC)
         await emit_live_event(
@@ -220,15 +382,25 @@ class AutopilotService:
             message=f"Запуск автопилота: режим {payload.mode.value}",
             meta={"mode": payload.mode.value, "trigger": trigger, "limit": payload.limit},
         )
-        settings, resume_id, resume_content, sent_today, existing_refs = await self._run_context(
-            owner_id
+        (
+            settings,
+            resume_id,
+            resume_content,
+            resume_signals,
+            resume_hh_hash,
+            sent_today,
+            existing_refs,
+        ) = await self._run_context(
+            owner_id, resume_id_override=override.resume_id if override else None
         )
-        # Also exclude vacancies the owner already responded to ON the platform
-        # (applied or was rejected), including responses made outside JobPilot, so
-        # the AI never re-sees them. Best-effort - falls back to DB-only dedup.
-        existing_refs |= await self._platform_applied_identities(
-            owner_id, settings.sources or DEFAULT_SOURCES
-        )
+        # Dedup is RESUME-SCOPED (existing_refs = only the selected resume's own
+        # applications, from _run_context). We deliberately do NOT merge hh's
+        # account-wide negotiations here: on hh a different resume is a different
+        # "candidate" (the same vacancy accepts one response per resume), and hh's
+        # chat data does not attribute a negotiation to a resume - so an
+        # account-wide exclusion would wrongly block resume B for resume A's
+        # responses. hh's own per-(resume, vacancy) "alreadyApplied" at apply time
+        # is the correct, resume-scoped safety net for out-of-JobPilot responses.
         await emit_live_event(
             owner_id,
             kind="autopilot",
@@ -237,7 +409,8 @@ class AutopilotService:
             meta={"resume_id": str(resume_id), "sent_today": sent_today, "daily_limit": settings.daily_limit},
         )
         candidates, skipped = await self._search_candidates(
-            owner_id, settings, resume_id, mode=payload.mode, limit=payload.limit
+            owner_id, settings, resume_id, mode=payload.mode, limit=payload.limit,
+            sources_override=[override.source] if override else None,
         )
         await emit_live_event(
             owner_id,
@@ -266,35 +439,64 @@ class AutopilotService:
                 message=f"Отсеяно дублей: {len(duplicate_skips)}",
                 meta={"duplicates": len(duplicate_skips)},
             )
-        # Bound the paid work: only the top fresh, non-duplicate candidates go to
-        # AI screening + per-vacancy detail fetches. The rest resurface next scan.
-        candidates = candidates[:_SCREEN_CAP]
-        searched = len(candidates)  # after dedup + cap, before AI screening
+        pool = candidates  # up to _CANDIDATE_POOL fresh, non-duplicate vacancies
+        searched = len(pool)
         screened_rejected = 0
-
-        # Stage 1: let the AI read each vacancy + the resume and keep only real
-        # fits (SEND/DRAFT). PREVIEW stays keyword-only so it costs no AI call.
-        if payload.mode in (RunMode.SEND, RunMode.DRAFT):
-            # The search list has no vacancy text; fetch real descriptions so the
-            # AI judges on requirements/stack, not a bare title (which made it
-            # reject genuine matches).
-            await self._enrich_descriptions(owner_id, candidates)
-            candidates, screen_skips = await self._screen(
-                owner_id, resume_content, candidates, preferences=settings.preferences
-            )
-            screened_rejected = len(screen_skips)
-            skipped.extend(screen_skips)
-        screened_kept = len(candidates)
-        if payload.mode in (RunMode.SEND, RunMode.DRAFT):
-            await emit_live_event(
-                owner_id,
-                kind="autopilot",
-                stage="screening_done",
-                message=f"ИИ-отбор: оставлено {screened_kept}, отклонено {screened_rejected}",
-                meta={"kept": screened_kept, "rejected": screened_rejected},
-            )
-
+        engine = _engine_mode(settings)
         capacity = remaining_daily_capacity(daily_limit=settings.daily_limit, sent_today=sent_today)
+        if override is not None:
+            # A campaign task never exceeds its remaining target this run.
+            capacity = min(capacity, override.limit)
+
+        if payload.mode == RunMode.PREVIEW:
+            # Cheap: show a slice of the pool, no detail fetches / AI.
+            candidates = pool[:_SCREEN_CAP]
+            screened_kept = len(candidates)
+        else:
+            # Process the wide pool in batches through the expensive stages
+            # (enrich + keyword/test filter + algorithmic score + AI screen), and
+            # STOP once enough relevant vacancies are found to fill the daily limit
+            # - so a run never enriches/screens all 200 when the first batches suffice.
+            target = capacity if payload.mode == RunMode.SEND else (payload.limit or _BATCH_SIZE)
+            kept: list[ScoredVacancy] = []
+            remaining = list(pool)
+            batch_no = 0
+            while remaining and len(kept) < max(target, 1):
+                batch, remaining = remaining[:_BATCH_SIZE], remaining[_BATCH_SIZE:]
+                batch_no += 1
+                await emit_live_event(
+                    owner_id, kind="autopilot", stage="batch",
+                    message=f"Батч {batch_no}: обрабатываю {len(batch)} вакансий (набрано {len(kept)}/{target})",
+                    meta={"batch": batch_no, "size": len(batch), "kept": len(kept), "target": target},
+                )
+                await self._enrich_descriptions(owner_id, batch)
+                batch, pre_skips = self._prefilter(settings, batch)
+                skipped.extend(pre_skips)
+                self._score_algorithmically(batch, resume_signals)
+                if engine == EngineMode.ALGORITHMIC:
+                    batch, rel_skips = self._score_gate(batch, _MIN_ALGO_SCORE)
+                else:
+                    batch, pre_cut = self._score_gate(batch, _AI_PREFILTER_SCORE)
+                    batch, ai_skips = await self._screen(
+                        owner_id, resume_content, batch, preferences=settings.preferences
+                    )
+                    rel_skips = pre_cut + ai_skips
+                screened_rejected += len(rel_skips)
+                skipped.extend(rel_skips)
+                kept.extend(batch)
+            candidates = kept
+            screened_kept = len(candidates)
+            await emit_live_event(
+                owner_id, kind="autopilot", stage="screening_done",
+                message=(
+                    f"Отбор ({engine.value}): {batch_no} батч(ей), "
+                    f"оставлено {screened_kept}, отклонено {screened_rejected}"
+                ),
+                meta={
+                    "engine": engine.value, "batches": batch_no,
+                    "kept": screened_kept, "rejected": screened_rejected,
+                },
+            )
         if payload.mode == RunMode.PREVIEW:
             applications = []
         elif payload.mode == RunMode.DRAFT:
@@ -309,7 +511,21 @@ class AutopilotService:
                 message=f"Очередь отправки: {len(selected)} вакансий",
                 meta={"selected": len(selected), "capacity": capacity, "daily_limit_skips": len(limit_skips)},
             )
-            applications, send_skips = await self._send(owner_id, resume_id, selected, pacer=pacer)
+            # Mode 3 tailors + applies with the DEDICATED platform resume when set
+            # (so the user's own resumes are never touched), else the selected one.
+            mode3_hash = settings.autopilot_hh_resume_hash or resume_hh_hash
+            applications, send_skips = await self._send(
+                owner_id,
+                resume_id,
+                selected,
+                pacer=pacer,
+                cover_letter_for=self._cover_letter_builder(
+                    engine, settings, owner_id, resume_content, mode3_hash
+                ),
+                resume_hash_override=(
+                    mode3_hash if engine == EngineMode.AI_TAILORED_RESUME else None
+                ),
+            )
             skipped.extend(limit_skips)
             skipped.extend(send_skips)
 
@@ -414,48 +630,30 @@ class AutopilotService:
         )
 
     async def _run_context(
-        self, owner_id: uuid.UUID
-    ) -> tuple[AutopilotSettings, uuid.UUID, str, int, set[str]]:
+        self, owner_id: uuid.UUID, *, resume_id_override: uuid.UUID | None = None
+    ) -> tuple[AutopilotSettings, uuid.UUID, str, ResumeSignals, str | None, int, set[str]]:
         async with UnitOfWork() as uow:
             settings = await self._settings(uow.session, owner_id)
-            resume = await self._resolve_resume(uow.session, owner_id, settings.resume_id)
+            # A campaign task supplies its own per-platform resume.
+            resume = await self._resolve_resume(
+                uow.session, owner_id, resume_id_override or settings.resume_id
+            )
             repo = AutopilotRepository(uow.session)
             sent_today = await repo.count_sent_today(owner_id)
-            existing_refs = await repo.list_applied_identities(owner_id)
+            # Resume-scoped dedup: only the SELECTED resume's own applications count
+            # as duplicates (a different resume is a different "candidate" on hh).
+            existing_refs = await repo.list_applied_identities(owner_id, resume_id=resume.id)
             resume_content = resume.raw_text or (resume.file_ref or "")
-            return settings, resume.id, resume_content, sent_today, existing_refs
-
-    async def _platform_applied_identities(
-        self, owner_id: uuid.UUID, sources: Sequence[str]
-    ) -> set[str]:
-        """Identities the owner already responded to on each platform (applied /
-        rejected), read live from the source. Merged into the duplicate guard so a
-        vacancy with an existing response never reaches the AI screener."""
-        async with UnitOfWork() as uow:
-            creds = {s: await resolve_source_credential(uow.session, owner_id, s) for s in sources}
-        identities: set[str] = set()
-        for source, cred in creds.items():
-            if cred is None:
-                continue
-            fetch = getattr(self._connector_or_none(source), "fetch_applied_vacancy_ids", None)
-            if fetch is None:
-                continue
-            try:
-                vacancy_ids = await fetch(credential=cred)
-            except Exception:  # a bad read must not block the whole run
-                continue
-            for vacancy_id in vacancy_ids:
-                identities.add(vacancy_id)
-                identities.add(vacancy_identity(source, vacancy_id))
-        if identities:
-            await emit_live_event(
-                owner_id,
-                kind="autopilot",
-                stage="platform_dedupe",
-                message=f"Исключил вакансии с откликами на площадке: {len(identities) // 2}",
-                meta={"count": len(identities) // 2},
+            resume_signals = resume_signals_from_meta(resume.meta or {}, title=resume.title)
+            # The selected resume's own hh hash - Mode 3 must tailor THIS resume
+            # (the one apply goes out with), not the session's global default.
+            sync = (resume.meta or {}).get("platform_sync") or {}
+            entry = sync.get("hh_web") if isinstance(sync, dict) else None
+            resume_hh_hash = str(entry.get("hash")) if isinstance(entry, dict) and entry.get("hash") else None
+            return (
+                settings, resume.id, resume_content, resume_signals,
+                resume_hh_hash, sent_today, existing_refs,
             )
-        return identities
 
     async def _enrich_descriptions(
         self, owner_id: uuid.UUID, candidates: Sequence[ScoredVacancy]
@@ -567,6 +765,87 @@ class AutopilotService:
         )
         return [item for _, item in kept], skips
 
+    @staticmethod
+    def _prefilter(
+        settings: AutopilotSettings, candidates: Sequence[ScoredVacancy]
+    ) -> tuple[list[ScoredVacancy], list[AutopilotSkippedResult]]:
+        """Keyword include/exclude + drop-test-required, before any AI (all engines)."""
+        kept, kw = keyword_filter(
+            candidates, settings.include_keywords, settings.exclude_keywords
+        )
+        kept, tests = drop_test_required(kept, settings.skip_tests)
+        skips = [_skip(v.source, v.external_id, reason) for v, reason in (*kw, *tests)]
+        return kept, skips
+
+    @staticmethod
+    def _score_algorithmically(
+        candidates: Sequence[ScoredVacancy], resume_signals: ResumeSignals
+    ) -> None:
+        """Score every candidate in place by ``algorithmic_fit`` (title role signal +
+        substring stack match + wrong-specialization penalty), tuned on real hh data.
+        Used as the no-AI decision AND as a cheap pre-cut before the AI in every mode.
+        """
+        skills = list(resume_signals.skills)
+        for vacancy in candidates:
+            score, reasons = algorithmic_fit(
+                skills, title=vacancy.title, text=vacancy.description
+            )
+            vacancy.score = score
+            vacancy.reasons = reasons
+
+    @staticmethod
+    def _score_gate(
+        candidates: Sequence[ScoredVacancy], threshold: int
+    ) -> tuple[list[ScoredVacancy], list[AutopilotSkippedResult]]:
+        """Keep vacancies whose algorithmic score meets ``threshold``, re-ranked."""
+        ranked = sorted(candidates, key=lambda v: -v.score)
+        kept, low = min_score_filter(ranked, threshold)
+        return kept, [_skip(v.source, v.external_id, reason) for v, reason in low]
+
+    def _cover_letter_builder(
+        self,
+        engine: EngineMode,
+        settings: AutopilotSettings,
+        owner_id: uuid.UUID,
+        base_resume: str,
+        resume_hh_hash: str | None,
+    ) -> Callable[[ScoredVacancy], Awaitable[str | None]] | None:
+        """Per-vacancy cover-letter source for ``_send`` (async).
+
+        - algorithmic       -> render the template (no LLM).
+        - ai_tailored_resume-> tailor + rewrite the hh resume, return a tailored letter.
+        - ai_screening      -> ``None`` so the apply pipeline's LLM writes the letter.
+        """
+        if engine == EngineMode.ALGORITHMIC:
+
+            async def build_template(item: ScoredVacancy) -> str | None:
+                return render_cover_template(
+                    settings.cover_template,
+                    vacancy_title=item.title,
+                    company=item.company,
+                    role=settings.role,
+                    skills=list(settings.stack or []),
+                )
+
+            return build_template
+
+        if engine == EngineMode.AI_TAILORED_RESUME:
+            title = settings.role or "Резюме"
+
+            async def build_tailored(item: ScoredVacancy) -> str | None:
+                return await self._tailoring.prepare_for(
+                    owner_id,
+                    base_resume=base_resume,
+                    title=title,
+                    vacancy_title=item.title,
+                    vacancy_text=_vacancy_text(item),
+                    resume_hash=resume_hh_hash,
+                )
+
+            return build_tailored
+
+        return None
+
     async def _search_candidates(
         self,
         owner_id: uuid.UUID,
@@ -575,12 +854,14 @@ class AutopilotService:
         *,
         mode: RunMode,
         limit: int | None,
+        sources_override: list[str] | None = None,
     ) -> tuple[list[ScoredVacancy], list[AutopilotSkippedResult]]:
         # A scan (limit=None) wants a wide fresh pool; a bounded request honours it.
         pool = limit if limit is not None else _CANDIDATE_POOL
         items: list[ScoredVacancy] = []
         skipped: list[AutopilotSkippedResult] = []
-        for source in settings.sources or DEFAULT_SOURCES:
+        # A campaign task scopes the search to ONE platform (its per-platform resume).
+        for source in sources_override or settings.sources or DEFAULT_SOURCES:
             await emit_live_event(
                 owner_id,
                 kind="autopilot",
@@ -623,6 +904,10 @@ class AutopilotService:
     def _search_request(
         settings: AutopilotSettings, resume_id: uuid.UUID, source: str, limit: int | None
     ) -> SearchRequest:
+        # Keep the query wide: the connector uses only role + a couple stack terms
+        # for the text (a long AND-query collapses hh's results). include_keywords
+        # stay a precise POST-filter in ``_prefilter`` - dumping them into the query
+        # would over-narrow the pool and defeat the whole point of a wide scan.
         return SearchRequest(
             resume_id=str(resume_id),
             sources=[source],
@@ -685,8 +970,16 @@ class AutopilotService:
         candidates: Sequence[ScoredVacancy],
         *,
         pacer: Pacer | None = None,
+        cover_letter_for: Callable[[ScoredVacancy], Awaitable[str | None]] | None = None,
+        resume_hash_override: str | None = None,
     ) -> tuple[list[AutopilotApplicationResult], list[AutopilotSkippedResult]]:
         """Send each candidate, returning (sent, skipped).
+
+        ``cover_letter_for`` supplies a precomputed cover letter per vacancy (the
+        algorithmic engine's template; the tailored-resume engine also rewrites the
+        hh resume as a side effect here). When it returns a non-empty string the
+        apply pipeline uses it verbatim and does NOT call the LLM; when ``None`` the
+        LLM writes the letter (ai_screening).
 
         A send that raises an ``AppError`` (e.g. ``consent_required`` when the
         auto-apply consent is missing) is reported as a *skip* with the error
@@ -701,12 +994,15 @@ class AutopilotService:
             if pacer is not None and index > 0:
                 # Anti-ban: space out sends so we never burst the source's API.
                 await pacer()
+            cover = await cover_letter_for(item) if cover_letter_for is not None else None
             payload = ApplicationApply(
                 resume_id=str(resume_id),
                 source=item.source,
                 vacancy_id=item.external_id,
                 vacancy_title=item.title,
                 vacancy_text=_vacancy_text(item),
+                cover_letter=cover or None,
+                resume_hash=resume_hash_override,
                 auto_apply=True,
             )
             try:
@@ -776,6 +1072,21 @@ class AutopilotService:
         return resume
 
 
+def _task_view(task: AutopilotTask) -> AutopilotTaskView:
+    return AutopilotTaskView(
+        id=str(task.id),
+        name=task.name,
+        target_count=task.target_count,
+        sent_count=task.sent_count,
+        status=TaskStatus(task.status),
+        sources=list(task.sources or []),
+        source_resumes=dict(task.source_resumes or {}),
+        engine_mode=EngineMode(task.engine_mode),
+        created_at=task.created_at.isoformat() if task.created_at else "",
+        finished_at=task.finished_at.isoformat() if task.finished_at else None,
+    )
+
+
 def _settings_view(settings: AutopilotSettings) -> AutopilotSettingsView:
     return AutopilotSettingsView(
         enabled=settings.enabled,
@@ -790,6 +1101,12 @@ def _settings_view(settings: AutopilotSettings) -> AutopilotSettingsView:
         daily_limit=settings.daily_limit,
         cover_tone=settings.cover_tone,
         sources=list(settings.sources or []),
+        engine_mode=settings.engine_mode,
+        include_keywords=list(settings.include_keywords or []),
+        exclude_keywords=list(settings.exclude_keywords or []),
+        skip_tests=settings.skip_tests,
+        cover_template=settings.cover_template,
+        autopilot_hh_resume_hash=settings.autopilot_hh_resume_hash,
         followup_enabled=settings.followup_enabled,
         followup_days=settings.followup_days,
         followup_max_attempts=settings.followup_max_attempts,
@@ -799,6 +1116,14 @@ def _settings_view(settings: AutopilotSettings) -> AutopilotSettingsView:
 
 def _candidate_view(item: ScoredVacancy) -> AutopilotCandidate:
     return AutopilotCandidate(**item.model_dump())
+
+
+def _engine_mode(settings: AutopilotSettings) -> EngineMode:
+    """The owner's configured engine, defaulting to ai_screening on any bad value."""
+    try:
+        return EngineMode(settings.engine_mode)
+    except ValueError:
+        return EngineMode.AI_SCREENING
 
 
 def _skip(source: str, external_id: str, reason: str) -> AutopilotSkippedResult:

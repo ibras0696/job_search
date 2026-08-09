@@ -8,10 +8,14 @@ import {
   useAutopilotLog,
   useAutopilotSettings,
   useAutopilotStatus,
+  useAutopilotTasks,
+  useCreateTask,
+  useDeleteTask,
+  usePatchTask,
   useRunAutopilot,
   useUpdateAutopilotSettings,
 } from '@/lib/hooks/useAutopilot';
-import type { AutopilotCandidate, AutopilotSettings, CoverTone as ApiCoverTone } from '@/lib/api/autopilot';
+import type { AutopilotCandidate, AutopilotSettings, CoverTone as ApiCoverTone, EngineMode } from '@/lib/api/autopilot';
 
 // AutopilotPage - configures auto-apply and shows REAL data:
 //   settings   : GET/PATCH /autopilot/settings
@@ -33,12 +37,28 @@ interface SettingsDraft {
   experience: string;
   preferences: string;
   stack: string[];
+  engineMode: EngineMode;
+  includeKeywords: string;  // comma-separated in the UI
+  excludeKeywords: string;  // comma-separated in the UI
+  skipTests: boolean;
+  coverTemplate: string;
+  platformResumeHash: string;
   remoteOnly: boolean;
   dailyLimit: number;
   tone: UiCoverTone;
   sources: Record<string, boolean>;
   followup: { enabled: boolean; days: string; maxAttempts: string; mode: FuMode };
 }
+
+const csvToList = (s: string): string[] =>
+  s.split(',').map((x) => x.trim()).filter(Boolean);
+const listToCsv = (xs: string[]): string => (xs || []).join(', ');
+
+const ENGINE_MODES: { key: EngineMode; title: string; desc: string }[] = [
+  { key: 'algorithmic', title: 'Без ИИ (алгоритм)', desc: 'Поиск по ключевым словам, отбор по совпадению стека, шаблонное письмо.' },
+  { key: 'ai_screening', title: 'ИИ-отбор', desc: 'Ключевые слова + ИИ судит релевантность и пишет письмо. Рекомендуется.' },
+  { key: 'ai_tailored_resume', title: 'ИИ-резюме под вакансию', desc: 'ИИ переписывает резюме на hh под каждую вакансию и откликается им.' },
+];
 
 type UiCoverTone = typeof TONES[number];
 
@@ -63,6 +83,12 @@ const DEFAULTS: SettingsDraft = {
   experience: '',
   preferences: '',
   stack: ['Python', 'FastAPI', 'PostgreSQL'],
+  engineMode: 'ai_screening',
+  includeKeywords: '',
+  excludeKeywords: '',
+  skipTests: true,
+  coverTemplate: '',
+  platformResumeHash: '',
   remoteOnly: true,
   dailyLimit: 30,
   tone: 'Деловой',
@@ -80,6 +106,12 @@ function settingsToDraft(settings: AutopilotSettings): SettingsDraft {
     experience: settings.experience ?? '',
     preferences: settings.preferences ?? '',
     stack: settings.stack,
+    engineMode: settings.engine_mode,
+    includeKeywords: listToCsv(settings.include_keywords),
+    excludeKeywords: listToCsv(settings.exclude_keywords),
+    skipTests: settings.skip_tests,
+    coverTemplate: settings.cover_template ?? '',
+    platformResumeHash: settings.autopilot_hh_resume_hash ?? '',
     remoteOnly: settings.remote_only,
     dailyLimit: settings.daily_limit,
     tone: TONE_FROM_API[settings.cover_tone],
@@ -103,6 +135,12 @@ function draftToSettings(draft: SettingsDraft): AutopilotSettings {
     experience: draft.experience || null,
     preferences: draft.preferences.trim() || null,
     stack: draft.stack,
+    engine_mode: draft.engineMode,
+    include_keywords: csvToList(draft.includeKeywords),
+    exclude_keywords: csvToList(draft.excludeKeywords),
+    skip_tests: draft.skipTests,
+    cover_template: draft.coverTemplate.trim() || null,
+    autopilot_hh_resume_hash: draft.platformResumeHash.trim() || null,
     remote_only: draft.remoteOnly,
     daily_limit: draft.dailyLimit,
     cover_tone: TONE_TO_API[draft.tone],
@@ -174,8 +212,131 @@ function skipSummary(skipped: { reason: string }[]): string {
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
 
+// ── Campaign tasks (target N applications, resume per platform) ────────────────
+
+const TASK_ENGINES: { key: EngineMode; label: string }[] = [
+  { key: 'ai_screening', label: 'ИИ-скрининг' },
+  { key: 'algorithmic', label: 'Без ИИ' },
+  { key: 'ai_tailored_resume', label: 'ИИ-резюме' },
+];
+const TASK_STATUS: Record<string, { label: string; tone: 'green' | 'warn' | 'faint' }> = {
+  active: { label: 'идёт', tone: 'green' },
+  paused: { label: 'пауза', tone: 'warn' },
+  done: { label: 'готово', tone: 'faint' },
+};
+
+interface SrcLike { name: string; capabilities: { can_apply: boolean } }
+interface ResLike { id: string; title: string }
+
+function TasksSection({ sources, resumes }: { sources?: SrcLike[]; resumes?: ResLike[] }) {
+  const { data: tasksResp } = useAutopilotTasks();
+  const tasks = tasksResp?.data ?? [];
+  const createTask = useCreateTask();
+  const patchTask = usePatchTask();
+  const deleteTask = useDeleteTask();
+  const applyable = (sources ?? []).filter((s) => s.capabilities.can_apply);
+  const resumeList = resumes ?? [];
+
+  const [name, setName] = useState('Задача');
+  const [target, setTarget] = useState(30);
+  const [engine, setEngine] = useState<EngineMode>('ai_screening');
+  const [picked, setPicked] = useState<Record<string, string>>({});
+
+  function toggleSrc(src: string) {
+    setPicked((p) => {
+      const next = { ...p };
+      if (src in next) delete next[src];
+      else next[src] = resumeList[0]?.id ?? '';
+      return next;
+    });
+  }
+  function create() {
+    const chosen = Object.keys(picked);
+    if (!chosen.length || target < 1 || chosen.some((s) => !picked[s])) return;
+    createTask.mutate(
+      { name: name.trim() || 'Задача', target_count: target, sources: chosen, source_resumes: picked, engine_mode: engine },
+      { onSuccess: () => setPicked({}) },
+    );
+  }
+  const resumeTitle = (id: string) => resumeList.find((r) => r.id === id)?.title ?? id;
+
+  return (
+    <Card className="cfg">
+      <h2>{ICON.bolt}Задачи на N откликов</h2>
+      <div className="desc">Отклики до цели N, своё резюме на каждую платформу.</div>
+
+      <div className="task-create">
+        <div className="task-create-row">
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Название задачи" />
+          <div className="task-target">
+            <span className="input-label" style={{ margin: 0 }}>Цель</span>
+            <input className="input" type="number" min={1} max={500} value={target} onChange={(e) => setTarget(Number(e.target.value) || 1)} style={{ width: 80 }} />
+          </div>
+        </div>
+        <div className="task-srcs">
+          {applyable.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13 }}>Нет площадок с авто-откликом. Подключи их в «Веб-сессии».</div>}
+          {applyable.map((src) => {
+            const on = src.name in picked;
+            return (
+              <div key={src.name} className={`task-src${on ? ' on' : ''}`}>
+                <label className="task-src-head">
+                  <input type="checkbox" checked={on} onChange={() => toggleSrc(src.name)} />
+                  {src.name}
+                </label>
+                {on && (
+                  <select className="input" value={picked[src.name]} onChange={(e) => setPicked((p) => ({ ...p, [src.name]: e.target.value }))}>
+                    <option value="">Выбери резюме…</option>
+                    {resumeList.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
+                  </select>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="task-create-foot">
+          <select className="input" value={engine} onChange={(e) => setEngine(e.target.value as EngineMode)} style={{ maxWidth: 190 }}>
+            {TASK_ENGINES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
+          </select>
+          <button className="btn btn-primary btn-sm" onClick={create} disabled={createTask.isPending || !Object.keys(picked).length}>
+            Создать задачу
+          </button>
+        </div>
+      </div>
+
+      <div className="task-list">
+        {(tasks ?? []).length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13, marginTop: 8 }}>Пока нет задач.</div>}
+        {(tasks ?? []).map((t) => {
+          const meta = TASK_STATUS[t.status] ?? TASK_STATUS.active;
+          const pct = Math.min(100, Math.round((t.sent_count / Math.max(t.target_count, 1)) * 100));
+          return (
+            <div key={t.id} className="task-item">
+              <div className="task-item-head">
+                <b>{t.name}</b>
+                <Badge tone={meta.tone}>{meta.label}</Badge>
+                <span className="task-count mono">{t.sent_count}/{t.target_count}</span>
+                <span style={{ flex: 1 }} />
+                {t.status !== 'done' && (
+                  <button className="btn btn-ghost btn-sm" onClick={() => patchTask.mutate({ id: t.id, payload: { status: t.status === 'active' ? 'paused' : 'active' } })}>
+                    {t.status === 'active' ? 'Пауза' : 'Продолжить'}
+                  </button>
+                )}
+                <button className="btn btn-ghost btn-sm" onClick={() => { if (window.confirm(`Удалить задачу «${t.name}»?`)) deleteTask.mutate(t.id); }}>Удалить</button>
+              </div>
+              <div className="task-bar"><div className="task-bar-fill" style={{ width: `${pct}%` }} /></div>
+              <div className="task-item-srcs">
+                {t.sources.map((s) => <span key={s} className="task-chip">{s}: {resumeTitle(t.source_resumes[s] ?? '')}</span>)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 export function AutopilotPage() {
   const [settings, setSettings] = useState<SettingsDraft>(DEFAULTS);
+  const [cfgTab, setCfgTab] = useState<'search' | 'campaigns' | 'delivery'>('search');
   const [savedAt, setSavedAt] = useState(0);
   const [settingsError, setSettingsError] = useState('');
 
@@ -192,6 +353,8 @@ export function AutopilotPage() {
   const [runMessage, setRunMessage] = useState('');
 
   const defaultResume = (resumes ?? []).find((r) => r.is_default) ?? (resumes ?? [])[0] ?? null;
+  const selectedResume =
+    (resumes ?? []).find((r) => r.id === settings.resumeId) ?? defaultResume;
   const sentTotal = status?.applied_total ?? 0;
 
   useEffect(() => {
@@ -328,11 +491,39 @@ export function AutopilotPage() {
       </Card>
 
       <div className="ap-layout">
-        {/* LEFT: config */}
+        {/* LEFT: config, grouped into tabs so it isn't one endless scroll */}
         <div>
+          <div className="mon-tabs ap-cfg-tabs">
+            <button className={`mon-tab${cfgTab === 'search' ? ' act' : ''}`} onClick={() => setCfgTab('search')}>Поиск и отбор</button>
+            <button className={`mon-tab${cfgTab === 'campaigns' ? ' act' : ''}`} onClick={() => setCfgTab('campaigns')}>Задачи</button>
+            <button className={`mon-tab${cfgTab === 'delivery' ? ' act' : ''}`} onClick={() => setCfgTab('delivery')}>Отправка и письмо</button>
+          </div>
+
+          {cfgTab === 'search' && (
           <Card className="cfg">
             <h2>{ICON.filter}Фильтр вакансий</h2>
             <div className="desc">Автопилот рассматривает только вакансии под эти критерии.</div>
+            <div className="input-wrap" style={{ marginBottom: 14 }}>
+              <label className="input-label">Резюме для откликов</label>
+              <select
+                className="input"
+                value={settings.resumeId ?? defaultResume?.id ?? ''}
+                onChange={(e) => patch({ resumeId: e.target.value || null })}
+              >
+                {(resumes ?? []).length === 0 && (
+                  <option value="">Нет резюме — создайте на странице «Резюме»</option>
+                )}
+                {(resumes ?? []).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.title}{r.is_default ? ' — по умолчанию' : ''}
+                  </option>
+                ))}
+              </select>
+              <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+                Используется для поиска, скоринга и откликов. Разные резюме = разные кандидаты
+                (дубли считаются отдельно для каждого).
+              </div>
+            </div>
             <div className="form-grid2">
               <div className="input-wrap">
                 <label className="input-label">Роль</label>
@@ -369,6 +560,95 @@ export function AutopilotPage() {
                 </select>
               </div>
             </div>
+            <div className="input-wrap" style={{ marginTop: 14 }}>
+              <label className="input-label">Режим работы</label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
+                {ENGINE_MODES.map((m) => (
+                  <div
+                    key={m.key}
+                    role="radio"
+                    aria-checked={settings.engineMode === m.key}
+                    tabIndex={0}
+                    onClick={() => patch({ engineMode: m.key })}
+                    onKeyDown={(e) => e.key === 'Enter' && patch({ engineMode: m.key })}
+                    style={{
+                      cursor: 'pointer', borderRadius: 8, padding: '10px 12px',
+                      border: `1.5px solid ${settings.engineMode === m.key ? 'var(--accent)' : 'var(--border)'}`,
+                      background: settings.engineMode === m.key ? 'var(--accent-soft, rgba(99,102,241,0.08))' : 'var(--surface1)',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{m.title}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 3 }}>{m.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 }}>
+              <div className="input-wrap">
+                <label className="input-label">Ключевые слова (через запятую)</label>
+                <input
+                  className="input"
+                  value={settings.includeKeywords}
+                  placeholder="python, backend, fastapi"
+                  onChange={(e) => patch({ includeKeywords: e.target.value })}
+                />
+                <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+                  Ищем и оставляем вакансии, где встречается хотя бы одно слово.
+                </div>
+              </div>
+              <div className="input-wrap">
+                <label className="input-label">Слова-исключения (через запятую)</label>
+                <input
+                  className="input"
+                  value={settings.excludeKeywords}
+                  placeholder="преподаватель, 1с, gamedev, lead"
+                  onChange={(e) => patch({ excludeKeywords: e.target.value })}
+                />
+                <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+                  Алгоритм отсекает вакансии с этими словами в названии/описании.
+                </div>
+              </div>
+            </div>
+
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, cursor: 'pointer', fontSize: 13 }}>
+              <input type="checkbox" checked={settings.skipTests} onChange={(e) => patch({ skipTests: e.target.checked })} />
+              Пропускать вакансии с обязательным тестом/анкетой
+            </label>
+
+            {settings.engineMode === 'algorithmic' && (
+              <div className="input-wrap" style={{ marginTop: 14 }}>
+                <label className="input-label">Шаблон сопроводительного (без ИИ)</label>
+                <textarea
+                  className="input"
+                  style={{ minHeight: 90, resize: 'vertical', fontFamily: 'inherit' }}
+                  value={settings.coverTemplate}
+                  placeholder={'Здравствуйте! Интересна вакансия {vacancy_title} в {company}. Владею стеком: {skills}.'}
+                  onChange={(e) => patch({ coverTemplate: e.target.value })}
+                />
+                <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+                  Плейсхолдеры: {'{vacancy_title}'} {'{company}'} {'{role}'} {'{skills}'}. Пусто — используется стандартный текст.
+                </div>
+              </div>
+            )}
+
+            {settings.engineMode === 'ai_tailored_resume' && (
+              <div className="input-wrap" style={{ marginTop: 12 }}>
+                <label className="input-label">hh-резюме для автопилота (отдельное)</label>
+                <input
+                  className="input"
+                  value={settings.platformResumeHash}
+                  placeholder="hash резюме на hh (напр. a5bbe0bf…)"
+                  onChange={(e) => patch({ platformResumeHash: e.target.value.trim() })}
+                />
+                <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 5 }}>
+                  ИИ переписывает <b>именно это</b> резюме под каждую вакансию и откликается им —
+                  ваши личные резюме не трогаются. Укажите hash <b>отдельного</b> резюме на hh
+                  (создайте его специально для автопилота). Пусто — берётся выбранное выше резюме.
+                </div>
+              </div>
+            )}
+
             <div className="input-wrap" style={{ marginTop: 14 }}>
               <label className="input-label">Доп. пожелания для ИИ</label>
               <textarea
@@ -424,7 +704,9 @@ export function AutopilotPage() {
               <Toggle checked={settings.remoteOnly} onChange={(v) => patch({ remoteOnly: v })} ariaLabel="Только удалённая работа" />
             </div>
           </Card>
+          )}
 
+          {cfgTab === 'campaigns' && (<>
           <Card className="cfg">
             <h2>{ICON.globe}Площадки для откликов</h2>
             <div className="desc">Откликаться можно только на источники с официальным API (can_apply).</div>
@@ -445,6 +727,10 @@ export function AutopilotPage() {
             </div>
           </Card>
 
+          <TasksSection sources={sources} resumes={resumes} />
+          </>)}
+
+          {cfgTab === 'delivery' && (<>
           <Card className="cfg">
             <h2>{ICON.clock}Лимиты и анти-бан</h2>
             <div className="desc">Чтобы не словить блокировку площадки.</div>
@@ -490,8 +776,9 @@ export function AutopilotPage() {
               </div>
             </div>
           </Card>
+          </>)}
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, marginTop: 14 }}>
             {savedAt > 0 && <span style={{ fontSize: 12.5, color: 'var(--ok)', fontFamily: "'Geist Mono', monospace" }}>Сохранено</span>}
             <button className="btn btn-ghost" onClick={() => { setSettings(DEFAULTS); setSavedAt(0); }}>Сбросить</button>
             <button className="btn btn-primary" onClick={save} disabled={updateSettings.isPending}>{ICON.check}{updateSettings.isPending ? 'Сохраняю...' : 'Сохранить настройки'}</button>
@@ -503,7 +790,7 @@ export function AutopilotPage() {
           <Card className="preview-card">
             <h3>Подходящие вакансии {candidates && <Badge tone="blue">{candidates.length}</Badge>}</h3>
             <div style={{ padding: '0 0 12px', color: 'var(--muted)', fontSize: 12.5 }}>
-              {defaultResume ? <>Скоринг по резюме «{defaultResume.title}»</> : 'Нужно резюме для скоринга'}
+              {selectedResume ? <>Скоринг по резюме «{selectedResume.title}»</> : 'Нужно резюме для скоринга'}
             </div>
             <button className="btn btn-secondary btn-sm" onClick={findCandidates} disabled={runAutopilot.isPending} style={{ width: '100%', justifyContent: 'center' }}>
               {runAutopilot.isPending ? <><span className="btn-spin" />Ищу вакансии...</> : <>{ICON.search}Подобрать вакансии</>}

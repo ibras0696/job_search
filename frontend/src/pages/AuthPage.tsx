@@ -195,7 +195,7 @@ function LoginView() {
       <p className="auth-sub">Войдите, чтобы продолжить автопилот.</p>
       <form className="form" onSubmit={handleSubmit}>
         {error && <Alert type="err">{error}</Alert>}
-        <Input label="Email" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Input label="Email" type="email" placeholder="example@mail.ru" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Пароль" type="password" placeholder="••••••••" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <div className="form-row">
           <Checkbox checked={remember} onChange={setRemember}>Запомнить меня</Checkbox>
@@ -244,7 +244,7 @@ function RegisterView({ onRegistered }: { onRegistered: () => void }) {
       <p className="auth-sub">Регистрация проходит модерацию - это быстро.</p>
       <form className="form" onSubmit={handleSubmit}>
         {error && <Alert type="err">{error}</Alert>}
-        <Input label="Email" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Input label="Email" type="email" placeholder="example@mail.ru" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Пароль" type="password" placeholder="минимум 8 символов" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         <Input label="Повторите пароль" type="password" placeholder="••••••••" autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} required />
         <Button type="submit" size="lg" disabled={loading} style={{ justifyContent: 'center', marginTop: 4 }}

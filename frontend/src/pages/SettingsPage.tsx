@@ -164,10 +164,10 @@ function AiKeyRow({ cred }: { cred: Credential }) {
           <div className="lbl" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {cred.provider}
             {cred.auth_type === 'openai_account' && (
-              <span style={{ fontSize: 11, color: 'var(--accent)', background: 'var(--accent-soft)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>account</span>
+              <span style={{ fontSize: 11, color: 'var(--accent)', background: 'var(--accent-soft)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>аккаунт</span>
             )}
             {cred.is_default && (
-              <span style={{ fontSize: 11, color: 'var(--ink)', background: 'var(--surface2)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>default</span>
+              <span style={{ fontSize: 11, color: 'var(--ink)', background: 'var(--surface2)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>по умолчанию</span>
             )}
             {cred.is_valid ? (
               <span style={{ fontSize: 11, color: 'var(--ok)', background: 'rgba(22,179,100,0.12)', borderRadius: 6, padding: '1px 7px', fontWeight: 600 }}>валиден</span>
@@ -578,8 +578,8 @@ function AiLimitSection() {
           </div>
           {[
             ['daily_calls', 'Вызовов в день', limits.daily_calls],
-            ['daily_input_chars', 'Input chars в день', limits.daily_input_chars],
-            ['daily_output_chars', 'Output chars в день', limits.daily_output_chars],
+            ['daily_input_chars', 'Входных символов в день', limits.daily_input_chars],
+            ['daily_output_chars', 'Выходных символов в день', limits.daily_output_chars],
           ].map(([field, label, value]) => (
             <div className="set-row" key={field}>
               <div><div className="lbl">{label}</div></div>
@@ -634,7 +634,7 @@ const AI_KEY_FIELD: Record<AiProvider, { label: string; placeholder: string; hel
     help: 'Ключ DeepSeek для OpenAI-compatible API.',
   },
   timeweb: {
-    label: 'Timeweb token',
+    label: 'Токен Timeweb',
     placeholder: 'Bearer token',
     help: 'Токен Timeweb Cloud AI. Для agent режима нужен UUID бота, для gateway - model.',
   },

@@ -47,3 +47,8 @@ class Application(BaseDBModel):
     )
     source: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     vacancy_title: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    # Which autopilot task (campaign) produced this application, if any - used to
+    # count a task's progress toward its target. Nullable: manual/continuous applies.
+    task_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), nullable=True, index=True
+    )

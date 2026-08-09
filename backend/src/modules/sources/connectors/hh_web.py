@@ -43,7 +43,9 @@ from src.modules.sources.connectors.base import (
 
 _ITEMS_ON_PAGE = 20
 # Hard cap on pages walked per search, so a wide request can never hammer hh.ru.
-_MAX_PAGES = 5
+# 10 pages x 20 = up to 200 fresh vacancies per scan (the autopilot then processes
+# them in batches), since after dedup most of a small pool is already-applied.
+_MAX_PAGES = 10
 # Hard cap on negotiation pages read for the applied-dedup (20 chats/page).
 _MAX_CHAT_PAGES = 15
 # Anti-ban pause between page fetches (seconds).
@@ -201,7 +203,12 @@ def _build_search_params(query: SearchQuery) -> dict[str, Any]:
     backend is shared between both surfaces). ``items_on_page`` is the web
     page's own param - the API's ``per_page`` is silently ignored here.
     """
-    text_parts = [p for p in (query.role, *query.stack) if p]
+    # Keep the search text SHORT: hh treats the query as AND-ish, so dumping the
+    # whole stack (role + 10 tech words) collapses the result set to almost nothing
+    # (measured: full stack -> ~20 vacancies, role + 2 -> ~200). Precise stack /
+    # keyword matching happens in the pipeline's filters, NOT in the query - here we
+    # just want a WIDE fresh pool. So use the role plus at most 2 stack terms.
+    text_parts = [p for p in (query.role, *list(query.stack)[:2]) if p]
     # Sort newest-first so each scan surfaces freshly-published vacancies rather
     # than the same relevance-ranked first page (which becomes all duplicates
     # once the owner has applied to it).

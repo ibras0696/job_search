@@ -57,6 +57,7 @@ def _view(app: Application, *, external_ref: str | None = None) -> ApplicationVi
         cover_letter=app.cover_letter,
         stage=app.stage,
         external_ref=external_ref,
+        source=app.source,
     )
 
 
@@ -65,6 +66,21 @@ def _parse_uuid(value: str) -> uuid.UUID:
         return uuid.UUID(value)
     except ValueError as exc:
         raise BadRequestError("Invalid resume_id.", code="invalid_resume_id") from exc
+
+
+def _platform_resume_hash(resume: object, source: str) -> str | None:
+    """The chosen resume's OWN hash on ``source`` (from ``meta.platform_sync``).
+
+    Set when the resume was pulled/synced from that platform. Lets the apply go
+    out with the resume's own platform identity, so two JobPilot resumes are two
+    separate candidates. ``None`` -> the session's default resume id is used.
+    """
+    meta = getattr(resume, "meta", None) or {}
+    sync = meta.get("platform_sync") if isinstance(meta, dict) else None
+    entry = sync.get(source) if isinstance(sync, dict) else None
+    if isinstance(entry, dict) and entry.get("hash"):
+        return str(entry["hash"])
+    return None
 
 
 def _apply_failure_code(error: str | None) -> str:
@@ -153,6 +169,7 @@ class ApplyService:
                 source=payload.source,
                 vacancy_id=payload.vacancy_id,
                 cover=application.cover_letter,
+                resume_hash=payload.resume_hash or _platform_resume_hash(resume, payload.source),
             )
             if not result.ok:
                 raise ConflictError(

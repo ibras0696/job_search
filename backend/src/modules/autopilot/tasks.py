@@ -16,7 +16,9 @@ import random
 from collections import Counter
 
 from src.config import settings
+from src.infrastructure.async_runner import run_async
 from src.infrastructure.celery_app import celery_app
+from src.modules.autopilot.lock import scan_run_lock
 from src.modules.autopilot.schemas import AutopilotRunRequest, RunMode
 from src.modules.autopilot.service import AutopilotService
 
@@ -31,15 +33,6 @@ APPLY_JITTER: tuple[float, float] = (
 )
 OWNER_JITTER: tuple[float, float] = (2.0, 6.0)  # between owners in one scan
 
-# One event loop per worker process: asyncpg connections are loop-bound, so we
-# reuse a single loop across invocations instead of asyncio.run() each time
-# (which would bind the pooled engine to a fresh loop and then fail).
-_loop = asyncio.new_event_loop()
-
-
-def _run_async(coro):
-    return _loop.run_until_complete(coro)
-
 
 async def _sleep_jitter(bounds: tuple[float, float]) -> None:
     await asyncio.sleep(random.uniform(*bounds))
@@ -48,7 +41,15 @@ async def _sleep_jitter(bounds: tuple[float, float]) -> None:
 @celery_app.task(name="autopilot.scan")
 def scan_autopilot() -> dict[str, int]:
     """Beat entry point. Returns a small summary stored in the result backend."""
-    return _run_async(_scan())
+    return run_async(_scan_once())
+
+
+async def _scan_once() -> dict[str, int]:
+    async with scan_run_lock() as acquired:
+        if not acquired:
+            logger.info("autopilot scan skipped: previous scan is still running")
+            return {"owners": 0, "sent": 0, "skipped": 0, "failed": 0}
+        return await _scan()
 
 
 async def _scan(service: AutopilotService | None = None) -> dict[str, int]:
@@ -88,6 +89,21 @@ async def _scan(service: AutopilotService | None = None) -> dict[str, int]:
             len(result.skipped),
             dict(reasons),
         )
+
+    # Campaign tasks: advance every owner with active tasks (each applies with its
+    # per-platform resume until its target is reached, independent of the
+    # continuous autopilot above).
+    task_owner_ids = await service.list_active_task_owners()
+    task_sent = 0
+    for index, owner_id in enumerate(task_owner_ids):
+        if index > 0:
+            await _sleep_jitter(OWNER_JITTER)
+        try:
+            task_sent += await service.run_tasks(owner_id, pacer=_apply_pacer)
+        except Exception:  # one owner's failure must not abort the batch
+            failed += 1
+            logger.exception("autopilot task scan failed for owner %s", owner_id)
+    sent += task_sent
 
     summary = {"owners": len(owner_ids), "sent": sent, "skipped": skipped, "failed": failed}
     logger.info("autopilot scan complete: %s", summary)

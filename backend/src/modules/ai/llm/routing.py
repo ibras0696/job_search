@@ -25,6 +25,7 @@ class AiTask(enum.StrEnum):
     COVER_LETTER = "cover_letter"
     RESUME_ANALYZE = "resume_analyze"
     RESUME_STRUCTURE = "resume_structure"
+    RESUME_TAILOR = "resume_tailor"
     VACANCY_ANALYZE = "vacancy_analyze"
     VACANCY_SCREENING = "vacancy_screening"
     MATCH = "match"
@@ -39,6 +40,8 @@ TASK_MODEL_CLASS: dict[AiTask, ModelClass] = {
     AiTask.COVER_LETTER: ModelClass.STRONG,
     AiTask.RESUME_ANALYZE: ModelClass.STRONG,
     AiTask.RESUME_STRUCTURE: ModelClass.STRONG,
+    # Rewriting the resume tailored to one vacancy is high-stakes prose - strong.
+    AiTask.RESUME_TAILOR: ModelClass.STRONG,
     AiTask.VACANCY_ANALYZE: ModelClass.MEDIUM,
     # Batch judgement over ~10 short vacancy briefs vs. the resume - reasoning
     # matters (understand role/seniority/domain) but not a top-tier model.

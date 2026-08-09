@@ -13,18 +13,23 @@ hashed CSS because it reads embedded JSON, not markup (same approach as
 
 from __future__ import annotations
 
+import html as _html
 import json
 from typing import Any
 
 from src.common.exceptions import BadRequestError
 
 
-def extract_resume_detail(html: str) -> dict[str, Any]:
+def extract_resume_detail(page: str) -> dict[str, Any]:
     """Normalise the resume-view page into structured fields.
 
     Raises when the page carries no resume data at all (likely an anti-bot
     challenge or an expired session), mirroring ``search_parser``.
     """
+    # hh embeds the resume JSON HTML-ESCAPED in the page (``&quot;keySkills&quot;``),
+    # so unescape first - otherwise the ``"<field>":[`` markers never match and a
+    # perfectly valid session looks like an anti-bot page.
+    html = _html.unescape(page)
     title = _first_string(_array(html, "title"))
     if title is None and _array(html, "keySkills") is None and _array(html, "experience") is None:
         raise BadRequestError(

@@ -37,6 +37,9 @@ _APPLY_PATH = "/applicant/vacancy_response/popup"
 _SEARCH_PATH = "/search/vacancy"
 _RESUMES_PATH = "/applicant/resumes"
 _RESUME_DELETE_PATH = "/profile/shards/resume/delete"
+_RESUME_CREATE_PATH = "/profile/shards/resume/create"
+# Partial per-field save (works on draft + live resume) - see research §3.10.
+_RESUME_EDIT_PATH = "/applicant/resume/edit"
 _TIMEOUT_SECONDS = 20.0
 _IMPERSONATE = "chrome131"
 _DEFAULT_USER_AGENT = (
@@ -169,6 +172,63 @@ class HhWebClient:
                 f"hh.ru resume delete failed with status {response.status_code}.",
                 code="hh_web_request_failed",
             )
+
+    async def create_resume_draft(
+        self, *, professional_role_ids: list[str], title: str
+    ) -> str:
+        """POST .../shards/resume/create - make an unpublished draft, return its hash.
+
+        The draft is ``not_finished`` and invisible to employers; its fields are
+        then filled one-by-one via ``save_resume_field`` (see
+        docs/research/hh_web_api.md §3.10). Returns the new resume's hash.
+        """
+        xsrf = self._require_xsrf()
+        headers = self._headers(f"{_HH_BASE_URL}/")
+        headers["x-xsrftoken"] = xsrf
+        headers["x-requested-with"] = "XMLHttpRequest"
+        body = {
+            "resume": {
+                "professionalRole": [str(r) for r in professional_role_ids] or ["96"],
+                "title": [title[:100] or "Резюме"],
+            },
+            "profile": {},
+            "currentScreenId": "professional_role",
+            "entryPoint": None,
+            "additionalProperties": {"anyJob": True},
+            "userPrint": {"fingerprintIteration2": "0" * 32},
+        }
+        async with self._session(_RESUME_PROFILE_BASE_URL) as http:
+            response = await http.post(_RESUME_CREATE_PATH, json=body, headers=headers)
+        data = _parse_json(response, action="create hh.ru resume draft")
+        resume_hash = ((data.get("resume") or {}).get("_attributes") or {}).get("hash")
+        if not resume_hash:
+            raise BadRequestError(
+                "hh.ru не вернул hash нового резюме.", code="hh_web_resume_create_failed"
+            )
+        return str(resume_hash)
+
+    async def save_resume_field(
+        self, resume_hash: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        """POST /applicant/resume/edit?resume=<hash> - save ONE resume field.
+
+        ``payload`` is a partial resume object with just the field being changed,
+        e.g. ``{"keySkills": [{"string": "Python"}]}`` (field shapes documented in
+        docs/research/hh_web_api.md §3.10). Works on both a draft and a live
+        published resume - changes persist immediately.
+        """
+        xsrf = self._require_xsrf()
+        headers = self._headers(f"{_HH_BASE_URL}/resume/edit/{resume_hash}")
+        headers["x-xsrftoken"] = xsrf
+        headers["x-requested-with"] = "XMLHttpRequest"
+        async with self._session(_HH_BASE_URL) as http:
+            response = await http.post(
+                _RESUME_EDIT_PATH,
+                params={"resume": resume_hash, "hhtmSource": "resume_partial_edit"},
+                json=payload,
+                headers=headers,
+            )
+        return _parse_json(response, action="save hh.ru resume field")
 
     def _require_xsrf(self) -> str:
         xsrf = self._cookies.get("_xsrf")

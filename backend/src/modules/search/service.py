@@ -39,6 +39,16 @@ if TYPE_CHECKING:
     from src.modules.sources.source_credential import SourceCredential
 
 
+# hh's vacancy item flags a required employer test/questionnaire under these keys
+# (varies between the web state and API shapes); any truthy one means "test needed".
+_TEST_FLAG_KEYS = ("userTestPresent", "@userTestPresent", "testRequired", "hasTest")
+
+
+def _test_required(raw: dict) -> bool:
+    """True when the source marks the vacancy as requiring a test/questionnaire."""
+    return any(bool(raw.get(key)) for key in _TEST_FLAG_KEYS)
+
+
 class SearchService:
     """Use-case: search a source and rank vacancies by resume match score."""
 
@@ -144,6 +154,7 @@ class SearchService:
                     salary_to=vacancy.salary_to,
                     currency=vacancy.currency,
                     description=vacancy_summary_from_raw(vacancy.raw),
+                    test_required=_test_required(vacancy.raw),
                     score=result.score,
                     reasons=result.reasons,
                 )

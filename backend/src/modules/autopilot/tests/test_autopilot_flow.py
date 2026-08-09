@@ -426,6 +426,143 @@ async def test_send_uses_apply_pipeline_and_enforces_duplicate_and_daily_limit(
     assert "already-sent" in refs
 
 
+async def test_algorithmic_engine_sends_without_calling_the_llm(
+    client, db_session, random_email, monkeypatch
+):
+    """Engine ``algorithmic``: keyword + score gate + template letter, NO LLM.
+
+    Patches the cover-letter LLM to raise; a successful send proves the engine
+    never called it. The low-match vacancy is dropped by the score gate.
+    """
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    resume_id = await _resume(client, auth)
+    await _credential(client, auth, kind="source", provider="hh")
+    await client.patch(
+        "/api/v1/autopilot/settings",
+        headers=auth,
+        json={
+            "resume_id": resume_id, "sources": ["hh"], "daily_limit": 5,
+            "engine_mode": "algorithmic",
+            "cover_template": "Здравствуйте! Интересна вакансия {vacancy_title}.",
+        },
+    )
+    _patch_connector(monkeypatch, _daily_limit_vacancies())
+
+    def _boom(**_kwargs):
+        raise AssertionError("algorithmic engine must not call the cover-letter LLM")
+
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.generate_cover_letter", _boom
+    )
+
+    res = await client.post(
+        "/api/v1/autopilot/run", headers=auth, json={"mode": "send", "limit": 5}
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    actions = {(row["external_id"], row["action"]) for row in data["applications"]}
+    skips = {(row["external_id"], row["reason"]) for row in data["skipped"]}
+    assert ("strong", "sent") in actions
+    assert ("weak", "low_match") in skips  # react role gated out algorithmically
+
+
+async def test_tailored_resume_engine_uses_tailored_letter(
+    client, db_session, random_email, monkeypatch
+):
+    """Engine ``ai_tailored_resume``: the per-vacancy tailored letter is used and
+    the base cover-letter LLM is NOT called (the tailoring collaborator wrote it)."""
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    resume_id = await _resume(client, auth)
+    await _credential(client, auth, kind="llm", provider="anthropic")
+    await _credential(client, auth, kind="source", provider="hh")
+    await client.patch(
+        "/api/v1/autopilot/settings",
+        headers=auth,
+        json={
+            "resume_id": resume_id, "sources": ["hh"], "daily_limit": 5,
+            "engine_mode": "ai_tailored_resume",
+        },
+    )
+    _patch_connector(monkeypatch, _daily_limit_vacancies())
+
+    async def _fake_prepare(self, owner_id, *, base_resume, title, vacancy_title, vacancy_text, resume_hash=None):  # noqa: ARG001
+        return f"Заточенное письмо под {vacancy_title}"
+
+    monkeypatch.setattr(
+        "src.modules.autopilot.tailoring.TailoredResumeApplier.prepare_for", _fake_prepare
+    )
+
+    def _boom(**_kwargs):
+        raise AssertionError("tailored engine must not call the base cover-letter LLM")
+
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.generate_cover_letter", _boom
+    )
+
+    res = await client.post(
+        "/api/v1/autopilot/run", headers=auth, json={"mode": "send", "limit": 3}
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert any(row["action"] == "sent" for row in data["applications"])
+    apps = await client.get("/api/v1/applications?stage=sent", headers=auth)
+    covers = [row.get("cover_letter") for row in apps.json()["data"]]
+    assert any(c and "Заточенное письмо" in c for c in covers)
+
+
+async def test_dedup_is_scoped_to_the_selected_resume(
+    client, db_session, random_email, monkeypatch
+):
+    """A vacancy applied to with resume A is NOT a duplicate for resume B - each
+    resume is a separate candidate on hh (the same vacancy accepts one response
+    per resume)."""
+    token = await _active_token(client, db_session, random_email)
+    auth = {"Authorization": f"Bearer {token}"}
+    resume_a = await _resume(client, auth, is_default=False)
+    resume_b = await _resume(client, auth, is_default=False)
+    await _credential(client, auth, kind="llm", provider="anthropic")
+    await _credential(client, auth, kind="source", provider="hh")
+    await client.patch(
+        "/api/v1/autopilot/settings",
+        headers=auth,
+        json={"resume_id": resume_b, "sources": ["hh"], "daily_limit": 5},
+    )
+    user = (await db_session.execute(select(User).where(User.email == random_email))).scalar_one()
+    # resume A already responded to 'strong'.
+    db_session.add(
+        Application(
+            owner_id=user.id,
+            resume_id=uuid.UUID(resume_a),
+            vacancy_ref="hh:strong",
+            source="hh",
+            stage=FunnelStage.SENT,
+        )
+    )
+    await db_session.commit()
+
+    _patch_connector(monkeypatch, _daily_limit_vacancies())
+
+    async def _fake_generate(*, resume_content, vacancy_title, vacancy_text, provider, api_key, base_url=None):  # noqa: ARG001
+        return CoverLetter(text=f"Cover {vacancy_title}", model="claude-opus-4-8")
+
+    monkeypatch.setattr(
+        "src.modules.applications.services.collaborators.generate_cover_letter", _fake_generate
+    )
+
+    res = await client.post(
+        "/api/v1/autopilot/run", headers=auth, json={"mode": "send", "limit": 5}
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    actions = {(row["external_id"], row["action"]) for row in data["applications"]}
+    skips = {(row["external_id"], row["reason"]) for row in data["skipped"]}
+    # resume B never applied to 'strong' -> it must NOT be a duplicate for B.
+    assert ("strong", "duplicate") not in skips
+    assert ("strong", "sent") in actions
+
+
 async def test_daily_limit_counts_applications_advanced_past_sent(
     client, db_session, random_email
 ):
@@ -546,9 +683,9 @@ async def test_scan_task_sends_for_enabled_owners(
 async def test_ai_screening_skips_vacancies_it_rejects(
     client, db_session, random_email, monkeypatch
 ):
-    """Stage 1: the AI screener drops vacancies that don't really fit, and only the
-    kept ones are sent - a keyword-strong but AI-rejected vacancy surfaces as a
-    ``not_relevant`` skip instead of a send."""
+    """Stage 1: a cheap algorithmic pre-cut drops clearly-off roles (frontend)
+    BEFORE the AI, and the AI screener drops the borderline ones it rejects - each
+    surfaces with its own reason (``low_match`` vs ``not_relevant``)."""
     token = await _active_token(client, db_session, random_email)
     auth = {"Authorization": f"Bearer {token}"}
     resume_id = await _resume(client, auth)
@@ -566,8 +703,9 @@ async def test_ai_screening_skips_vacancies_it_rejects(
     monkeypatch.setattr(
         "src.modules.applications.services.collaborators.get_connector", lambda _s: connector
     )
-    # The model rejects the frontend role ("weak") as not relevant to a backend CV.
-    _patch_screening(monkeypatch, reject_ids={"weak"})
+    # The model rejects the Python role "mid" (passes the algorithmic pre-cut, but
+    # the AI judges it a poor fit). "weak" (frontend) is dropped before the AI.
+    _patch_screening(monkeypatch, reject_ids={"mid"})
 
     async def _fake_generate(*, vacancy_title, **_kwargs):
         return CoverLetter(text=f"Cover for {vacancy_title}", model="claude-opus-4-8")
@@ -581,6 +719,7 @@ async def test_ai_screening_skips_vacancies_it_rejects(
     data = res.json()["data"]
     sent_ids = {row["external_id"] for row in data["applications"] if row["action"] == "sent"}
     skips = {(row["external_id"], row["reason"]) for row in data["skipped"]}
-    assert "weak" not in sent_ids  # AI-rejected, never sent
-    assert ("weak", "not_relevant") in skips
-    assert {"strong", "mid"} <= sent_ids  # the real fits went out
+    assert "mid" not in sent_ids  # AI-rejected, never sent
+    assert ("mid", "not_relevant") in skips           # AI reason
+    assert ("weak", "low_match") in skips             # dropped algorithmically before AI
+    assert "strong" in sent_ids   # the real fit went out

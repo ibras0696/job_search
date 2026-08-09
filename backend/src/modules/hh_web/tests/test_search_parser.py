@@ -37,6 +37,16 @@ def test_extract_vacancies_empty_array():
     assert extract_vacancies(html) == []
 
 
+def test_extract_vacancies_parses_html_escaped_state():
+    # hh.ru now embeds the inline state HTML-escaped (&#34; / &quot; instead of
+    # "), so the marker is invisible in the raw bytes. The parser must unescape
+    # first - this was the real bug that starved the autopilot of candidates.
+    raw = _wrap('[{"vacancyId":7,"name":"Backend"}]')
+    escaped = raw.replace('"', "&#34;")
+    result = extract_vacancies(escaped)
+    assert result == [{"vacancyId": 7, "name": "Backend"}]
+
+
 def test_extract_vacancies_missing_marker_raises_unparseable():
     html = "<html>Проверка браузера перед переходом на hh.ru</html>"
     with pytest.raises(BadRequestError) as exc:

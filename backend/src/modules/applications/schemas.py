@@ -32,6 +32,9 @@ class ApplicationApply(BaseModel):
     vacancy_title: str = Field(min_length=1, max_length=255)
     vacancy_text: str = Field(min_length=1, max_length=20000)
     cover_letter: str | None = Field(default=None, max_length=20000)
+    # Override the platform resume identity to apply with (Mode 3 uses the
+    # dedicated platform resume). Empty -> the resume's own platform hash / default.
+    resume_hash: str | None = Field(default=None, max_length=64)
     auto_apply: bool = False
 
 
@@ -56,6 +59,9 @@ class ApplicationView(BaseModel):
     cover_letter: str | None
     stage: FunnelStage
     external_ref: str | None = None
+    # Which source the application went through (hh_web / superjob / …) - lets the
+    # funnel colour-tag and filter cards by platform.
+    source: str | None = None
 
 
 class FunnelSummary(BaseModel):

@@ -69,6 +69,7 @@ class SourceApplier(Protocol):
         source: str,
         vacancy_id: str,
         cover: str | None,
+        resume_hash: str | None = None,
     ) -> ApplyResult: ...
 
 
@@ -161,11 +162,17 @@ class ConnectorSourceApplier:
         source: str,
         vacancy_id: str,
         cover: str | None,
+        resume_hash: str | None = None,
     ) -> ApplyResult:
         connector = get_connector(source)
         credential = require_source_credential(
             await resolve_source_credential(session, owner_id, source), source=source
         )
+        # Per-resume identity: when the chosen resume is synced to its OWN platform
+        # resume (its hash), apply WITH that resume so two JobPilot resumes act as
+        # two separate candidates. Falls back to the session's default resume id.
+        if resume_hash and isinstance(getattr(credential, "meta", None), dict):
+            credential.meta = {**credential.meta, "hh_resume_id": resume_hash}
         return await connector.apply(vacancy_id, cover, credential=credential)
 
 

@@ -218,8 +218,8 @@ function AiUsageStats() {
               </label>
               {[
                 ['daily_calls_per_user', 'Вызовов в день', limits.daily_calls_per_user],
-                ['daily_input_chars_per_user', 'Input chars в день', limits.daily_input_chars_per_user],
-                ['daily_output_chars_per_user', 'Output chars в день', limits.daily_output_chars_per_user],
+                ['daily_input_chars_per_user', 'Входных символов в день', limits.daily_input_chars_per_user],
+                ['daily_output_chars_per_user', 'Выходных символов в день', limits.daily_output_chars_per_user],
               ].map(([field, label, value]) => (
                 <label key={field} className="input-wrap">
                   <span className="input-label">{label}</span>
@@ -249,9 +249,9 @@ function AiUsageStats() {
           ) : overview ? (
             <div className="adm-kpis" style={{ marginBottom: 0 }}>
               <AdminKpiCard item={{ label: 'Вызовов', value: String(overview.total_calls), delta: `${overview.failed_calls} ошибок`, up: overview.failed_calls === 0 }} />
-              <AdminKpiCard item={{ label: 'Input chars', value: String(overview.input_chars), delta: `${overview.tokens_in} tokens`, up: true }} />
-              <AdminKpiCard item={{ label: 'Output chars', value: String(overview.output_chars), delta: `${overview.tokens_out} tokens`, up: true }} />
-              <AdminKpiCard item={{ label: 'Platform key', value: String(overview.platform_key_calls), delta: 'fallback calls', up: true }} />
+              <AdminKpiCard item={{ label: 'Входные символы', value: String(overview.input_chars), delta: `${overview.tokens_in} токенов`, up: true }} />
+              <AdminKpiCard item={{ label: 'Выходные символы', value: String(overview.output_chars), delta: `${overview.tokens_out} токенов`, up: true }} />
+              <AdminKpiCard item={{ label: 'Ключ платформы', value: String(overview.platform_key_calls), delta: 'запасных вызовов', up: true }} />
             </div>
           ) : overviewQ.isError ? (
             <p style={{ color: 'var(--danger)', fontSize: 13 }}>Ошибка загрузки AI-статистики</p>
@@ -276,8 +276,8 @@ function AiUsageStats() {
                   <tr>
                     <th>Email</th>
                     <th>Вызовов</th>
-                    <th>Input chars</th>
-                    <th>Output chars</th>
+                    <th>Входные символы</th>
+                    <th>Выходные символы</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -309,13 +309,13 @@ function AiUsageStats() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Task</th>
-                    <th>User</th>
-                    <th>Provider</th>
-                    <th>Model</th>
+                    <th>Задача</th>
+                    <th>Пользователь</th>
+                    <th>Провайдер</th>
+                    <th>Модель</th>
                     <th>IO</th>
-                    <th>Latency</th>
-                    <th>Status</th>
+                    <th>Задержка</th>
+                    <th>Статус</th>
                   </tr>
                 </thead>
                 <tbody>

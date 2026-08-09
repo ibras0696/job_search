@@ -73,5 +73,10 @@ class ResumePlatform(Protocol):
     ) -> PlatformResume: ...
 
     async def write_resume(
-        self, *, credential: Any, title: str, meta: dict[str, Any]
+        self,
+        *,
+        credential: Any,
+        title: str,
+        meta: dict[str, Any],
+        resume_hash: str | None = None,
     ) -> WriteResult: ...

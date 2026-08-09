@@ -21,6 +21,7 @@ import json
 from dataclasses import dataclass, field
 
 from src.modules.ai.llm.base import Prompt
+from src.modules.ai.llm.json_extract import extract_json_object
 from src.modules.ai.llm.registry import get_provider
 from src.modules.ai.llm.routing import AiTask, resolve_model
 
@@ -142,7 +143,7 @@ def _user_message(resume_content: str, vacancies: list[ScreeningVacancy]) -> str
 
 def _parse_selected(text: str) -> list[ScreeningDecision]:
     """Parse the model's ``{"selected": [...]}`` reply, tolerating prose/fences."""
-    raw = _extract_json_object(text)
+    raw = extract_json_object(text)
     try:
         parsed = json.loads(raw)
     except (json.JSONDecodeError, TypeError):
@@ -172,11 +173,3 @@ def _clamp_score(value: object) -> int:
         return max(0, min(int(value), 100))  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return 0
-
-
-def _extract_json_object(text: str) -> str:
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        return text[start : end + 1]
-    return text

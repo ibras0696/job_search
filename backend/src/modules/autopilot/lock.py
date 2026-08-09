@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 # TTL longer than the slowest observed scan, so a crashed worker's lock still
 # auto-expires instead of wedging an owner forever.
 _LOCK_TTL_SECONDS = 20 * 60
+_SCAN_LOCK_KEY = "autopilot:scan"
 
 
 def _key(owner_id: uuid.UUID) -> str:
@@ -54,3 +55,23 @@ async def owner_run_lock(owner_id: uuid.UUID) -> AsyncIterator[bool]:
         if acquired:
             with contextlib.suppress(Exception):
                 await redis.delete(_key(owner_id))
+
+
+@contextlib.asynccontextmanager
+async def scan_run_lock() -> AsyncIterator[bool]:
+    """Allow only one scheduled full-corpus autopilot scan at a time."""
+    try:
+        redis = get_redis()
+        acquired = bool(
+            await redis.set(_SCAN_LOCK_KEY, "1", nx=True, ex=_LOCK_TTL_SECONDS)
+        )
+    except Exception:
+        logger.warning("autopilot scan lock unavailable - running unlocked")
+        yield True
+        return
+    try:
+        yield acquired
+    finally:
+        if acquired:
+            with contextlib.suppress(Exception):
+                await redis.delete(_SCAN_LOCK_KEY)

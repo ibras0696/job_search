@@ -181,7 +181,7 @@ function DashboardMockup() {
             <span>Автопилот</span>
             <span>Аналитика</span>
           </div>
-          <div className="lp-mock-plan">Elite Plan</div>
+          <div className="lp-mock-plan">Тариф Elite</div>
         </div>
         <div className="lp-mock-body">
           <aside className="lp-mock-side">
@@ -255,7 +255,7 @@ function DashboardMockup() {
                   <span key={i} className="lp-mock-wave-bar" style={{ animationDelay: `${i * 60}ms` }} />
                 ))}
               </div>
-              <span className="lp-mock-scan-live">Live</span>
+              <span className="lp-mock-scan-live">Онлайн</span>
             </div>
           </div>
         </div>

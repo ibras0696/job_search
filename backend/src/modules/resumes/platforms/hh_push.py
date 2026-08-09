@@ -1,76 +1,93 @@
 """Push the canonical resume onto hh.ru (write side of the hh resume platform).
 
-hh's resume editor is a multi-screen wizard: ``professional_role`` (role+title)
-is created in one call to
-``resume-profile-front.hh.ru/profile/shards/resume/create``; the later screens
-(``common`` personal data, ``keyskills``, ``experience``) are saved separately
-and are order-enforced, with ``common`` requiring sensitive personal fields.
+Two modes, both on plain ``curl_cffi`` (no Playwright), per the reverse-engineered
+flow in docs/research/hh_web_api.md §3.10:
 
-To stay safe (never corrupt the user's real, published resume) this push CREATES
-a new *unpublished draft* from the canonical role + title. It does not overwrite
-the existing resume, and the draft stays invisible to employers until the user
-completes and publishes it on hh.ru. Field-level sync (skills/experience) is left
-for a follow-up once the remaining wizard screens are fully reverse-engineered -
-the ``ResumePlatform`` contract already accommodates it.
+- **create** (no ``resume_hash``): make an unpublished draft (role + title) via
+  ``HhWebClient.create_resume_draft``, then fill its professional fields
+  (skills / experience / education) one-by-one via ``save_resume_field``. The
+  draft stays invisible to employers until the user completes the personal data
+  and publishes it on hh.ru.
+- **update** (``resume_hash`` given): field-save the canonical resume straight
+  onto an existing (live) resume - changes persist immediately.
+
+Personal data (birthday / area / citizenship / phone) is intentionally NOT written:
+the canonical resume does not carry it, so the user completes it on hh.ru.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+import random
 from typing import Any
 
-from curl_cffi.requests import AsyncSession
-
-from src.common.exceptions import BadRequestError
+from src.common.exceptions import AppError, BadRequestError
+from src.modules.hh_web.client import HhWebClient
 from src.modules.resumes.platforms.base import WriteResult
+from src.modules.resumes.platforms.hh_mapping import build_resume_fields
 
-_CREATE_URL = "https://resume-profile-front.hh.ru/profile/shards/resume/create"
-_LIST_URL = "https://hh.ru/applicant/resumes"
-# "Программист, разработчик" - a sensible default professional role when the
-# canonical resume does not pin a specific hh role id.
+# "Программист, разработчик" - default hh professional role when the canonical
+# resume does not pin a specific role id.
 _DEFAULT_ROLE_ID = "96"
-_TIMEOUT = 25.0
+# Anti-ban pause between per-field saves so a push never bursts hh.
+_FIELD_PACING = (0.4, 1.1)
 
 
-async def push_resume(*, credential: Any, title: str, meta: dict[str, Any]) -> WriteResult:
-    """Create an unpublished hh.ru resume draft from the canonical role + title."""
+async def push_resume(
+    *, credential: Any, title: str, meta: dict[str, Any], resume_hash: str | None = None
+) -> WriteResult:
+    """Create a new hh resume from the canonical one, or update an existing one.
+
+    Returns a ``WriteResult`` with the target resume hash and a human summary of
+    which fields were written (and which hh rejected, best-effort).
+    """
     cookies = _cookies(credential)
-    xsrf = cookies.get("_xsrf")
-    if not xsrf:
+    if not cookies.get("_xsrf"):
         raise BadRequestError(
             "Сессия hh.ru без _xsrf - переподключите сессию.", code="hh_web_xsrf_missing"
         )
-    role_ids = _role_ids(meta)
-    headers = {
-        "User-Agent": _user_agent(credential) or "Mozilla/5.0",
-        "Referer": "https://hh.ru/",
-        "x-xsrftoken": xsrf,
-        "x-requested-with": "XMLHttpRequest",
-        "content-type": "application/json",
-    }
-    body = {
-        "resume": {"professionalRole": role_ids, "title": [title[:100] or "Резюме"]},
-        "profile": {},
-        "currentScreenId": "professional_role",
-        "entryPoint": None,
-        "additionalProperties": {"anyJob": True},
-        "userPrint": {"fingerprintIteration2": "0" * 32},
-    }
-    async with AsyncSession(cookies=cookies, impersonate="chrome131", timeout=_TIMEOUT) as http:
-        response = await http.post(_CREATE_URL, json=body, headers=headers)
-    if response.status_code >= 400:
-        raise BadRequestError(
-            f"hh.ru отклонил создание резюме (HTTP {response.status_code}).",
-            code="hh_web_resume_create_failed",
+    client = HhWebClient(cookies=cookies, user_agent=_user_agent(credential))
+
+    target_hash = (resume_hash or "").strip()
+    created = False
+    if not target_hash:
+        target_hash = await client.create_resume_draft(
+            professional_role_ids=_role_ids(meta), title=title
         )
+        created = True
+
+    fields = build_resume_fields(title, meta)
+    saved: list[str] = []
+    failed: list[str] = []
+    for index, (field, value) in enumerate(fields.items()):
+        if index > 0:
+            await asyncio.sleep(random.uniform(*_FIELD_PACING))
+        try:
+            await client.save_resume_field(target_hash, {field: value})
+            saved.append(field)
+        except AppError as exc:  # a single bad field must not abort the whole push
+            failed.append(f"{field} ({exc.code})")
+
     return WriteResult(
-        ok=True,
-        hash=None,
-        detail=(
-            "Создан черновик резюме на hh.ru (роль и заголовок). Он не опубликован "
-            "и не виден работодателям — заполните личные данные и опубликуйте на hh.ru."
-        ),
+        ok=bool(saved) or not created,
+        hash=target_hash,
+        detail=_detail(created=created, saved=saved, failed=failed),
     )
+
+
+def _detail(*, created: bool, saved: list[str], failed: list[str]) -> str:
+    head = (
+        "Создан черновик резюме на hh.ru — заполните личные данные и опубликуйте."
+        if created
+        else "Резюме на hh.ru обновлено."
+    )
+    parts = [head]
+    if saved:
+        parts.append(f"Записаны поля: {', '.join(saved)}.")
+    if failed:
+        parts.append(f"Не удалось: {', '.join(failed)}.")
+    return " ".join(parts)
 
 
 def _role_ids(meta: dict[str, Any]) -> list[str]:

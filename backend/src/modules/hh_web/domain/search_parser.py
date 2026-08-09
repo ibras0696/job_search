@@ -10,6 +10,7 @@ the HTTP GET lives in ``client.py``.
 
 from __future__ import annotations
 
+import html as _html
 import json
 from typing import Any
 
@@ -21,9 +22,16 @@ _MARKER = '"vacancies":['
 def extract_vacancies(html: str) -> list[dict[str, Any]]:
     """Pull the raw vacancy list out of a search-results page's embedded state.
 
-    Raises when the marker is missing - most likely hh.ru served an anti-bot
-    challenge page instead of real results, so there is nothing to parse.
+    hh.ru now embeds the inline state HTML-escaped (``&#34;`` / ``&quot;`` instead
+    of ``"``), so the JSON marker is invisible in the raw bytes - unescape first,
+    exactly like ``resume_detail_parser``. Without this the parser found nothing on
+    a perfectly valid results page and raised a misleading "anti-bot" error, which
+    silently starved the autopilot of candidates (zero applies).
+
+    Raises when the marker is still missing after unescaping - most likely hh.ru
+    served an anti-bot challenge page instead of real results.
     """
+    html = _html.unescape(html)
     idx = html.find(_MARKER)
     if idx == -1:
         raise BadRequestError(

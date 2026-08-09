@@ -4,6 +4,8 @@ import type { ApiResponse } from './core/types';
 export type CoverTone = 'business' | 'friendly' | 'brief';
 export type FollowupMode = 'suggest' | 'auto';
 export type AutopilotRunMode = 'preview' | 'draft' | 'send';
+// Pipeline strategy: no-AI algorithmic / AI screening / AI resume tailored per vacancy.
+export type EngineMode = 'algorithmic' | 'ai_screening' | 'ai_tailored_resume';
 
 export interface AutopilotSettings {
   enabled: boolean;
@@ -18,6 +20,12 @@ export interface AutopilotSettings {
   daily_limit: number;
   cover_tone: CoverTone;
   sources: string[];
+  engine_mode: EngineMode;
+  include_keywords: string[];
+  exclude_keywords: string[];
+  skip_tests: boolean;
+  cover_template: string | null;
+  autopilot_hh_resume_hash: string | null;
   followup_enabled: boolean;
   followup_days: number;
   followup_max_attempts: number;
@@ -84,8 +92,45 @@ export interface AutopilotLogEntry {
   created_at: string;
 }
 
+export type TaskStatus = 'active' | 'paused' | 'done';
+
+export interface AutopilotTask {
+  id: string;
+  name: string;
+  target_count: number;
+  sent_count: number;
+  status: TaskStatus;
+  sources: string[];
+  source_resumes: Record<string, string>;
+  engine_mode: EngineMode;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export interface CreateTaskPayload {
+  name: string;
+  target_count: number;
+  sources: string[];
+  source_resumes: Record<string, string>;
+  engine_mode: EngineMode;
+}
+
+export interface PatchTaskPayload {
+  name?: string;
+  target_count?: number;
+  status?: TaskStatus;
+}
+
 export const autopilotApi = {
   settings: () => client.get<ApiResponse<AutopilotSettings>>('/autopilot/settings'),
+
+  tasks: () => client.get<ApiResponse<AutopilotTask[]>>('/autopilot/tasks'),
+  createTask: (payload: CreateTaskPayload) =>
+    client.post<ApiResponse<AutopilotTask>>('/autopilot/tasks', payload),
+  patchTask: (id: string, payload: PatchTaskPayload) =>
+    client.patch<ApiResponse<AutopilotTask>>(`/autopilot/tasks/${id}`, payload),
+  deleteTask: (id: string) =>
+    client.delete<ApiResponse<{ deleted: boolean }>>(`/autopilot/tasks/${id}`),
 
   updateSettings: (payload: UpdateAutopilotSettingsPayload) =>
     client.patch<ApiResponse<AutopilotSettings>>('/autopilot/settings', payload),

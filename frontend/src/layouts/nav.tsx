@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/resumes', label: 'Резюме', icon: <ReadCvLogo /> },
       { to: '/sources', label: 'Источники', icon: <PlugsConnected /> },
-      { to: '/hh-web', label: 'hh.ru (веб-сессия)', icon: <Browsers /> },
+      { to: '/web-sessions', label: 'Веб-сессии', icon: <Browsers /> },
       { to: '/analytics', label: 'Аналитика', icon: <ChartBar /> },
     ],
   },

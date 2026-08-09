@@ -1196,3 +1196,50 @@ body:has(.auth-wrap){display:block;min-height:100dvh}
 .mon-tab{padding:8px 20px;border:0;background:transparent;color:var(--muted);font-family:'Geist Mono',monospace;font-size:13px;font-weight:500;border-radius:9px;cursor:pointer;transition:background .15s,color .15s}
 .mon-tab:hover{color:var(--ink)}
 .mon-tab.act{background:var(--accent);color:#fff}
+
+/* SuperJob web-session panel: resume picker + responses list */
+.sj-resume-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;font-size:13px;color:var(--text);text-align:left;transition:border-color .12s}
+.sj-resume-row:hover:not(:disabled){border-color:var(--accent)}
+.sj-resume-row.act{border-color:var(--accent);background:var(--accent-soft)}
+.sj-resume-row:disabled{cursor:default}
+.sj-response-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+
+/* Funnel: source (platform) tags + client-side platform filter chips */
+.src-tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.src-tag .dot{width:6px;height:6px;border-radius:50%}
+.src-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.src-filter-label{font-size:12px;color:var(--muted);margin-right:2px}
+.src-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;transition:opacity .12s,border-color .12s}
+.src-chip .dot{width:7px;height:7px;border-radius:50%}
+.src-chip.off{opacity:.5;color:var(--muted)}
+.src-chip.off:hover{opacity:.75}
+
+/* Resume experience: structured period (date) picker */
+.period-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.period-row .period-sel{flex:0 1 150px;min-width:96px;cursor:pointer}
+.period-dash{color:var(--muted);flex:0 0 auto}
+.period-now-label{color:var(--muted);font-size:13px;flex:1 1 auto}
+.period-check{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin-top:8px;cursor:pointer}
+.period-check input{cursor:pointer}
+
+/* Autopilot campaign tasks */
+.task-create{display:flex;flex-direction:column;gap:10px;margin:10px 0 4px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.task-create-row{display:flex;gap:10px;align-items:center}
+.task-create-row .input{flex:1}
+.task-target{display:flex;align-items:center;gap:8px}
+.task-srcs{display:flex;flex-direction:column;gap:8px}
+.task-src{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--border);border-radius:10px}
+.task-src.on{border-color:var(--accent)}
+.task-src-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-width:110px;cursor:pointer}
+.task-src select{flex:1;min-width:180px}
+.task-create-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.task-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.task-item{padding:12px;border:1px solid var(--border);border-radius:12px}
+.task-item-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.task-count{font-size:12px;color:var(--muted)}
+.task-bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:9px 0}
+.task-bar-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.task-item-srcs{display:flex;gap:8px;flex-wrap:wrap}
+.task-chip{font-size:11px;color:var(--muted);background:var(--surface2);border-radius:99px;padding:2px 9px}
+
+.ap-cfg-tabs{margin-bottom:14px}

@@ -25,6 +25,7 @@ from src.modules.search.routes import router as search_router
 from src.modules.sources.routes import router as sources_router
 from src.modules.superadmin.routes import router as superadmin_router
 from src.modules.users.routes import router as users_router
+from src.modules.web_sessions.routes import router as web_sessions_router
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -45,6 +46,7 @@ for _r in (
     chat_router,
     interview_router,
     hh_web_router,
+    web_sessions_router,
     monitoring_router,
 ):
     api_router.include_router(_r)

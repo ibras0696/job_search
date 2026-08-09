@@ -51,6 +51,16 @@ def _str(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def _desc(value: Any) -> str:
+    """Experience description as text. The AI often returns a LIST of bullets -
+    join them one per line instead of dropping them, so the tailored achievements
+    actually reach the resume (a bare string is kept as-is)."""
+    if isinstance(value, list):
+        lines = [s.strip().lstrip("—-•* ").strip() for s in value if isinstance(s, str) and s.strip()]
+        return "\n".join(f"— {ln}" for ln in lines if ln)
+    return value.strip() if isinstance(value, str) else ""
+
+
 def _str_list(value: Any) -> list[str]:
     if isinstance(value, list):
         return [s.strip() for s in value if isinstance(s, str) and s.strip()]
@@ -84,7 +94,7 @@ def normalize_meta(fields: dict[str, Any], *, existing: dict[str, Any] | None = 
             "company": _str(item.get("company")),
             "period": _str(item.get("period")),
             "location": _str(item.get("location")),
-            "description": _str(item.get("description")),
+            "description": _desc(item.get("description")),
         }
         for item in fields.get("experience", [])
         if isinstance(item, dict)

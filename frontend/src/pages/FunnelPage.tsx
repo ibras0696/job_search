@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { Card, Skeleton } from '@/components/ui';
@@ -33,6 +33,46 @@ function vacancyLabel(item: Application): string {
   return item.vacancy_title?.trim() || parseVacancy(item.vacancy_ref).title;
 }
 
+// ─── Source (platform) tagging ────────────────────────────────────────────────
+
+// Colour + label per job source, so funnel cards are visually tagged by platform.
+const SOURCE_META: Record<string, { label: string; color: string }> = {
+  hh_web: { label: 'hh.ru', color: '#d6001c' },
+  superjob: { label: 'SuperJob', color: '#16b364' },
+  habr: { label: 'Habr', color: '#65a3ff' },
+  remoteok: { label: 'RemoteOK', color: '#f59e0b' },
+  linkedin: { label: 'LinkedIn', color: '#0a66c2' },
+};
+
+// The reliable source is ``item.source``; fall back to whatever we can derive
+// from the freeform vacancy_ref for older rows saved before source was stored.
+function resolveSourceKey(item: Application): string {
+  const raw = (item.source || parseVacancy(item.vacancy_ref).source || '').toLowerCase();
+  if (raw.includes('hh')) return 'hh_web';
+  if (raw.includes('superjob')) return 'superjob';
+  if (raw.includes('habr')) return 'habr';
+  if (raw.includes('remote')) return 'remoteok';
+  if (raw.includes('linkedin')) return 'linkedin';
+  return raw || 'other';
+}
+
+function sourceMeta(key: string): { label: string; color: string } {
+  return SOURCE_META[key] ?? { label: key === 'other' ? 'другое' : key, color: '#7c8291' };
+}
+
+function SourceTag({ sourceKey }: { sourceKey: string }) {
+  const { label, color } = sourceMeta(sourceKey);
+  return (
+    <span
+      className="src-tag"
+      style={{ color, background: `color-mix(in srgb, ${color} 16%, transparent)` }}
+    >
+      <span className="dot" style={{ background: color }} />
+      {label}
+    </span>
+  );
+}
+
 // ─── Column config ────────────────────────────────────────────────────────────
 
 interface ColConfig {
@@ -57,21 +97,22 @@ function KanbanCard({ item }: { item: Application }) {
   const hasInterview = item.stage === 'invited';
 
   const label = vacancyLabel(item);
-  const source = parseVacancy(item.vacancy_ref).source;
+  const sourceKey = resolveSourceKey(item);
   const initial = label.charAt(0).toUpperCase();
 
   return (
     <Link className="kcard" to={`/application/${item.id}`}>
       <div className="kt">
-        <span className="klogo" style={{ background: 'var(--accent)' }}>
+        <span className="klogo" style={{ background: sourceMeta(sourceKey).color }}>
           {initial}
         </span>
         <div>
           <div className="ktitle">{label}</div>
-          <div className="kco">{item.external_ref ?? source ?? ''}</div>
+          <div className="kco">{item.external_ref ?? ''}</div>
         </div>
       </div>
       <div className="kfoot">
+        <SourceTag sourceKey={sourceKey} />
         {isLead && !hasInterview && (
           <span className="badge badge-blue" style={{ fontSize: 10, padding: '2px 6px' }}>лид</span>
         )}
@@ -312,11 +353,32 @@ export function FunnelPage() {
   const isLoading = loadingFunnel || loadingList;
 
   const funnelData = funnelEnv?.data;
-  const applications: Application[] = listEnv?.data ?? [];
+  const applications = useMemo<Application[]>(() => listEnv?.data ?? [], [listEnv]);
+
+  // Client-side platform filter: which sources are present, and which are hidden.
+  const presentSources = useMemo(() => {
+    const set = new Set<string>();
+    applications.forEach((a) => set.add(resolveSourceKey(a)));
+    return [...set];
+  }, [applications]);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const filtering = hidden.size > 0;
+  const visible = filtering
+    ? applications.filter((a) => !hidden.has(resolveSourceKey(a)))
+    : applications;
+
+  function toggleSource(key: string) {
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   // Group applications by stage for kanban columns
   const byStage: Record<string, Application[]> = {};
-  for (const app of applications) {
+  for (const app of visible) {
     if (!byStage[app.stage]) byStage[app.stage] = [];
     byStage[app.stage].push(app);
   }
@@ -372,11 +434,33 @@ export function FunnelPage() {
             invited={counts?.invited ?? 0}
           />
 
+          {presentSources.length > 1 && (
+            <div className="src-filter">
+              <span className="src-filter-label">Платформы:</span>
+              {presentSources.map((key) => {
+                const off = hidden.has(key);
+                const { label, color } = sourceMeta(key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`src-chip${off ? ' off' : ''}`}
+                    style={off ? undefined : { color, borderColor: color, background: `color-mix(in srgb, ${color} 12%, transparent)` }}
+                    onClick={() => toggleSource(key)}
+                  >
+                    <span className="dot" style={{ background: off ? 'var(--faint)' : color }} />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {viewMode === 'kanban' ? (
             <div className="kanban">
               {COL_CONFIGS.map((cfg) => {
                 const items = byStage[cfg.status] ?? [];
-                const count = counts?.[cfg.status] ?? items.length;
+                const count = filtering ? items.length : (counts?.[cfg.status] ?? items.length);
                 return (
                   <KanbanColumn
                     key={cfg.status}
@@ -389,7 +473,7 @@ export function FunnelPage() {
             </div>
           ) : (
             // List view
-            applications.length === 0 ? (
+            visible.length === 0 ? (
               <Card>
                 <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
                   Откликов пока нет. Начните откликаться — они появятся здесь.
@@ -408,12 +492,15 @@ export function FunnelPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {applications.map((item) => {
+                      {visible.map((item) => {
                         const label = vacancyLabel(item);
                         return (
                           <tr key={item.id}>
                             <td>
-                              <Link to={`/application/${item.id}`} style={{ fontWeight: 500 }}>{label}</Link>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <SourceTag sourceKey={resolveSourceKey(item)} />
+                                <Link to={`/application/${item.id}`} style={{ fontWeight: 500 }}>{label}</Link>
+                              </div>
                             </td>
                             <td><StatusBadge status={item.stage} /></td>
                             <td style={{ fontFamily: 'Geist Mono', fontSize: 12, color: 'var(--faint)' }}>

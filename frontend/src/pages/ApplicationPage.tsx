@@ -165,9 +165,9 @@ function EmptyState() {
         <polyline points="14 2 14 8 20 8" />
       </svg>
       <p style={{ color: 'var(--muted)', fontSize: 14, textAlign: 'center' }}>
-        Select an application from the funnel to view its details.
+        Выберите отклик в воронке, чтобы увидеть детали.
       </p>
-      <Link to="/funnel" className="btn btn-primary btn-sm">Go to Funnel</Link>
+      <Link to="/funnel" className="btn btn-primary btn-sm">К воронке</Link>
     </div>
   );
 }
@@ -234,7 +234,7 @@ export function ApplicationPage() {
       ) : application === null || application === undefined ? (
         <Card style={{ marginTop: 24 }}>
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
-            Application not found.
+            Отклик не найден.
           </div>
         </Card>
       ) : (
@@ -258,7 +258,7 @@ export function ApplicationPage() {
             {/* Application details */}
             <div className="card sec-block">
               <h2>
-                Application details
+                Детали отклика
               </h2>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <tbody>
@@ -267,16 +267,16 @@ export function ApplicationPage() {
                     <td style={{ fontFamily: 'Geist Mono', fontSize: 11 }}>{application.id}</td>
                   </tr>
                   <tr>
-                    <td style={{ color: 'var(--muted)', padding: '4px 0' }}>Stage</td>
+                    <td style={{ color: 'var(--muted)', padding: '4px 0' }}>Этап</td>
                     <td><StageBadge stage={application.stage} /></td>
                   </tr>
                   <tr>
-                    <td style={{ color: 'var(--muted)', padding: '4px 0' }}>Resume ID</td>
+                    <td style={{ color: 'var(--muted)', padding: '4px 0' }}>ID резюме</td>
                     <td style={{ fontFamily: 'Geist Mono', fontSize: 11 }}>{application.resume_id}</td>
                   </tr>
                   {application.external_ref && (
                     <tr>
-                      <td style={{ color: 'var(--muted)', padding: '4px 0' }}>External ref</td>
+                      <td style={{ color: 'var(--muted)', padding: '4px 0' }}>Внешняя ссылка</td>
                       <td style={{ fontFamily: 'Geist Mono', fontSize: 11 }}>{application.external_ref}</td>
                     </tr>
                   )}
@@ -290,7 +290,7 @@ export function ApplicationPage() {
               <div className="card sec-block">
                 <h2>
                   <IconEmail />
-                  Cover letter
+                  Сопроводительное письмо
                 </h2>
                 <div className="letter" style={{ whiteSpace: 'pre-wrap' }}>
                   {application.cover_letter}
@@ -300,12 +300,12 @@ export function ApplicationPage() {
 
             {/* Reply placeholder (no messages endpoint) */}
             <div className="card sec-block">
-              <h2>Notes / follow-up</h2>
+              <h2>Заметки / напоминания</h2>
               <div className="reply-row">
                 <textarea
                   className="input"
                   rows={2}
-                  placeholder="Add notes about this application..."
+                  placeholder="Заметки по этому отклику…"
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                 />

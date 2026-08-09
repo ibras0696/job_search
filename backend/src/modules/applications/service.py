@@ -38,6 +38,7 @@ def _view(app: Application) -> ApplicationView:
         vacancy_title=app.vacancy_title,
         cover_letter=app.cover_letter,
         stage=app.stage,
+        source=app.source,
     )
 
 

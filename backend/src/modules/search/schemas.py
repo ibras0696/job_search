@@ -25,7 +25,7 @@ class SearchRequest(BaseModel):
     # hh experience code: noExperience | between1And3 | between3And6 | moreThan6.
     experience: str | None = Field(default=None, max_length=32)
     is_remote: bool | None = None
-    limit: int = Field(default=20, ge=1, le=100)
+    limit: int = Field(default=20, ge=1, le=200)
 
 
 class ScoredVacancy(BaseModel):
@@ -42,6 +42,9 @@ class ScoredVacancy(BaseModel):
     # Human-readable brief (requirements / responsibilities / conditions) the AI
     # screener and cover-letter writer read - empty when the source gives nothing.
     description: str = ""
+    # hh flags a vacancy that requires an employer test/questionnaire before applying
+    # (userTestPresent). The autopilot can drop these before the AI stage (skip_tests).
+    test_required: bool = False
     score: int = Field(ge=0, le=100)
     reasons: list[str]
 

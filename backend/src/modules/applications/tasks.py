@@ -13,6 +13,7 @@ import asyncio
 import logging
 import random
 
+from src.infrastructure.async_runner import run_async
 from src.infrastructure.celery_app import celery_app
 from src.infrastructure.uow import UnitOfWork
 from src.modules.applications.services.status_sync_service import StatusSyncService
@@ -23,19 +24,11 @@ logger = logging.getLogger(__name__)
 _SOURCE = "hh_web"
 OWNER_JITTER: tuple[float, float] = (2.0, 6.0)  # between owners in one sweep
 
-# One event loop per worker process (asyncpg connections are loop-bound); reuse
-# it across invocations instead of asyncio.run() each time, matching autopilot.
-_loop = asyncio.new_event_loop()
-
-
-def _run_async(coro):
-    return _loop.run_until_complete(coro)
-
 
 @celery_app.task(name="applications.sync_statuses")
 def sync_statuses() -> dict[str, int]:
     """Beat entry point. Returns a small summary stored in the result backend."""
-    return _run_async(_sync())
+    return run_async(_sync())
 
 
 async def _sync(service: StatusSyncService | None = None) -> dict[str, int]:

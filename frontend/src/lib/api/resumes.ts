@@ -121,6 +121,6 @@ export const resumesApi = {
   importPlatform: (name: string, resume_id?: string, resume_hash?: string) =>
     client.post<ApiResponse<Resume>>(`/resumes/platforms/${name}/import`, { resume_id, resume_hash }),
 
-  pushPlatform: (name: string, resume_id?: string) =>
-    client.post<ApiResponse<PlatformPushResult>>(`/resumes/platforms/${name}/push`, { resume_id }),
+  pushPlatform: (name: string, resume_id?: string, resume_hash?: string) =>
+    client.post<ApiResponse<PlatformPushResult>>(`/resumes/platforms/${name}/push`, { resume_id, resume_hash }),
 };

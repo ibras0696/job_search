@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from src.common.exceptions import BadRequestError
 from src.modules.resumes.platforms.hh import HhResumePlatform
+from src.modules.resumes.platforms.superjob import SjResumePlatform
 
 if TYPE_CHECKING:
     from src.modules.resumes.platforms.base import ResumePlatform
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 # (hh_web resume <- hh_web session). ``source_provider`` is that provider key.
 _REGISTRY: dict[str, ResumePlatform] = {
     "hh_web": HhResumePlatform(),
+    "superjob": SjResumePlatform(),
 }
 
 

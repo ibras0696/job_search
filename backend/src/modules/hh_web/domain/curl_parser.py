@@ -12,10 +12,14 @@ from dataclasses import dataclass
 
 from src.common.exceptions import BadRequestError
 
-# A handful of cookies that only appear once hh.ru considers the session
+# A handful of cookies that only appear once the site considers the session
 # authenticated - used as a sanity check so a copy-pasted anonymous/guest
-# request isn't silently accepted as a logged-in session.
+# request isn't silently accepted as a logged-in session. Per web-session source.
 _AUTH_COOKIE_MARKERS = ("hhtoken", "hhrole", "hhuid")
+SESSION_MARKERS: dict[str, tuple[str, ...]] = {
+    "hh_web": _AUTH_COOKIE_MARKERS,
+    "superjob": ("sat", "sask"),  # SuperJob sets these on a logged-in applicant
+}
 
 
 @dataclass(slots=True)
@@ -26,7 +30,7 @@ class ParsedCurlAuth:
     user_agent: str | None
 
 
-def parse_curl(raw: str) -> ParsedCurlAuth:
+def parse_curl(raw: str, *, markers: tuple[str, ...] = _AUTH_COOKIE_MARKERS) -> ParsedCurlAuth:
     """Extract cookies and User-Agent from a curl/bash command string.
 
     Accepts both header-based cookies (``-H 'cookie: a=b; c=d'``, what
@@ -72,11 +76,10 @@ def parse_curl(raw: str) -> ParsedCurlAuth:
         )
 
     cookies = _parse_cookie_header(cookie_header)
-    if not any(name in cookies for name in _AUTH_COOKIE_MARKERS):
+    if not any(name in cookies for name in markers):
         raise BadRequestError(
-            "These cookies don't look like a logged-in hh.ru session "
-            f"(missing one of {_AUTH_COOKIE_MARKERS}). Copy the curl request "
-            "after logging in on hh.ru.",
+            "These cookies don't look like a logged-in session "
+            f"(missing one of {markers}). Copy the curl request after logging in.",
             code="hh_web_curl_not_authenticated",
         )
     return ParsedCurlAuth(cookies=cookies, user_agent=user_agent)

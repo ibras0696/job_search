@@ -5,11 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime, time
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from src.modules.applications.domain.stages import SENT_STAGES
 from src.modules.applications.models import Application
-from src.modules.autopilot.models import AutopilotSettings
+from src.modules.autopilot.models import AutopilotSettings, AutopilotTask
 
 if TYPE_CHECKING:
     import uuid
@@ -62,7 +62,9 @@ class AutopilotRepository:
         )
         return int(result.scalar_one())
 
-    async def list_applied_identities(self, owner_id: uuid.UUID) -> set[str]:
+    async def list_applied_identities(
+        self, owner_id: uuid.UUID, *, resume_id: uuid.UUID | None = None
+    ) -> set[str]:
         """Canonical ``source:external_id`` keys the owner has already applied to.
 
         Built from the ``source`` column + ``vacancy_ref`` so duplicate detection
@@ -70,12 +72,19 @@ class AutopilotRepository:
         (the canonical key matching a fresh candidate's identity) and the raw
         ``vacancy_ref`` (so legacy rows that already stored a prefixed ref, or
         that predate the ``source`` column, still match).
+
+        When ``resume_id`` is given, only THAT resume's applications count: on hh a
+        different resume is a different "candidate", so a vacancy applied to with
+        resume A is not a duplicate for resume B.
         """
+        conditions = [
+            Application.owner_id == owner_id,
+            Application.is_deleted.is_(False),
+        ]
+        if resume_id is not None:
+            conditions.append(Application.resume_id == resume_id)
         result = await self.session.execute(
-            select(Application.source, Application.vacancy_ref).where(
-                Application.owner_id == owner_id,
-                Application.is_deleted.is_(False),
-            )
+            select(Application.source, Application.vacancy_ref).where(*conditions)
         )
         keys: set[str] = set()
         for source, ref in result.all():
@@ -83,4 +92,62 @@ class AutopilotRepository:
             if source:
                 keys.add(f"{source}:{ref}")
         return keys
+
+    # ── Campaign tasks ─────────────────────────────────────────────────────────
+
+    async def add_task(self, task: AutopilotTask) -> AutopilotTask:
+        self.session.add(task)
+        await self.session.flush()
+        return task
+
+    async def list_tasks(self, owner_id: uuid.UUID) -> Sequence[AutopilotTask]:
+        result = await self.session.execute(
+            select(AutopilotTask)
+            .where(AutopilotTask.owner_id == owner_id, AutopilotTask.is_deleted.is_(False))
+            .order_by(AutopilotTask.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def get_task(self, task_id: uuid.UUID, owner_id: uuid.UUID) -> AutopilotTask | None:
+        result = await self.session.execute(
+            select(AutopilotTask).where(
+                AutopilotTask.id == task_id,
+                AutopilotTask.owner_id == owner_id,
+                AutopilotTask.is_deleted.is_(False),
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def list_active_task_owner_ids(self) -> Sequence[uuid.UUID]:
+        """Owners that have at least one active campaign task (for the scan)."""
+        result = await self.session.execute(
+            select(AutopilotTask.owner_id)
+            .where(AutopilotTask.status == "active", AutopilotTask.is_deleted.is_(False))
+            .distinct()
+        )
+        return result.scalars().all()
+
+    async def list_active_tasks(self, owner_id: uuid.UUID) -> Sequence[AutopilotTask]:
+        result = await self.session.execute(
+            select(AutopilotTask)
+            .where(
+                AutopilotTask.owner_id == owner_id,
+                AutopilotTask.status == "active",
+                AutopilotTask.is_deleted.is_(False),
+            )
+            .order_by(AutopilotTask.created_at.asc())
+        )
+        return result.scalars().all()
+
+    async def stamp_task_applications(
+        self, application_ids: Sequence[uuid.UUID], task_id: uuid.UUID
+    ) -> None:
+        """Attribute freshly-sent applications to the campaign task."""
+        if not application_ids:
+            return
+        await self.session.execute(
+            update(Application)
+            .where(Application.id.in_(list(application_ids)))
+            .values(task_id=task_id)
+        )
 

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 TASK_COVER_LETTER = "cover_letter"
 TASK_RESUME_ANALYZE = "resume_analyze"
 TASK_RESUME_STRUCTURE = "resume_structure"
+TASK_RESUME_TAILOR = "resume_tailor"
 TASK_CHAT = "chat"
 TASK_AUTOPILOT_COVER = "autopilot_cover"
 TASK_VACANCY_SCREENING = "vacancy_screening"

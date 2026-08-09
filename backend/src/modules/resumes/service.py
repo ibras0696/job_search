@@ -333,8 +333,31 @@ class ResumesService:
             resume = await self._author_target(ResumesRepository(uow.session), owner_id, target_id)
         if resume is None:
             raise NotFoundError("Нет резюме для выгрузки.", code="resume_not_found")
-        result = await platform.write_resume(credential=cred, title=resume.title, meta=resume.meta)
+        # ``resume_hash`` (when given) targets an existing platform resume to
+        # OVERWRITE; omitted -> a new unpublished draft is created.
+        result = await platform.write_resume(
+            credential=cred,
+            title=resume.title,
+            meta=resume.meta,
+            resume_hash=payload.resume_hash,
+        )
+        # Link the canonical resume to its platform identity, so applying with THIS
+        # resume goes out with THIS platform resume (per-resume "candidate").
+        if result.ok and result.hash:
+            await self._link_platform_hash(owner_id, resume.id, name, result.hash)
         return PlatformPushResult(ok=result.ok, hash=result.hash, detail=result.detail)
+
+    async def _link_platform_hash(
+        self, owner_id: uuid.UUID, resume_id: uuid.UUID, name: str, resume_hash: str
+    ) -> None:
+        """Persist ``meta.platform_sync[name].hash`` on the resume after a push."""
+        async with UnitOfWork() as uow:
+            repo = ResumesRepository(uow.session)
+            resume = await repo.get_owned(resume_id, owner_id)
+            if resume is None:
+                return
+            resume.meta = _mark_synced(resume.meta, name, resume_hash)
+            await uow.session.flush()
 
     async def _platform_credential(self, owner_id: uuid.UUID, name: str):
         async with UnitOfWork() as uow:

@@ -243,8 +243,9 @@ async def test_push_canonical_resume_to_platform(
 
     captured = {}
 
-    async def _fake_write(self, *, credential, title, meta):  # noqa: ARG001
+    async def _fake_write(self, *, credential, title, meta, resume_hash=None):  # noqa: ARG001
         captured["title"] = title
+        captured["resume_hash"] = resume_hash
         return WriteResult(ok=True, detail="Черновик создан")
 
     monkeypatch.setattr(

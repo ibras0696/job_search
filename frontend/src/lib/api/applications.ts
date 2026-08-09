@@ -24,6 +24,7 @@ export interface Application {
   cover_letter: string | null;
   stage: ApplicationStage;
   external_ref: string | null;
+  source: string | null;
 }
 
 // Shape returned by GET /applications/funnel

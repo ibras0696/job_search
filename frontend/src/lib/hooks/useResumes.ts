@@ -120,7 +120,7 @@ export function useImportPlatform() {
 
 export function usePushPlatform() {
   return useMutation({
-    mutationFn: ({ name, resumeId }: { name: string; resumeId?: string }) =>
-      resumesApi.pushPlatform(name, resumeId).then((r) => r.data?.data ?? null),
+    mutationFn: ({ name, resumeId, resumeHash }: { name: string; resumeId?: string; resumeHash?: string }) =>
+      resumesApi.pushPlatform(name, resumeId, resumeHash).then((r) => r.data?.data ?? null),
   });
 }

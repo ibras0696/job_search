@@ -29,10 +29,13 @@ _PROVIDER_KIND: dict[str, CredentialKind] = {
 SECRET_FIELD = "api_key"
 AUTH_API_KEY = "api_key"
 AUTH_OPENAI_ACCOUNT = "openai_account"
-# hh_web: a captured browser session (cookie jar) rather than an API key - see
-# modules/hh_web/domain/curl_parser.py for how it's extracted from pasted curl.
+# hh_web / superjob: a captured browser session (cookie jar) rather than an API
+# key - see modules/hh_web/domain/curl_parser.py for how it's extracted from a
+# pasted curl. Both cookie-session sources store their jar under "cookies_json".
 AUTH_HH_COOKIE_SESSION = "hh_cookie_session"
 AUTH_TYPES = {AUTH_API_KEY, AUTH_OPENAI_ACCOUNT, AUTH_HH_COOKIE_SESSION}
+# Providers allowed to authenticate with a pasted cookie session.
+_COOKIE_SESSION_PROVIDERS = {"hh_web", "superjob"}
 
 
 def validate_provider(kind: CredentialKind, provider: str) -> None:
@@ -72,9 +75,10 @@ def validate_auth_type(provider: str, auth_type: str) -> None:
             "OpenAI account auth is only supported for provider 'openai'.",
             code="auth_type_provider_mismatch",
         )
-    if auth_type == AUTH_HH_COOKIE_SESSION and provider != "hh_web":
+    if auth_type == AUTH_HH_COOKIE_SESSION and provider not in _COOKIE_SESSION_PROVIDERS:
         raise BadRequestError(
-            "Cookie-session auth is only supported for provider 'hh_web'.",
+            "Cookie-session auth is only supported for providers "
+            f"{sorted(_COOKIE_SESSION_PROVIDERS)}.",
             code="auth_type_provider_mismatch",
         )
 

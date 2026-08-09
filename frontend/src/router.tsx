@@ -13,6 +13,7 @@ import { ChatPage } from '@/pages/ChatPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { FunnelPage } from '@/pages/FunnelPage';
 import { HhWebPage } from '@/pages/HhWebPage';
+import { WebSessionsPage } from '@/pages/WebSessionsPage';
 import { InterviewPage } from '@/pages/InterviewPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { MonitoringPage } from '@/pages/MonitoringPage';
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
       { path: '/interview', element: <InterviewPage /> },
       { path: '/resumes', element: <ResumesPage /> },
       { path: '/sources', element: <SourcesPage /> },
+      { path: '/web-sessions', element: <WebSessionsPage /> },
       { path: '/hh-web', element: <HhWebPage /> },
       { path: '/analytics', element: <AnalyticsPage /> },
       { path: '/monitoring', element: <MonitoringPage /> },

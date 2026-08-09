@@ -17,6 +17,7 @@ import json
 from dataclasses import dataclass
 
 from src.modules.ai.llm.base import Prompt
+from src.modules.ai.llm.json_extract import extract_json_object
 from src.modules.ai.llm.registry import get_provider
 from src.modules.ai.llm.routing import AiTask, resolve_model
 
@@ -35,7 +36,13 @@ _SYSTEM = (
     '"contacts": {"name": "", "email": "", "phone": "", "location": "", "github": ""}}\n'
     "Правила: опирайся ТОЛЬКО на факты из текста, ничего не выдумывай; поля, "
     "которых нет в тексте, оставляй пустыми ([] или \"\"). experience_years — "
-    "целое число суммарного релевантного опыта. Все тексты — на языке ввода. "
+    "целое число суммарного релевантного опыта. Все тексты — на языке ввода.\n"
+    "Формулировки (по Harvard Career Services): каждый пункт опыта начинай с "
+    "СИЛЬНОГО ГЛАГОЛА (Разработал, Внедрил, Оптимизировал, Автоматизировал, "
+    "Ускорил, Сократил), НЕ с «отвечал за»/«занимался». СОХРАНИ все числа и "
+    "метрики из текста (нагрузка, %, объёмы, команда) — рекрутёр цепляется за "
+    "цифры. summary — без клише («командный игрок», «стрессоустойчивый»): роль + "
+    "сильнейшие факты. Ничего не выдумывай, только переформулируй красиво.\n"
     "Верни только JSON."
 )
 
@@ -79,7 +86,7 @@ async def structure_resume(
 
 def _parse_fields(text: str) -> dict:
     """Best-effort parse of the model's JSON reply, keeping only known keys."""
-    raw = _extract_json_object(text)
+    raw = extract_json_object(text)
     try:
         parsed = json.loads(raw)
     except (json.JSONDecodeError, TypeError):
@@ -87,12 +94,3 @@ def _parse_fields(text: str) -> dict:
     if not isinstance(parsed, dict):
         return {"summary": text.strip()}
     return {k: v for k, v in parsed.items() if k in _ALLOWED_KEYS}
-
-
-def _extract_json_object(text: str) -> str:
-    """Pull the first ``{...}`` block out, tolerating markdown fences / prose."""
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        return text[start : end + 1]
-    return text
